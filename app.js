@@ -15,7 +15,8 @@ function pname(t,n){return n==0?'Team':'#'+n+(S.teams[t].players[n-1]?' '+S.team
 function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(function(a,e){return a+e.p},0)}
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['hist','History'],['set','Setup']];
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  if(tab=='login'){app.innerHTML=updBar()+loginView();var ie=document.getElementById(lg.step==1?'em':'oc');return}
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var T=S.teams,h='<div class="card"><div class="board">';
@@ -51,7 +52,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),e.res||'',e.src||'',e.ret||''].join(',')})).join('\n')}
-function setup(){return'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function setup(){return acctCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -241,6 +242,7 @@ app.addEventListener('click',function(ev){
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
     if(st.length)S.stats=st;tab='live'}
   else if(hAct(a,v)){}
+  else if(acctAct(a)){}
   else if(a=='bk'){backup();return}
   else if(a=='l0')ldPend=null
   else if(a=='l1'){var bk=ldPend;ldPend=null;if(bk){mergeH(bk.hist);bk.state.run=false;localStorage.setItem(K,JSON.stringify(bk.state));S=load()||def();newMatchUI();tab='live'}}
@@ -269,9 +271,11 @@ function saveH(){try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
 function mDate(m){return m.ev&&m.ev.length?m.ev[0].id:m.mid}
 function archive(){
   if(!S.ev.length||S.noHist)return;
-  var m=JSON.parse(JSON.stringify(S));m.run=false;m.date=mDate(m);
-  var i=H.findIndex(function(x){return x.mid==m.mid});if(i>=0)H[i]=m;else H.push(m);
-  H.sort(function(a,b){return b.date-a.date});saveH();
+  var m=JSON.parse(JSON.stringify(S));m.run=false;delete m.u;m.date=mDate(m);var js=JSON.stringify(m);
+  var i=H.findIndex(function(x){return x.mid==m.mid});
+  if(i>=0){var o=Object.assign({},H[i]);delete o.u;if(JSON.stringify(o)===js)return}
+  m.u=S.u=Date.now();if(i>=0)H[i]=m;else H.push(m);
+  H.sort(function(a,b){return b.date-a.date});saveH();markDirty(m.mid);
 }
 function mergeH(list){(list||[]).forEach(function(m){if(!m||!m.mid||!m.teams||!Array.isArray(m.ev))return;var i=H.findIndex(function(x){return x.mid==m.mid});if(i>=0)H[i]=m;else H.push(m)});H.sort(function(a,b){return b.date-a.date});saveH()}
 function yr(m){return new Date(m.date).getFullYear()}
@@ -323,11 +327,86 @@ function hAct(a,v){
   else if(a=='hs'){if(hSortK==v)hSortD=-hSortD;else{hSortK=v;hSortD=v=='name'?1:-1}}
   else if(a=='hd')hDel=+v;
   else if(a=='hd0')hDel=null;
-  else if(a=='hd1'){if(hDel==S.mid)S.noHist=1;H=H.filter(function(x){return x.mid!=hDel});saveH();hDel=null}
+  else if(a=='hd1'){if(hDel==S.mid)S.noHist=1;markDel(hDel);H=H.filter(function(x){return x.mid!=hDel});saveH();hDel=null}
   else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an'}}
   else return false;
   return true;
 }
+
+// ---- Accounts and sync (Supabase) ----
+var SB_URL='https://tgsqhlogashxkufdhbwf.supabase.co',SB_KEY='sb_publishable_Iue6R4PGLAIuma1PvnH8uQ_yspa3sob';
+var AK='gaatracker.auth.v1',YK='gaatracker.sync.v1';
+var AU=lsGet(AK),SY=lsGet(YK)||{dirty:{},dels:{},cursor:'',last:0,err:'',intro:0};
+var lg={step:1,email:'',code:'',msg:'',busy:false},syncing=false,askUp=false,syncT=0;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function saveSY(){lsSet(YK,SY)}
+function sbFetch(path,opt){opt=opt||{};var h={'apikey':SB_KEY,'Content-Type':'application/json'};if(opt.auth&&AU)h.Authorization='Bearer '+AU.access_token;for(var k in(opt.headers||{}))h[k]=opt.headers[k];
+  return fetch(SB_URL+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var err=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('Error '+r.status));err.status=r.status;throw err}return j})})}
+function setSession(j){AU={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||(Math.floor(Date.now()/1000)+(j.expires_in||3600)),user:{id:j.user.id,email:j.user.email}};lsSet(AK,AU)}
+function fresh(){if(!AU)return Promise.reject(new Error('Not signed in'));if(AU.expires_at-60>Date.now()/1000)return Promise.resolve();
+  return sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:AU.refresh_token}}).then(setSession).catch(function(e){if(e.status>=400&&e.status<500){AU=null;lsSet(AK,null);SY.err='Signed out. Please sign in again.';saveSY()}throw e})}
+function lgSend(){var em=lg.email.trim();if(!/^\S+@\S+\.\S+$/.test(em)){lg.msg='Enter a valid email address.';return render()}
+  lg.busy=true;lg.msg='';render();sbFetch('/auth/v1/otp',{method:'POST',body:{email:em,create_user:true}}).then(function(){lg.step=2;lg.code='';lg.msg='We sent a code to '+em+'. It can take a minute to arrive; check spam too.'}).catch(function(e){lg.msg=navigator.onLine?'Could not send the code: '+e.message:'You are offline. Sign in when you have signal.'}).then(function(){lg.busy=false;render()})}
+function lgVerify(){var c=lg.code.replace(/\D/g,'');if(c.length<6){lg.msg='Enter the code from the email.';return render()}
+  lg.busy=true;lg.msg='';render();sbFetch('/auth/v1/verify',{method:'POST',body:{type:'email',email:lg.email.trim(),token:c}}).then(function(j){setSession(j);SY={dirty:{},dels:{},cursor:'',last:0,err:'',intro:1};saveSY();lg={step:1,email:'',code:'',msg:'',busy:false};tab='live';
+    if(H.length)askUp=true;else syncNow()}).catch(function(e){lg.msg='That code did not work: '+e.message+'. Check it, or send a new one.'}).then(function(){lg.busy=false;render()})}
+function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY={dirty:{},dels:{},cursor:'',last:0,err:'',intro:1};saveSY();render()}
+function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},10000)}}
+function markDel(mid){if(AU){delete SY.dirty[mid];SY.dels[mid]=1;saveSY();setTimeout(syncNow,500)}}
+function syncNow(){
+  if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
+  return fresh().then(function(){
+    var rows=Object.keys(SY.dirty).map(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];return m?{user_id:AU.user.id,mid:+mid,data:m,deleted:false}:null}).filter(Boolean)
+      .concat(Object.keys(SY.dels).map(function(mid){return{user_id:AU.user.id,mid:+mid,data:{},deleted:true}}));
+    var sent={dirty:Object.assign({},SY.dirty),dels:Object.assign({},SY.dels)};
+    return(rows.length?sbFetch('/rest/v1/matches?on_conflict=user_id,mid',{method:'POST',auth:1,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows}):Promise.resolve()).then(function(){
+      Object.keys(sent.dirty).forEach(function(k){delete SY.dirty[k]});Object.keys(sent.dels).forEach(function(k){delete SY.dels[k]});saveSY()});
+  }).then(function(){
+    return sbFetch('/rest/v1/matches?select=mid,data,deleted,updated_at&order=updated_at.asc'+(SY.cursor?'&updated_at=gt.'+encodeURIComponent(SY.cursor):''),{auth:1});
+  }).then(function(list){
+    var ch=false;(list||[]).forEach(function(r){SY.cursor=r.updated_at;if(SY.dirty[r.mid])return;
+      var i=H.findIndex(function(x){return x.mid==r.mid});
+      if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
+      var d=r.data;if(!d||!d.teams)return;if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
+      if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}});
+    if(ch){H.sort(function(a,b){return b.date-a.date});saveH()}
+    SY.last=Date.now();SY.err='';saveSY();
+  }).catch(function(e){SY.err=navigator.onLine?e.message:'';saveSY()}).then(function(){syncing=false;render()});
+}
+function rSync(){var el=document.getElementById('syst');if(el)el.innerHTML=syncTxt()}
+function ago(t){var s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
+function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.keys(SY.dels).length;
+  if(syncing)return'Syncing…';if(!navigator.onLine)return'Offline. '+(n?n+' change'+(n==1?'':'s')+' will sync when you have signal.':'Everything is saved on this phone.');
+  if(SY.err)return'<span style="color:var(--b)">Sync problem: '+esc(SY.err)+'</span>';return SY.last?'Synced '+ago(SY.last)+(n?', '+n+' waiting':''):'Not synced yet'}
+function acctCard(){
+  if(!AU)return'<div class="card"><h3>Account</h3><div class="mut" style="margin-bottom:8px">Sign in to keep your matches safe and see them on any device. Without an account, matches live only on this phone.'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div></div>';
+  return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this phone.</div></div>'}
+function loginView(){
+  var h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Stats tracker</h2><div class="mut">Sign in to keep your matches safe and see them on any device.</div></div>';
+  if(lg.step==1)h+='<label for="em">Email</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="'+esc(lg.email)+'"><button data-a="lgs" class="on" style="width:100%"'+(lg.busy?' disabled':'')+'>'+(lg.busy?'Sending…':'Email me a sign-in code')+'</button><div class="mut" style="margin-top:8px">No password needed. New here? This creates your account.</div>';
+  else h+='<label for="oc">Code from the email</label><input id="oc" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" value="'+esc(lg.code)+'" style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><button data-a="lgv" class="on" style="width:100%"'+(lg.busy?' disabled':'')+'>'+(lg.busy?'Checking…':'Sign in')+'</button><div class="row"><button data-a="lgb">Use a different email</button><button data-a="lgs">Send a new code</button></div>';
+  if(lg.msg)h+='<div class="mut" style="margin-top:10px">'+esc(lg.msg)+'</div>';
+  return h+'<div class="row" style="margin-top:16px"><button data-a="lgx">Use without an account</button></div></div>'}
+function upBox(){if(!askUp||!AU)return'';return'<div class="bd"></div><div class="sheet"><h3>Add this phone\'s matches to your account?</h3><div class="mut" style="margin-bottom:8px">There '+(H.length==1?'is 1 match':'are '+H.length+' matches')+' saved on this phone. Adding them uploads them to '+esc(AU.user.email)+' so they are safe and show on your other devices. Nothing is deleted from this phone either way.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="up1" class="on">Add them to my account</button><button data-a="up0">Not now, keep them on this phone only</button></div></div>'}
+function acctAct(a){
+  if(a=='lgo'){tab='login';lg.step=1;lg.msg=''}
+  else if(a=='lgs')lgSend();
+  else if(a=='lgv')lgVerify();
+  else if(a=='lgb'){lg.step=1;lg.msg=''}
+  else if(a=='lgx'){SY.intro=1;saveSY();tab='live'}
+  else if(a=='so')signOut();
+  else if(a=='sync')syncNow();
+  else if(a=='up1'){askUp=false;H.forEach(function(m){SY.dirty[m.mid]=1});saveSY();syncNow()}
+  else if(a=='up0'){askUp=false;syncNow()}
+  else return false;
+  return true}
+app.addEventListener('input',function(ev){if(ev.target.id=='em')lg.email=ev.target.value;else if(ev.target.id=='oc')lg.code=ev.target.value});
+app.addEventListener('keydown',function(ev){if(ev.key=='Enter'&&(ev.target.id=='em'||ev.target.id=='oc')){ev.preventDefault();ev.target.id=='em'?lgSend():lgVerify()}});
+window.addEventListener('online',function(){syncNow()});window.addEventListener('offline',rSync);
+setInterval(function(){if(document.visibilityState==='visible')syncNow()},60000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')syncNow()});
+if(!AU&&!SY.intro)tab='login';
 
 // ---- App additions ----
 

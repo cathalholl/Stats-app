@@ -1,5 +1,5 @@
 // Bump VERSION whenever any app file changes so phones pick up the update.
-var VERSION = 'v3';
+var VERSION = 'v4';
 var CACHE = 'stats-tracker-' + VERSION;
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
@@ -23,6 +23,7 @@ self.addEventListener('message', function (e) {
 // Cache first: the app opens instantly and works with no signal.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return; // sync traffic goes straight to the network
   e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(function (hit) {
     return hit || fetch(e.request);
   }));
