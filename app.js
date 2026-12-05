@@ -16,7 +16,7 @@ function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(functio
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['hist','History'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -52,7 +52,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),e.res||'',e.src||'',e.ret||''].join(',')})).join('\n')}
-function setup(){return acctCard()+teamCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function setup(){return acctCard()+teamCard()+adminCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -244,6 +244,7 @@ app.addEventListener('click',function(ev){
   else if(hAct(a,v)){}
   else if(acctAct(a,v)){}
   else if(teamAct(a,v)){}
+  else if(adminAct(a,v)){}
   else if(a=='bk'){backup();return}
   else if(a=='l0')ldPend=null
   else if(a=='l1'){var bk=ldPend;ldPend=null;if(bk){mergeH(bk.hist);bk.state.run=false;localStorage.setItem(K,JSON.stringify(bk.state));S=load()||def();newMatchUI();tab='live'}}
@@ -340,7 +341,7 @@ var SB_URL='https://tgsqhlogashxkufdhbwf.supabase.co',SB_KEY='sb_publishable_Iue
 var AK='gaatracker.auth.v1',YK='gaatracker.sync.v1';
 var AU=lsGet(AK),SY=lsGet(YK)||newSY(0);
 (function(){var d=newSY(SY.intro);for(var k in d)if(SY[k]===undefined)SY[k]=d[k];if(SY.dels){for(var m in SY.dels)SY.pdel[m]=1;delete SY.dels}})();
-function newSY(intro){return{dirty:{},pdel:{},tdel:{},cursor:'',tc:{},teams:[],track:'',last:0,err:'',intro:intro?1:0}}
+function newSY(intro){return{dirty:{},pdel:{},tdel:{},cursor:'',tc:{},teams:[],track:'',role:'',last:0,err:'',intro:intro?1:0}}
 var lg={step:1,email:'',pw:'',msg:'',busy:false},syncing=false,askUp=false,syncT=0;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -395,7 +396,7 @@ function loadTeams(){
 function syncNow(){
   if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
   var sentD={},sentP={},sentT={};
-  return fresh().then(loadTeams).then(function(){
+  return fresh().then(loadTeams).then(loadRole).then(function(){
     sentD=Object.assign({},SY.dirty);sentP=Object.assign({},SY.pdel);sentT=Object.assign({},SY.tdel);
     var mine=[],byTeam={};
     Object.keys(sentD).forEach(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;
@@ -470,12 +471,12 @@ function teamCard(){
     h+='<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(t.name)+'</b><span class="mut">'+(own?'You own this team':'Coach')+'</span></div>';
     if(own)h+='<div style="margin:8px 0 4px">Join code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(t.code)+'</b></div><div class="row" style="margin-top:4px"><button data-a="tsh" data-v="'+t.id+'">Share code</button><button data-a="tnc" data-v="'+t.id+'">New code</button></div>';
     h+='<div class="mut" style="margin-top:8px">Members ('+t.members.length+')</div>'+t.members.map(function(m){var me=m.user_id==AU.user.id;return'<div class="ev"><span>'+esc(m.email||'Coach')+(me?' (you)':'')+'<br><span class="mut">'+(m.role=='owner'?'Owner':'Coach')+'</span></span>'+(own&&!me?'<button data-a="trm" data-v="'+t.id+'|'+m.user_id+'">Remove</button>':'')+'</div>'}).join('');
-    h+='<div class="row">'+(own?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
+    h+='<div class="row">'+(own?(SY.role?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':''):'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
   if(T.length)h+='<div class="mut">New matches are saved to</div><div class="chp">'+c('ttr','',!SY.track,'Just me')+T.map(function(t){return c('ttr',t.id,SY.track==t.id,esc(t.name))}).join('')+'</div>';
-  h+='<div class="duo" style="margin-top:6px"><div><label for="tmn">New team name</label><input id="tmn" maxlength="60" placeholder="e.g. Ballyhale U16s" value="'+esc(tm.name)+'"><button data-a="tcr" style="width:100%"'+(tm.busy?' disabled':'')+'>Create team</button></div><div><label for="tjc">Join code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><button data-a="tjn" style="width:100%"'+(tm.busy?' disabled':'')+'>Join team</button></div></div>';
+  h+='<div class="duo" style="margin-top:6px">'+(SY.role?'<div><label for="tmn">New team name</label><input id="tmn" maxlength="60" placeholder="e.g. Ballyhale U16s" value="'+esc(tm.name)+'"><button data-a="tcr" style="width:100%"'+(tm.busy?' disabled':'')+'>Create team</button></div>':'<div class="mut" style="align-self:center">Creating teams is limited to people the app admin allows. You can join a team with a code.</div>')+'<div><label for="tjc">Join code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><button data-a="tjn" style="width:100%"'+(tm.busy?' disabled':'')+'>Join team</button></div></div>';
   if(tm.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(tm.msg)+'</div>';
   return h+'</div>'}
-function teamBox(){var s=tm.sheet;if(!s)return'';var t=myTeam(s.team);if(!t&&s.k!='move'){tm.sheet=null;return''}
+function teamBox(){var s=tm.sheet;if(!s||s.k=='adel')return'';var t=myTeam(s.team);if(!t&&s.k!='move'){tm.sheet=null;return''}
   var hd='<div class="bd" data-a="tx"></div><div class="sheet">',ft='<button data-a="tx">Cancel</button></div></div>';
   if(s.k=='del'){var n=H.filter(function(m){return m.tid==t.id}).length,okName=tm.typed.trim().toLowerCase()==t.name.trim().toLowerCase();
     return hd+'<h3>Delete '+esc(t.name)+'?</h3><div class="mut" style="margin-bottom:8px">This removes the team, its join code and its '+n+' match'+(n==1?'':'es')+' for every coach on it. It cannot be undone.</div><label class="chp" style="align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" id="tcp" style="width:auto;margin:0"'+(tm.copy?' checked':'')+'> Copy the team\'s matches into my own account first</label><label for="tty">Type the team name to confirm</label><input id="tty" value="'+esc(tm.typed)+'" placeholder="'+esc(t.name)+'"><div class="sg" style="grid-template-columns:1fr"><button data-a="tdy" style="border-color:var(--b);color:var(--b);font-weight:600"'+(okName&&!tm.busy?'':' disabled')+'>Delete team</button>'+ft}
@@ -506,7 +507,7 @@ function teamAct(a,v){
   else if(a=='try'){var s=tm.sheet;tm.sheet=null;teamDel('/rest/v1/team_members?team_id=eq.'+s.team+'&user_id=eq.'+s.user)}
   else return false;
   return true}
-app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.name=ev.target.value;else if(id=='tjc')tm.code=ev.target.value;else if(id=='tty'){tm.typed=ev.target.value;var b=document.querySelector('[data-a="tdy"]'),t=tm.sheet&&myTeam(tm.sheet.team);if(b&&t)b.disabled=tm.typed.trim().toLowerCase()!=t.name.trim().toLowerCase()}});
+app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.name=ev.target.value;else if(id=='tjc')tm.code=ev.target.value;else if(id=='tty'){tm.typed=ev.target.value;var b=document.querySelector('[data-a="tdy"]'),t=tm.sheet&&myTeam(tm.sheet.team);if(b&&t)b.disabled=tm.typed.trim().toLowerCase()!=t.name.trim().toLowerCase();var b2=document.querySelector('[data-a="ady"]');if(b2)b2.disabled=tm.typed.trim().toLowerCase()!=String(b2.dataset.v).trim().toLowerCase()}});
 app.addEventListener('change',function(ev){if(ev.target.id=='tcp')tm.copy=ev.target.checked});
 
 // ---- Several phones on one team match ----
@@ -541,6 +542,34 @@ app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if
   if(a=='tko'){stampClock();save();render();return}
   if(S.tid&&pre.mid==S.mid&&!follower()&&(S.run!=pre.run||S.per!=pre.per||Math.abs(S.sec-pre.sec)>1)){stampClock();save()}});
 setInterval(function(){if(AU&&S.tid&&navigator.onLine&&document.visibilityState==='visible'&&!syncing)syncNow()},5000);
+
+// ---- Admin: who can create teams ----
+var AD={users:[],teams:[],at:0};
+function loadRole(){
+  return sbFetch('/rest/v1/rpc/my_role',{method:'POST',auth:1,body:{}}).then(function(r){SY.role=r||'';saveSY();
+    if(SY.role!='admin')return;
+    return Promise.all([sbFetch('/rest/v1/rpc/admin_users',{method:'POST',auth:1,body:{}}),sbFetch('/rest/v1/rpc/admin_teams',{method:'POST',auth:1,body:{}})]).then(function(x){AD={users:x[0]||[],teams:x[1]||[],at:Date.now()}})
+  }).catch(function(){})}
+function adminCard(){
+  if(!AU||SY.role!='admin')return'';
+  var h='<div class="card"><h3>Admin</h3><div class="mut" style="margin-bottom:6px">You decide who can create teams. People you allow can create teams and delete only their own. Only you can delete any team.</div>';
+  h+='<div class="mut" style="margin-top:8px">People ('+AD.users.length+')</div>'+AD.users.map(function(u){var me2=u.user_id==AU.user.id;return'<div class="ev"><span>'+esc(u.email||'(no email)')+(me2?' (you)':'')+'<br><span class="mut">'+(u.role=='admin'?'Admin':u.role=='creator'?'Can create teams':'Can join teams')+'</span></span>'+(u.role=='admin'?'':u.role=='creator'?'<button data-a="arv" data-v="'+u.user_id+'">Remove right</button>':'<button data-a="agr" data-v="'+u.user_id+'">Allow teams</button>')+'</div>'}).join('');
+  h+='<div class="mut" style="margin-top:12px">All teams ('+AD.teams.length+')</div>'+AD.teams.map(function(t){return'<div class="ev"><span><b>'+esc(t.name)+'</b><br><span class="mut">'+esc(t.owner_email||'?')+' · '+t.members+' member'+(t.members==1?'':'s')+'</span></span><button data-a="adl" data-v="'+t.id+'" style="color:var(--b)">Delete</button></div>'}).join('');
+  if(AD.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(AD.msg)+'</div>';
+  return h+'<div class="row"><button data-a="arf">Refresh</button></div></div>'}
+function adminBox(){var s=tm.sheet;if(!s||s.k!='adel')return'';var t=AD.teams.filter(function(x){return x.id==s.team})[0];if(!t){tm.sheet=null;return''}
+  var okName=tm.typed.trim().toLowerCase()==t.name.trim().toLowerCase();
+  return'<div class="bd" data-a="tx"></div><div class="sheet"><h3>Delete '+esc(t.name)+'?</h3><div class="mut" style="margin-bottom:8px">Created by '+esc(t.owner_email||'?')+'. This removes the team and all its matches for its '+t.members+' member'+(t.members==1?'':'s')+'. It cannot be undone.</div><label for="tty">Type the team name to confirm</label><input id="tty" value="'+esc(tm.typed)+'" placeholder="'+esc(t.name)+'"><div class="sg" style="grid-template-columns:1fr"><button data-a="ady" data-v="'+esc(t.name)+'" style="border-color:var(--b);color:var(--b);font-weight:600"'+(okName?'':' disabled')+'>Delete team</button><button data-a="tx">Cancel</button></div></div>'}
+function adminCall(fn,body){if(!navigator.onLine){AD.msg='You need signal for this.';return render()}AD.msg='';
+  return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(loadRole).then(function(){return syncNow()}).catch(function(e){AD.msg=e.message}).then(render)}
+function adminAct(a,v){
+  if(a=='agr')adminCall('set_creator',{p_user:v,p_allow:true});
+  else if(a=='arv')adminCall('set_creator',{p_user:v,p_allow:false});
+  else if(a=='arf')adminCall('my_role',{});
+  else if(a=='adl'){tm.sheet={k:'adel',team:v};tm.typed=''}
+  else if(a=='ady'){var id=tm.sheet&&tm.sheet.team;tm.sheet=null;if(id)adminCall('delete_team',{p_team:id})}
+  else return false;
+  return true}
 
 // ---- App additions ----
 
