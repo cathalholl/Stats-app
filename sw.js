@@ -1,11 +1,11 @@
 // Bump VERSION whenever any app file changes so phones pick up the update.
-var VERSION = 'v1';
+var VERSION = 'v2';
 var CACHE = 'stats-tracker-' + VERSION;
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, {cache: 'reload'}); })); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -13,6 +13,11 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k.indexOf('stats-tracker-') === 0 && k !== CACHE; })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
+});
+
+// The page asks for this when the user taps "Update now".
+self.addEventListener('message', function (e) {
+  if (e.data === 'skip') self.skipWaiting();
 });
 
 // Cache first: the app opens instantly and works with no signal.

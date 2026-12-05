@@ -15,7 +15,7 @@ function pname(t,n){return n==0?'Team':'#'+n+(S.teams[t].players[n-1]?' '+S.team
 function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(function(a,e){return a+e.p},0)}
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['set','Setup']];
-  app.innerHTML='<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var T=S.teams,h='<div class="card"><div class="board">';
@@ -51,7 +51,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),e.res||'',e.src||'',e.ret||''].join(',')})).join('\n')}
-function setup(){return'<div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Clears events and the clock. You choose whether to keep the team names. Your stats setup is always kept. Copy your CSV first.</div></div>'}
+function setup(){return'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the whole match: teams, stats setup, events, subs and the clock. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Clears events and the clock. You choose whether to keep the team names. Your stats setup is always kept. Save a backup first.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -75,8 +75,9 @@ function playerTable(t){
 var warn=false;
 function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><div class="sheet"><h3>Switch to 1st half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Do you want to reset it to 00:00? Logged events are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="w1" class="on">Reset clock to 00:00</button><button data-a="w2">Keep the clock as it is</button><button data-a="w0">Cancel</button></div></div>'}
 var nm=false,subSt=null,showLog=false;
-function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;S=d;tab='live';nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=-1;poH=0;poOff={};dlT=-1;dlH=0;dlOff={};mapT=-1;mapH=0;mapOff={};sortK='#';sortD=1;toast=''}
-function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears all events, the clock and the score. Your stats setup is always kept. Copy your CSV first if you want a record.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
+function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;S=d;tab='live';newMatchUI()}
+function newMatchUI(){nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=-1;poH=0;poOff={};dlT=-1;dlH=0;dlOff={};mapT=-1;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
+function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears all events, the clock and the score. Your stats setup is always kept. Save a backup first if you want a record.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
 function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(S.mode=='simple'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
 function poStrip(){var e=S.ev.filter(function(x){return x.team==S.team&&x.res}),w=e.filter(function(x){return x.res=='won'}).length,po=S.stats.filter(function(s){return s.po})[0]||{n:'Puckout'};if(!e.length)return'';return'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span class="mut">'+esc(po.n)+'s</span><b>'+w+' of '+e.length+' won</b></div><div class="bar"><i style="width:'+w/e.length*100+'%;background:#2da44e"></i><i style="width:'+(e.length-w)/e.length*100+'%;background:#e5484d"></i></div></div>'}
@@ -239,6 +240,10 @@ app.addEventListener('click',function(ev){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
     if(st.length)S.stats=st;tab='live'}
+  else if(a=='bk'){backup();return}
+  else if(a=='l0')ldPend=null
+  else if(a=='l1'){var bk=ldPend;ldPend=null;if(bk){bk.state.run=false;localStorage.setItem(K,JSON.stringify(bk.state));S=load()||def();newMatchUI();tab='live'}}
+  else if(a=='upd'){save();updGo=true;if(updW)updW.postMessage('skip');return}
   else if(a=='newm')nm=true
   else if(a=='n0')nm=false
   else if(a=='n1')newMatch(1)
@@ -256,9 +261,52 @@ app.addEventListener('click',function(ev){
   save();render();
 });
 setInterval(function(){var n=Date.now();if(S.run){S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
-// App additions: save when the app is hidden (screen lock, app switch) so nothing is lost
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')save()});
+// ---- App additions ----
+
+// Save whenever the app is hidden (screen lock, app switch) so nothing is lost
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')save();else wake()});
 window.addEventListener('pagehide',save);
-render();
-// Offline support
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+
+// Backup file: save the whole match, load it back
+var ldPend=null;
+function bkName(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')},slug=function(t){return String(t).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'team'};return'stats-'+slug(S.teams[0].name)+'-v-'+slug(S.teams[1].name)+'-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.json'}
+function backup(){
+  save();
+  var name=bkName(),data=JSON.stringify({app:'stats-tracker',version:1,saved:new Date().toISOString(),state:S},null,1),file;
+  try{file=new File([data],name,{type:'application/json'})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});return}
+  var url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},10000);
+}
+function ldBox(){if(!ldPend)return'';var st=ldPend.state,x=st.ev.length;return'<div class="bd" data-a="l0"></div><div class="sheet"><h3>Load this backup?</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(st.teams[0].name)+' v '+esc(st.teams[1].name)+'</b>, '+x+' event'+(x==1?'':'s')+(ldPend.saved?', saved '+esc(new Date(ldPend.saved).toLocaleString()):'')+'.<br>This replaces the match on this phone. Save a backup of the current one first if you need it.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="l1" class="on">Replace with this backup</button><button data-a="bk">Save current match first</button><button data-a="l0">Cancel</button></div></div>'}
+app.addEventListener('change',function(ev){
+  if(ev.target.id!='ldf')return;var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  var r=new FileReader();r.onload=function(){var j=null;try{j=JSON.parse(r.result)}catch(e){}var st=j&&(j.state||j);
+    if(!st||!st.teams||st.teams.length!=2||!Array.isArray(st.ev)||!Array.isArray(st.stats)){toast='That file is not a Stats tracker backup';render();return}
+    ldPend={state:st,saved:j.saved||null};render()};r.readAsText(f);
+});
+
+// Keep the screen awake while the clock is running
+var wl=null;
+function wake(){
+  if(!('wakeLock' in navigator))return;
+  if(S.run&&!wl&&document.visibilityState==='visible'){wl='pending';navigator.wakeLock.request('screen').then(function(l){if(!S.run){l.release();wl=null;return}wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){wl=null})}
+  else if(!S.run&&wl&&wl!=='pending'){wl.release();wl=null}
+}
+app.addEventListener('click',wake);
+
+// Updates: never reload on its own; show a prompt and let the user choose when
+var updW=null,updGo=false;
+function updBar(){if(!updW)return'';return'<div class="card" style="display:flex;align-items:center;gap:10px;border-color:var(--a)"><div style="flex:1"><b>Update ready</b><div class="mut">Your match is saved and stays as it is.</div></div><button data-a="upd" class="on" style="flex:none;padding:10px 14px">Update now</button></div>'}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      var seen=function(w){if(w&&navigator.serviceWorker.controller){updW=w;render()}};
+      if(reg.waiting)seen(reg.waiting);
+      reg.addEventListener('updatefound',function(){var w=reg.installing;if(!w)return;w.addEventListener('statechange',function(){if(w.state==='installed')seen(w)})});
+      setInterval(function(){reg.update().catch(function(){})},30*60*1000);
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener('controllerchange',function(){if(updGo){updGo=false;location.reload()}});
+  });
+}
+
+render();wake();
