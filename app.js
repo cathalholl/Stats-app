@@ -21,7 +21,7 @@ function render(){
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
   [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk">'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
-  h+='</div><div class="row"><button data-a="run">'+(S.run?'Pause clock':'Start clock')+'</button></div><div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div></div>';
+  h+='</div>'+clockCtl()+'</div>';
   h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>'+poStrip()+'<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+cards(S.team,pn)+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="row"><button data-a="pp" data-v="0">Team event</button><button data-a="sub">Substitution</button></div></div>';
   h+='<div class="card"><h3>Latest</h3>'+(S.ev.length?S.ev.slice(-4).reverse().map(function(e){return evrow(e)}).join('')+'<div class="row"><button data-a="undo">Undo last</button><button data-a="lg">All events ('+S.ev.length+')</button></div>':'<div class="mut">Tap a player to log their first stat.</div>')+'</div>';
   h+=timeline();
@@ -32,7 +32,7 @@ function sheet(){
   if(pend!=null){var ps=S.stats[pend];if(ps.po)return poSheet(ps);if(isDl(ps))return dlSheet(ps);return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>'+dirBan()+'<div class="mut">Tap where it was taken.</div><div class="chp" style="margin:8px 0 0"><button data-a="fr" data-v="0" class="'+(fr?'':'on')+'">Open play</button><button data-a="fr" data-v="1" class="'+(fr?'on':'')+'">Free</button></div>'+pitch(dirArrow(),1)+'<div class="row"><button data-a="back">Back</button><button data-a="skip">Skip location</button></div></div>'}
   return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+'</h3><div class="sg">'+stOrder().map(function(i){var s=S.stats[i];return'<button data-a="st" data-v="'+i+'" class="'+(s.p?'on':'')+'">'+esc(s.n)+(s.p?' <span class="mut">+'+s.p+'</span>':'')+'</button>'}).join('')+'</div><div class="row"><button data-a="close">Cancel</button></div></div>';
 }
-function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+')':'')+(e.ret?' ('+e.ret+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del?'<button data-a="del" data-v="'+e.id+'">Delete</button>':'')+'</div>'}
+function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+')':'')+(e.ret?' ('+e.ret+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del&&canDel(e)?'<button data-a="del" data-v="'+e.id+'">Delete</button>':'')+'</div>'}
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
 function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(stat==null||e.stat==stat)&&(num==null||e.num==num)&&(per==null||e.per==per)}).length}
 function analyze(){
@@ -76,7 +76,7 @@ function playerTable(t){
 var warn=false;
 function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><div class="sheet"><h3>Switch to 1st half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Do you want to reset it to 00:00? Logged events are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="w1" class="on">Reset clock to 00:00</button><button data-a="w2">Keep the clock as it is</button><button data-a="w0">Cancel</button></div></div>'}
 var nm=false,subSt=null,showLog=false;
-function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;tab='live';newMatchUI()}
+function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
 function newMatchUI(){nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=-1;poH=0;poOff={};dlT=-1;dlH=0;dlOff={};mapT=-1;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
 function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
@@ -188,7 +188,7 @@ function dlCard(){
 function hn(p){return p==1?'1st half':p==2?'2nd half':'Half '+p}
 var PAL=['#ffe600','#1f6feb','#e5484d','#ff8c00','#8250df'];
 function pitch(inner,click){var L='fill="none" stroke="#fff" stroke-width=".5"',ls='';[13,20,45,65,72.5,80,100,125,132].forEach(function(x){ls+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="90" '+L+(x==72.5?'':' opacity=".6"')+'/>'});return'<svg class="pm" viewBox="0 0 145 90"'+(click?' data-a="loc"':'')+' role="img" aria-label="Pitch"><rect x=".25" y=".25" width="144.5" height="89.5" '+L+'/>'+ls+'<rect x="0" y="35.5" width="13" height="19" '+L+'/><rect x="0" y="38" width="4.5" height="14" '+L+'/><rect x="132" y="35.5" width="13" height="19" '+L+'/><rect x="140.5" y="38" width="4.5" height="14" '+L+'/><path d="M20 32A13 13 0 0 1 20 58M125 32A13 13 0 0 0 125 58" '+L+' opacity=".6"/>'+(inner||'')+'</svg>'}
-function logEv(i,x,y,res){var s=S.stats[i],e={id:Date.now(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p};if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
+function logEv(i,x,y,res){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
 function shotmap(){
   var ls=vis().filter(function(s){return s.loc&&!s.po&&!isDl(s)});if(!ls.length)return'';
   var on=ls.filter(function(s){return!mapOff[s.n]});
@@ -234,8 +234,8 @@ app.addEventListener('click',function(ev){
   else if(a=='dh')dlH=+v
   else if(a=='dr')dlOff[v]=!dlOff[v]
   else if(a=='mo')mapOff[v]=!mapOff[v]
-  else if(a=='undo'){S.ev.pop();toast=''}
-  else if(a=='del')S.ev=S.ev.filter(function(e){return e.id!=v});
+  else if(a=='undo'){for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
+  else if(a=='del'){S.ev=S.ev.filter(function(e){return String(e.id)!=v});if(S.tid)S.del=(S.del||[]).concat(String(v))}
   else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
   else if(a=='saveset'){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
@@ -260,21 +260,22 @@ app.addEventListener('click',function(ev){
   else if(a=='son')subSt={st:2,on:+v}
   else if(a=='soff'){subSt.off=+v;subSt.st=3}
   else if(a=='sback'){if(subSt.st==3){subSt.st=2;subSt.off=null}else subSt={st:1}}
-  else if(a=='sok'){var tm=S.team,sl=S.pitch[tm].indexOf(subSt.off);if(sl>=0){S.pitch[tm][sl]=subSt.on;S.subs.push({id:Date.now(),sec:S.sec,per:S.per,team:tm,on:subSt.on,off:subSt.off,slot:sl+1})}subSt=null}
-  else if(a=='sundo'){var tm2=S.team,li=-1;S.subs.forEach(function(s,i){if(s.team==tm2)li=i});if(li>=0){var u=S.subs.splice(li,1)[0],s2=S.pitch[tm2].indexOf(u.on);if(s2>=0)S.pitch[tm2][s2]=u.off}subSt=null}
+  else if(a=='sok'){var tm=S.team,sl=S.pitch[tm].indexOf(subSt.off);if(sl>=0){S.pitch[tm][sl]=subSt.on;S.subs.push({id:newId(),dv:DV,sec:S.sec,per:S.per,team:tm,on:subSt.on,off:subSt.off,slot:sl+1})}subSt=null}
+  else if(a=='sundo'){var tm2=S.team,li=-1;S.subs.forEach(function(s,i){if(s.team==tm2&&(!S.tid||s.dv==DV))li=i});if(li>=0){var u=S.subs.splice(li,1)[0];if(S.tid)S.sdel=(S.sdel||[]).concat(String(u.id));var s2=S.pitch[tm2].indexOf(u.on);if(s2>=0)S.pitch[tm2][s2]=u.off}subSt=null}
   save();render();
 });
-setInterval(function(){var n=Date.now();if(S.run){S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
+setInterval(function(){var n=Date.now();if(S.run){if(follower())S.sec=clockNow(S);else S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
 // ---- Match history and season stats ----
 var HK='gaatracker.hist.v1',H=loadH(),hSeason=null,hTeam=null,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
 function loadH(){try{var h=JSON.parse(localStorage.getItem(HK));return Array.isArray(h)?h:[]}catch(e){return[]}}
 function saveH(){try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
-function mDate(m){return m.ev&&m.ev.length?m.ev[0].id:m.mid}
+function stab(x){if(Array.isArray(x))return'['+x.map(stab).join(',')+']';if(x&&typeof x=='object')return'{'+Object.keys(x).filter(function(k){return x[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+':'+stab(x[k])}).join(',')+'}';return JSON.stringify(x)}
+function mDate(m){return Math.floor(m.ev&&m.ev.length?Math.min.apply(null,m.ev.map(function(e){return e.id})):m.mid)}
 function archive(){
   if(!S.ev.length||S.noHist)return;
-  var m=JSON.parse(JSON.stringify(S));m.run=false;delete m.u;m.date=mDate(m);var js=JSON.stringify(m);
+  var m=JSON.parse(JSON.stringify(S));if(!m.tid)m.run=false;delete m.u;m.date=mDate(m);var js=JSON.stringify(m);
   var i=H.findIndex(function(x){return x.mid==m.mid});
-  if(i>=0){var o=Object.assign({},H[i]);delete o.u;if(JSON.stringify(o)===js)return}
+  if(i>=0){var o=Object.assign({},H[i]),m2=Object.assign({},m);delete o.u;if(m.tid){o.sec=m2.sec=0;o.team=m2.team=0}if(stab(o)===stab(m2))return}
   m.u=S.u=Date.now();if(i>=0)H[i]=m;else H.push(m);
   H.sort(function(a,b){return b.date-a.date});saveH();markDirty(m.mid);
 }
@@ -316,7 +317,7 @@ function history(){
   rows.sort(function(a,b){if(hSortK=='name')return a.name.localeCompare(b.name)*hSortD;return(val(a,hSortK)-val(b,hSortK))*hSortD||a.name.localeCompare(b.name)});
   var th=function(k,l){return'<th class="sh'+(hSortK==k?' on':'')+'" data-a="hs" data-v="'+esc(k)+'">'+esc(l)+(hSortK==k?(hSortD<0?' ▼':' ▲'):'')+'</th>'};
   h+='<div class="card"><h3>'+esc(hTeam)+' players</h3><div class="mut">'+tm.length+' match'+(tm.length==1?'':'es')+(hSeason==='all'?'':' in '+hSeason)+'. A player counts as playing if named in the starting 15, subbed on, or logged a stat.</div><div class="row">'+c('ha',1,hAvg,'Per match')+c('ha',0,!hAvg,'Season totals')+'</div><div class="mut" style="margin-top:8px">Tap a stat to add it as a column.</div><div class="chp">'+sr.stats.map(function(n){return c('hc',n,hOn[n],esc(n))}).join('')+'</div>'+(rows.length?'<div class="sw"><table><tr>'+th('name','Player')+th('apps','Played')+th('$',hAvg?'Pts/match':'Score')+cols.map(function(n){return th(n,n)}).join('')+'</tr>'+rows.map(function(r){return'<tr><td>'+esc(r.name)+'</td><td>'+r.apps+'</td><td>'+(hAvg?f(val(r,'$')):r.g+'-'+String(r.p).padStart(2,'0'))+'</td>'+cols.map(function(n){return'<td>'+f(val(r,n))+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">No player stats for this team yet.</div>')+'</div>';
-  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. The match you are on now is saved to history first.</div></div>';
+  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. On a team match, Open also lets you log stats alongside other coaches tracking it live. The match you are on now is saved to history first.</div></div>';
   return h;
 }
 function hDelBox(){if(!hDel)return'';var m=H.filter(function(x){return x.mid==hDel})[0];if(!m){hDel=null;return''}var cur=m.mid==S.mid;return'<div class="bd" data-a="hd0"></div><div class="sheet"><h3>Delete this match from history?</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(m.teams[0].name)+' '+mScore(m,0)+' v '+mScore(m,1)+' '+esc(m.teams[1].name)+'</b>, '+new Date(m.date).toLocaleDateString()+'.<br>It will no longer count in season stats. This cannot be undone unless you have a backup file.'+(cur?' The match stays on the Live tab but will not be added to history again.':'')+'</div><div class="sg" style="grid-template-columns:1fr"><button data-a="hd1" style="border-color:var(--b);color:var(--b);font-weight:600">Delete from history</button><button data-a="hd0">Cancel</button></div></div>'}
@@ -329,7 +330,7 @@ function hAct(a,v){
   else if(a=='hd')hDel=+v;
   else if(a=='hd0')hDel=null;
   else if(a=='hd1'){if(hDel==S.mid)S.noHist=1;markDel(hDel);H=H.filter(function(x){return x.mid!=hDel});saveH();hDel=null}
-  else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an'}}
+  else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){if(!S.tid)S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an'}}
   else return false;
   return true;
 }
@@ -360,16 +361,20 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
   .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
 function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();render()}
-function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},10000)}}
+function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},S.tid?2000:10000)}}
 function markDel(mid){if(AU){var m=H.filter(function(x){return x.mid==mid})[0];delete SY.dirty[mid];if(m&&m.tid)SY.tdel[mid]=m.tid;else SY.pdel[mid]=1;saveSY();setTimeout(syncNow,500)}}
 function rowsMerge(list,tid,curKey){
   var ch=false;(list||[]).forEach(function(r){
     if(tid)SY.tc[tid]=r.updated_at;else SY.cursor=r.updated_at;
-    if(SY.dirty[r.mid])return;
+    if(SY.dirty[r.mid]&&!tid)return;
     var i=H.findIndex(function(x){return x.mid==r.mid});
     if(i>=0&&(H[i].tid||null)!==(tid||null))return; // belongs to the other side (moved), leave it
     if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
     var d=r.data;if(!d||!d.teams)return;d.tid=tid||null;
+    if(tid){
+      if(d.mid==S.mid){var before=JSON.stringify(S.ev.length)+S.subs.length+(S.cu||0);S=mergeMatch(S,d);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(i>=0)H[i]=d;else H.push(d);archive();ch=true;return}
+      if(i<0){H.push(d);ch=true;return}var mg=mergeMatch(H[i],d);if(JSON.stringify(mg)!==JSON.stringify(H[i])){H[i]=mg;ch=true}
+      if(mg.ev.length!=d.ev.length||(mg.subs||[]).length!=(d.subs||[]).length||(mg.del||[]).length!=(d.del||[]).length){mg.u=Date.now();SY.dirty[mg.mid]=1}return}
     if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
     if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}
   });
@@ -456,7 +461,7 @@ function teamDel(path,ok){if(!navigator.onLine){tm.msg='You need signal to chang
   tm.busy=true;tm.msg='';render();
   return fresh().then(function(){return sbFetch(path,{method:'DELETE',auth:1,headers:{Prefer:'return=minimal'}})}).then(function(){if(ok)ok();return syncNow()})
   .catch(function(e){tm.msg=e.message}).then(function(){tm.busy=false;render()})}
-function setTrack(id){SY.track=id||'';saveSY();if(!S.ev.length){S.tid=id||null}}
+function setTrack(id){SY.track=id||'';saveSY();if(!S.ev.length){S.tid=id||null;if(S.tid&&!S.host)stampClock()}}
 function teamCard(){
   if(!AU)return'';var T=SY.teams||[],c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
   var h='<div class="card"><h3>Shared teams</h3>';
@@ -479,7 +484,7 @@ function teamBox(){var s=tm.sheet;if(!s)return'';var t=myTeam(s.team);if(!t&&s.k
   if(s.k=='move'){var mm=H.filter(function(x){return x.mid==s.mid})[0];if(!mm){tm.sheet=null;return''}
     return hd+'<h3>Move this match to a team</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(mm.teams[0].name)+' v '+esc(mm.teams[1].name)+'</b>. Every coach on the team will see it. It is removed from your own matches.</div><div class="sg" style="grid-template-columns:1fr">'+(SY.teams||[]).map(function(x){return'<button data-a="tmv" data-v="'+x.id+'">'+esc(x.name)+'</button>'}).join('')+ft}
   return''}
-function moveTo(mid,tid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m||m.tid)return;m.tid=tid;m.u=Date.now();if(S.mid==mid){S.tid=tid;S.u=m.u;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function moveTo(mid,tid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m||m.tid)return;m.tid=tid;m.u=Date.now();if(S.mid==mid){S.tid=tid;S.u=m.u;if(!S.host){stampClock();m.host=S.host;m.hostEmail=S.hostEmail;m.cs=S.cs;m.cu=S.cu}try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
   SY.pdel[mid]=1;SY.dirty[mid]=1;saveH();saveSY();syncNow()}
 function teamAct(a,v){
   if(a=='tcr'){var n=tm.name.trim();if(!n){tm.msg='Give the team a name.';return true}teamCall('create_team',{p_name:n},function(t){tm.name='';if(!SY.track)setTrack(t.id)});}
@@ -503,6 +508,39 @@ function teamAct(a,v){
   return true}
 app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.name=ev.target.value;else if(id=='tjc')tm.code=ev.target.value;else if(id=='tty'){tm.typed=ev.target.value;var b=document.querySelector('[data-a="tdy"]'),t=tm.sheet&&myTeam(tm.sheet.team);if(b&&t)b.disabled=tm.typed.trim().toLowerCase()!=t.name.trim().toLowerCase()}});
 app.addEventListener('change',function(ev){if(ev.target.id=='tcp')tm.copy=ev.target.checked});
+
+// ---- Several phones on one team match ----
+var DV=(function(){var d=localStorage.getItem('gaatracker.dev');if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem('gaatracker.dev',d)}catch(e){}}return d})();
+function newId(){return Date.now()+Math.random()}
+function me(){return AU?AU.user.id:''}
+function follower(m){m=m||S;return!!(m.tid&&m.host&&AU&&m.host!=AU.user.id)}
+function canDel(e){return!S.tid||e.dv==DV||(AU&&e.by==AU.user.id)||isOwner(S.tid)}
+function uniq(a){var o={},r=[];a.forEach(function(x){if(!o[x]){o[x]=1;r.push(x)}});return r}
+function pitchFrom(subs){var P=[start(),start()];subs.forEach(function(s){var i=(s.slot||0)-1;if(i>=0&&i<15)P[s.team][i]=s.on});return P}
+function clockNow(m){return m.run&&m.cu?(m.cs||0)+(Date.now()-m.cu)/1000:(m.cs!=null&&m.cu?m.cs:m.sec)}
+function mergeMatch(L,R){
+  var B=JSON.parse(JSON.stringify((R.u||0)>(L.u||0)?R:L)),pick=function(a,b){return a.concat(b||[])};
+  var del=uniq(pick(L.del||[],R.del).map(String)),D={};del.forEach(function(x){D[x]=1});
+  var ev={};[L.ev,R.ev].forEach(function(a){(a||[]).forEach(function(e){if(!D[String(e.id)])ev[String(e.id)]=e})});
+  B.ev=Object.keys(ev).map(function(k){return ev[k]}).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});B.del=del;
+  var sdel=uniq(pick(L.sdel||[],R.sdel).map(String)),SD={};sdel.forEach(function(x){SD[x]=1});
+  var sb={};[L.subs,R.subs].forEach(function(a){(a||[]).forEach(function(s){if(!SD[String(s.id)])sb[String(s.id)]=s})});
+  B.subs=Object.keys(sb).map(function(k){return sb[k]}).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});B.sdel=sdel;B.pitch=pitchFrom(B.subs);
+  var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per'].forEach(function(k){B[k]=C[k]});
+  B.sec=C===L?L.sec:clockNow(C);
+  B.u=Math.max(L.u||0,R.u||0);B.team=L.team;B.noHist=L.noHist;
+  return B}
+function stampClock(){if(!S.tid||!AU)return;S.host=AU.user.id;S.hostEmail=AU.user.email;S.cs=S.sec;S.cu=Date.now()}
+function clockCtl(){
+  if(!follower())return'<div class="row"><button data-a="run">'+(S.run?'Pause clock':'Start clock')+'</button></div><div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div>';
+  return'<div class="mut" style="text-align:center;margin-top:10px">Clock run by <b>'+esc(S.hostEmail||'another coach')+'</b>. It follows their phone when you have signal.</div><div class="row"><button data-a="tko">Take over clock</button></div>'}
+var pre=null;
+app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');pre={mid:S.mid,run:S.run,per:S.per,sec:S.sec};
+  if(b&&follower()&&/^(run|per|w1|w2|h2y)$/.test(b.dataset.a)){ev.stopImmediatePropagation()}},true);
+app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b||!pre)return;var a=b.dataset.a;
+  if(a=='tko'){stampClock();save();render();return}
+  if(S.tid&&pre.mid==S.mid&&!follower()&&(S.run!=pre.run||S.per!=pre.per||Math.abs(S.sec-pre.sec)>1)){stampClock();save()}});
+setInterval(function(){if(AU&&S.tid&&navigator.onLine&&document.visibilityState==='visible'&&!syncing)syncNow()},5000);
 
 // ---- App additions ----
 
