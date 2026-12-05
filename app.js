@@ -16,10 +16,10 @@ function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(functio
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['hist','History'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
-  var T=S.teams,h='<div class="card"><div class="board">';
+  var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
   [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk">'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
   h+='</div><div class="row"><button data-a="run">'+(S.run?'Pause clock':'Start clock')+'</button></div><div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div></div>';
   h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>'+poStrip()+'<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+cards(S.team,pn)+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="row"><button data-a="pp" data-v="0">Team event</button><button data-a="sub">Substitution</button></div></div>';
@@ -52,7 +52,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),e.res||'',e.src||'',e.ret||''].join(',')})).join('\n')}
-function setup(){return acctCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function setup(){return acctCard()+teamCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -76,7 +76,7 @@ function playerTable(t){
 var warn=false;
 function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><div class="sheet"><h3>Switch to 1st half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Do you want to reset it to 00:00? Logged events are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="w1" class="on">Reset clock to 00:00</button><button data-a="w2">Keep the clock as it is</button><button data-a="w0">Cancel</button></div></div>'}
 var nm=false,subSt=null,showLog=false;
-function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;S=d;tab='live';newMatchUI()}
+function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;tab='live';newMatchUI()}
 function newMatchUI(){nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=-1;poH=0;poOff={};dlT=-1;dlH=0;dlOff={};mapT=-1;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
 function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
@@ -243,6 +243,7 @@ app.addEventListener('click',function(ev){
     if(st.length)S.stats=st;tab='live'}
   else if(hAct(a,v)){}
   else if(acctAct(a,v)){}
+  else if(teamAct(a,v)){}
   else if(a=='bk'){backup();return}
   else if(a=='l0')ldPend=null
   else if(a=='l1'){var bk=ldPend;ldPend=null;if(bk){mergeH(bk.hist);bk.state.run=false;localStorage.setItem(K,JSON.stringify(bk.state));S=load()||def();newMatchUI();tab='live'}}
@@ -315,7 +316,7 @@ function history(){
   rows.sort(function(a,b){if(hSortK=='name')return a.name.localeCompare(b.name)*hSortD;return(val(a,hSortK)-val(b,hSortK))*hSortD||a.name.localeCompare(b.name)});
   var th=function(k,l){return'<th class="sh'+(hSortK==k?' on':'')+'" data-a="hs" data-v="'+esc(k)+'">'+esc(l)+(hSortK==k?(hSortD<0?' ▼':' ▲'):'')+'</th>'};
   h+='<div class="card"><h3>'+esc(hTeam)+' players</h3><div class="mut">'+tm.length+' match'+(tm.length==1?'':'es')+(hSeason==='all'?'':' in '+hSeason)+'. A player counts as playing if named in the starting 15, subbed on, or logged a stat.</div><div class="row">'+c('ha',1,hAvg,'Per match')+c('ha',0,!hAvg,'Season totals')+'</div><div class="mut" style="margin-top:8px">Tap a stat to add it as a column.</div><div class="chp">'+sr.stats.map(function(n){return c('hc',n,hOn[n],esc(n))}).join('')+'</div>'+(rows.length?'<div class="sw"><table><tr>'+th('name','Player')+th('apps','Played')+th('$',hAvg?'Pts/match':'Score')+cols.map(function(n){return th(n,n)}).join('')+'</tr>'+rows.map(function(r){return'<tr><td>'+esc(r.name)+'</td><td>'+r.apps+'</td><td>'+(hAvg?f(val(r,'$')):r.g+'-'+String(r.p).padStart(2,'0'))+'</td>'+cols.map(function(n){return'<td>'+f(val(r,n))+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">No player stats for this team yet.</div>')+'</div>';
-  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+'</span></span><span style="display:flex;gap:6px;flex:none">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+'<button data-a="hd" data-v="'+m.mid+'">Delete</button></span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. The match you are on now is saved to history first.</div></div>';
+  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. The match you are on now is saved to history first.</div></div>';
   return h;
 }
 function hDelBox(){if(!hDel)return'';var m=H.filter(function(x){return x.mid==hDel})[0];if(!m){hDel=null;return''}var cur=m.mid==S.mid;return'<div class="bd" data-a="hd0"></div><div class="sheet"><h3>Delete this match from history?</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(m.teams[0].name)+' '+mScore(m,0)+' v '+mScore(m,1)+' '+esc(m.teams[1].name)+'</b>, '+new Date(m.date).toLocaleDateString()+'.<br>It will no longer count in season stats. This cannot be undone unless you have a backup file.'+(cur?' The match stays on the Live tab but will not be added to history again.':'')+'</div><div class="sg" style="grid-template-columns:1fr"><button data-a="hd1" style="border-color:var(--b);color:var(--b);font-weight:600">Delete from history</button><button data-a="hd0">Cancel</button></div></div>'}
@@ -336,7 +337,9 @@ function hAct(a,v){
 // ---- Accounts and sync (Supabase) ----
 var SB_URL='https://tgsqhlogashxkufdhbwf.supabase.co',SB_KEY='sb_publishable_Iue6R4PGLAIuma1PvnH8uQ_yspa3sob';
 var AK='gaatracker.auth.v1',YK='gaatracker.sync.v1';
-var AU=lsGet(AK),SY=lsGet(YK)||{dirty:{},dels:{},cursor:'',last:0,err:'',intro:0};
+var AU=lsGet(AK),SY=lsGet(YK)||newSY(0);
+(function(){var d=newSY(SY.intro);for(var k in d)if(SY[k]===undefined)SY[k]=d[k];if(SY.dels){for(var m in SY.dels)SY.pdel[m]=1;delete SY.dels}})();
+function newSY(intro){return{dirty:{},pdel:{},tdel:{},cursor:'',tc:{},teams:[],track:'',last:0,err:'',intro:intro?1:0}}
 var lg={step:1,email:'',pw:'',msg:'',busy:false},syncing=false,askUp=false,syncT=0;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -353,35 +356,64 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
   lg.busy=true;lg.msg='';render();
   var req=mode=='new'?sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}}):sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}});
   req.then(function(j){if(!j||!j.access_token){lg.msg='Account created, but Supabase wants the email confirmed first. Turn off "Confirm email" in Supabase, then sign in.';return}
-    setSession(j);SY={dirty:{},dels:{},cursor:'',last:0,err:'',intro:1};saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
+    setSession(j);SY=newSY(1);saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
   .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
-function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY={dirty:{},dels:{},cursor:'',last:0,err:'',intro:1};saveSY();render()}
+function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();render()}
 function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},10000)}}
-function markDel(mid){if(AU){delete SY.dirty[mid];SY.dels[mid]=1;saveSY();setTimeout(syncNow,500)}}
+function markDel(mid){if(AU){var m=H.filter(function(x){return x.mid==mid})[0];delete SY.dirty[mid];if(m&&m.tid)SY.tdel[mid]=m.tid;else SY.pdel[mid]=1;saveSY();setTimeout(syncNow,500)}}
+function rowsMerge(list,tid,curKey){
+  var ch=false;(list||[]).forEach(function(r){
+    if(tid)SY.tc[tid]=r.updated_at;else SY.cursor=r.updated_at;
+    if(SY.dirty[r.mid])return;
+    var i=H.findIndex(function(x){return x.mid==r.mid});
+    if(i>=0&&(H[i].tid||null)!==(tid||null))return; // belongs to the other side (moved), leave it
+    if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
+    var d=r.data;if(!d||!d.teams)return;d.tid=tid||null;
+    if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
+    if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}
+  });
+  return ch}
+function myTeam(id){return(SY.teams||[]).filter(function(t){return t.id==id})[0]}
+function isOwner(id){var t=myTeam(id);return!!(t&&AU&&t.owner==AU.user.id)}
+function dropTeamLocal(ids){ // teams this account is no longer in: take their matches off this phone
+  var ch=false;H=H.filter(function(m){if(m.tid&&ids.indexOf(m.tid)>=0){delete SY.dirty[m.mid];ch=true;return false}return true});
+  if(S.tid&&ids.indexOf(S.tid)>=0){S.tid=null;S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+  if(SY.track&&ids.indexOf(SY.track)>=0)SY.track='';
+  ids.forEach(function(id){delete SY.tc[id];Object.keys(SY.tdel).forEach(function(k){if(SY.tdel[k]==id)delete SY.tdel[k]})});
+  if(ch)saveH();saveSY()}
+function loadTeams(){
+  return sbFetch('/rest/v1/teams?select=id,name,code,owner,team_members(user_id,email,role)&order=created_at.asc',{auth:1}).then(function(list){
+    var now=(list||[]).map(function(t){return{id:t.id,name:t.name,code:t.code,owner:t.owner,members:(t.team_members||[]).sort(function(a,b){return a.role=='owner'?-1:b.role=='owner'?1:String(a.email).localeCompare(b.email)})}});
+    var gone=(SY.teams||[]).map(function(t){return t.id}).filter(function(id){return!now.some(function(t){return t.id==id})});
+    SY.teams=now;saveSY();if(gone.length)dropTeamLocal(gone)})}
 function syncNow(){
   if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
-  return fresh().then(function(){
-    var rows=Object.keys(SY.dirty).map(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];return m?{user_id:AU.user.id,mid:+mid,data:m,deleted:false}:null}).filter(Boolean)
-      .concat(Object.keys(SY.dels).map(function(mid){return{user_id:AU.user.id,mid:+mid,data:{},deleted:true}}));
-    var sent={dirty:Object.assign({},SY.dirty),dels:Object.assign({},SY.dels)};
-    return(rows.length?sbFetch('/rest/v1/matches?on_conflict=user_id,mid',{method:'POST',auth:1,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows}):Promise.resolve()).then(function(){
-      Object.keys(sent.dirty).forEach(function(k){delete SY.dirty[k]});Object.keys(sent.dels).forEach(function(k){delete SY.dels[k]});saveSY()});
+  var sentD={},sentP={},sentT={};
+  return fresh().then(loadTeams).then(function(){
+    sentD=Object.assign({},SY.dirty);sentP=Object.assign({},SY.pdel);sentT=Object.assign({},SY.tdel);
+    var mine=[],byTeam={};
+    Object.keys(sentD).forEach(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;
+      if(m.tid){if(!myTeam(m.tid))return;(byTeam[m.tid]=byTeam[m.tid]||[]).push({team_id:m.tid,mid:+mid,data:m,deleted:false})}
+      else mine.push({user_id:AU.user.id,mid:+mid,data:m,deleted:false})});
+    Object.keys(sentP).forEach(function(mid){mine.push({user_id:AU.user.id,mid:+mid,data:{},deleted:true})});
+    Object.keys(sentT).forEach(function(mid){var t=sentT[mid];if(myTeam(t))(byTeam[t]=byTeam[t]||[]).push({team_id:t,mid:+mid,data:{},deleted:true})});
+    var up=function(path,rows){return rows.length?sbFetch(path,{method:'POST',auth:1,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows}):Promise.resolve()};
+    var p=up('/rest/v1/matches?on_conflict=user_id,mid',mine);
+    Object.keys(byTeam).forEach(function(t){p=p.then(function(){return up('/rest/v1/team_matches?on_conflict=team_id,mid',byTeam[t])})});
+    return p;
   }).then(function(){
+    Object.keys(sentD).forEach(function(k){delete SY.dirty[k]});Object.keys(sentP).forEach(function(k){delete SY.pdel[k]});Object.keys(sentT).forEach(function(k){delete SY.tdel[k]});saveSY();
     return sbFetch('/rest/v1/matches?select=mid,data,deleted,updated_at&order=updated_at.asc'+(SY.cursor?'&updated_at=gt.'+encodeURIComponent(SY.cursor):''),{auth:1});
   }).then(function(list){
-    var ch=false;(list||[]).forEach(function(r){SY.cursor=r.updated_at;if(SY.dirty[r.mid])return;
-      var i=H.findIndex(function(x){return x.mid==r.mid});
-      if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
-      var d=r.data;if(!d||!d.teams)return;if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
-      if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}});
-    if(ch){H.sort(function(a,b){return b.date-a.date});saveH()}
-    SY.last=Date.now();SY.err='';saveSY();
+    var ch=rowsMerge(list,null),p=Promise.resolve();
+    (SY.teams||[]).forEach(function(t){p=p.then(function(){var c=SY.tc[t.id];return sbFetch('/rest/v1/team_matches?select=mid,data,deleted,updated_at&team_id=eq.'+t.id+'&order=updated_at.asc'+(c?'&updated_at=gt.'+encodeURIComponent(c):''),{auth:1}).then(function(l){if(rowsMerge(l,t.id))ch=true})})});
+    return p.then(function(){if(ch){H.sort(function(a,b){return b.date-a.date});saveH()}SY.last=Date.now();SY.err='';saveSY()});
   }).catch(function(e){SY.err=navigator.onLine?e.message:'';saveSY()}).then(function(){syncing=false;render()});
 }
 function rSync(){var el=document.getElementById('syst');if(el)el.innerHTML=syncTxt()}
 function ago(t){var s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
-function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.keys(SY.dels).length;
+function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.keys(SY.pdel).length+Object.keys(SY.tdel).length;
   if(syncing)return'Syncing…';if(!navigator.onLine)return'Offline. '+(n?n+' change'+(n==1?'':'s')+' will sync when you have signal.':'Everything is saved on this phone.');
   if(SY.err)return'<span style="color:var(--b)">Sync problem: '+esc(SY.err)+'</span>';return SY.last?'Synced '+ago(SY.last)+(n?', '+n+' waiting':''):'Not synced yet'}
 function acctCard(){
@@ -412,6 +444,65 @@ window.addEventListener('online',function(){syncNow()});window.addEventListener(
 setInterval(function(){if(document.visibilityState==='visible')syncNow()},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')syncNow()});
 if(!AU&&!SY.intro)tab='login';
+
+// ---- Teams ----
+var tm={name:'',code:'',msg:'',busy:false,sheet:null,typed:'',copy:true};
+function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c}
+function teamCall(fn,body,ok){if(!navigator.onLine){tm.msg='You need signal to change teams.';return render()}
+  tm.busy=true;tm.msg='';render();
+  return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(function(j){if(ok)ok(j);return syncNow()})
+  .catch(function(e){tm.msg=e.message}).then(function(){tm.busy=false;render()})}
+function teamDel(path,ok){if(!navigator.onLine){tm.msg='You need signal to change teams.';return render()}
+  tm.busy=true;tm.msg='';render();
+  return fresh().then(function(){return sbFetch(path,{method:'DELETE',auth:1,headers:{Prefer:'return=minimal'}})}).then(function(){if(ok)ok();return syncNow()})
+  .catch(function(e){tm.msg=e.message}).then(function(){tm.busy=false;render()})}
+function setTrack(id){SY.track=id||'';saveSY();if(!S.ev.length){S.tid=id||null}}
+function teamCard(){
+  if(!AU)return'';var T=SY.teams||[],c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
+  var h='<div class="card"><h3>Shared teams</h3>';
+  if(!T.length)h+='<div class="mut" style="margin-bottom:8px">Share matches with other coaches. Create a team and send them its join code, or join a team with a code you were given.</div>';
+  T.forEach(function(t){var own=t.owner==AU.user.id;
+    h+='<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(t.name)+'</b><span class="mut">'+(own?'You own this team':'Coach')+'</span></div>';
+    if(own)h+='<div style="margin:8px 0 4px">Join code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(t.code)+'</b></div><div class="row" style="margin-top:4px"><button data-a="tsh" data-v="'+t.id+'">Share code</button><button data-a="tnc" data-v="'+t.id+'">New code</button></div>';
+    h+='<div class="mut" style="margin-top:8px">Members ('+t.members.length+')</div>'+t.members.map(function(m){var me=m.user_id==AU.user.id;return'<div class="ev"><span>'+esc(m.email||'Coach')+(me?' (you)':'')+'<br><span class="mut">'+(m.role=='owner'?'Owner':'Coach')+'</span></span>'+(own&&!me?'<button data-a="trm" data-v="'+t.id+'|'+m.user_id+'">Remove</button>':'')+'</div>'}).join('');
+    h+='<div class="row">'+(own?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
+  if(T.length)h+='<div class="mut">New matches are saved to</div><div class="chp">'+c('ttr','',!SY.track,'Just me')+T.map(function(t){return c('ttr',t.id,SY.track==t.id,esc(t.name))}).join('')+'</div>';
+  h+='<div class="duo" style="margin-top:6px"><div><label for="tmn">New team name</label><input id="tmn" maxlength="60" placeholder="e.g. Ballyhale U16s" value="'+esc(tm.name)+'"><button data-a="tcr" style="width:100%"'+(tm.busy?' disabled':'')+'>Create team</button></div><div><label for="tjc">Join code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><button data-a="tjn" style="width:100%"'+(tm.busy?' disabled':'')+'>Join team</button></div></div>';
+  if(tm.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(tm.msg)+'</div>';
+  return h+'</div>'}
+function teamBox(){var s=tm.sheet;if(!s)return'';var t=myTeam(s.team);if(!t&&s.k!='move'){tm.sheet=null;return''}
+  var hd='<div class="bd" data-a="tx"></div><div class="sheet">',ft='<button data-a="tx">Cancel</button></div></div>';
+  if(s.k=='del'){var n=H.filter(function(m){return m.tid==t.id}).length,okName=tm.typed.trim().toLowerCase()==t.name.trim().toLowerCase();
+    return hd+'<h3>Delete '+esc(t.name)+'?</h3><div class="mut" style="margin-bottom:8px">This removes the team, its join code and its '+n+' match'+(n==1?'':'es')+' for every coach on it. It cannot be undone.</div><label class="chp" style="align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" id="tcp" style="width:auto;margin:0"'+(tm.copy?' checked':'')+'> Copy the team\'s matches into my own account first</label><label for="tty">Type the team name to confirm</label><input id="tty" value="'+esc(tm.typed)+'" placeholder="'+esc(t.name)+'"><div class="sg" style="grid-template-columns:1fr"><button data-a="tdy" style="border-color:var(--b);color:var(--b);font-weight:600"'+(okName&&!tm.busy?'':' disabled')+'>Delete team</button>'+ft}
+  if(s.k=='leave')return hd+'<h3>Leave '+esc(t.name)+'?</h3><div class="mut" style="margin-bottom:8px">The team\'s matches will be taken off this phone. You can rejoin later with a code from the owner.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="tly" style="border-color:var(--b);color:var(--b)">Leave team</button>'+ft;
+  if(s.k=='rm'){var m=t.members.filter(function(x){return x.user_id==s.user})[0]||{};return hd+'<h3>Remove '+esc(m.email||'this coach')+'?</h3><div class="mut" style="margin-bottom:8px">They will no longer see '+esc(t.name)+' matches. If they still have the join code they could rejoin, so make a new code too if needed.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="try" style="border-color:var(--b);color:var(--b)">Remove</button>'+ft}
+  if(s.k=='move'){var mm=H.filter(function(x){return x.mid==s.mid})[0];if(!mm){tm.sheet=null;return''}
+    return hd+'<h3>Move this match to a team</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(mm.teams[0].name)+' v '+esc(mm.teams[1].name)+'</b>. Every coach on the team will see it. It is removed from your own matches.</div><div class="sg" style="grid-template-columns:1fr">'+(SY.teams||[]).map(function(x){return'<button data-a="tmv" data-v="'+x.id+'">'+esc(x.name)+'</button>'}).join('')+ft}
+  return''}
+function moveTo(mid,tid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m||m.tid)return;m.tid=tid;m.u=Date.now();if(S.mid==mid){S.tid=tid;S.u=m.u;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+  SY.pdel[mid]=1;SY.dirty[mid]=1;saveH();saveSY();syncNow()}
+function teamAct(a,v){
+  if(a=='tcr'){var n=tm.name.trim();if(!n){tm.msg='Give the team a name.';return true}teamCall('create_team',{p_name:n},function(t){tm.name='';if(!SY.track)setTrack(t.id)});}
+  else if(a=='tjn'){var cd=tm.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){tm.msg='Join codes have 6 letters and numbers.';return true}teamCall('join_team',{p_code:cd},function(){tm.code=''})}
+  else if(a=='tnc')teamCall('new_team_code',{p_team:v});
+  else if(a=='tsh'){var t=myTeam(v),txt='Join '+t.name+' on Stats tracker: open https://cathalholl.github.io/Stats-app/ , create an account in Setup, then enter join code '+fmtCode(t.code);
+    if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt);tm.msg='Invite copied. Paste it into WhatsApp or a text.'}catch(e){tm.msg=txt}}}
+  else if(a=='ttr')setTrack(v);
+  else if(a=='tdl'){tm.sheet={k:'del',team:v};tm.typed='';tm.copy=true}
+  else if(a=='tlv')tm.sheet={k:'leave',team:v};
+  else if(a=='trm'){var pr=v.split('|');tm.sheet={k:'rm',team:pr[0],user:pr[1]}}
+  else if(a=='tmo')tm.sheet={k:'move',mid:+v};
+  else if(a=='tmv'){var mid=tm.sheet&&tm.sheet.mid;tm.sheet=null;moveTo(mid,v)}
+  else if(a=='tx')tm.sheet=null;
+  else if(a=='tdy'){var id=tm.sheet.team,cp=tm.copy;tm.sheet=null;
+    if(cp)H.forEach(function(m){if(m.tid==id){m.tid=null;m.u=Date.now();SY.dirty[m.mid]=1;if(S.mid==m.mid){S.tid=null}}});saveH();saveSY();
+    teamCall('delete_team',{p_team:id},function(){dropTeamLocal([id]);SY.teams=(SY.teams||[]).filter(function(t){return t.id!=id});saveSY()})}
+  else if(a=='tly'){var lid=tm.sheet.team;tm.sheet=null;teamDel('/rest/v1/team_members?team_id=eq.'+lid+'&user_id=eq.'+AU.user.id)}
+  else if(a=='try'){var s=tm.sheet;tm.sheet=null;teamDel('/rest/v1/team_members?team_id=eq.'+s.team+'&user_id=eq.'+s.user)}
+  else return false;
+  return true}
+app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.name=ev.target.value;else if(id=='tjc')tm.code=ev.target.value;else if(id=='tty'){tm.typed=ev.target.value;var b=document.querySelector('[data-a="tdy"]'),t=tm.sheet&&myTeam(tm.sheet.team);if(b&&t)b.disabled=tm.typed.trim().toLowerCase()!=t.name.trim().toLowerCase()}});
+app.addEventListener('change',function(ev){if(ev.target.id=='tcp')tm.copy=ev.target.checked});
 
 // ---- App additions ----
 
