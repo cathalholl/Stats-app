@@ -735,7 +735,7 @@ function repPages(m,us){
   q+=rHead(y,cut(d.names[0],24)+' puckouts');y+=14;
   var pp=d.pos.map(function(e){return{d:e.x*145,a:e.y*90,e:e}});
   if(pp.length){var ph=Math.min(1040-y-60,520),pw=ph*90/145,pd='';pp.forEach(function(o){pd+='<circle cx="'+o.a.toFixed(1)+'" cy="'+(145-o.d).toFixed(1)+'" r="2.4" fill="'+(o.e.res=='won'?BL:RD)+'" stroke="#fff" stroke-width=".4"/>'});
-    var prow=[[0,45,100,145,'Short (inside 45)'],[45,100,45,100,'Middle'],[100,999,0,45,'Long (past their 45)']];
+    var prow=[[0,45,100,145,'Inside our 45'],[45,80,65,100,'45 to their 65'],[80,999,0,65,'Past their 65']];
     var g2=rGrid(prow.map(function(x){return[x[0],x[1],x[2],x[3]]}),pp,function(o){return o.e.res=='won'},145);
     var cx1=33+(W/2-33-pw)/2,cx2=W/2+(W/2-33-pw)/2;
     q+='<svg x="'+cx1.toFixed(0)+'" y="'+y+'" width="'+pw.toFixed(0)+'" height="'+ph+'" viewBox="0 0 90 145">'+rPitch(90,145)+pd+'<circle cx="45" cy="140" r="2.2" fill="#ffd33d" stroke="#000" stroke-width=".3"/></svg><svg x="'+cx2.toFixed(0)+'" y="'+y+'" width="'+pw.toFixed(0)+'" height="'+ph+'" viewBox="0 0 90 145" '+RF+'>'+g2.svg+'</svg>';
