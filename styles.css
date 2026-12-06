@@ -56,3 +56,8 @@ th.sh{cursor:pointer;user-select:none}th.on{color:var(--a)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prow{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}.prow b{color:var(--mut);font-size:.85rem;text-align:right}.prow input{margin:0 0 6px}
 .fbtn{position:relative;display:flex;align-items:center;justify-content:center;font:inherit;font-size:1rem;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 8px;cursor:pointer;text-align:center}
 .fbtn input{position:absolute;inset:0;opacity:0;width:100%;margin:0;cursor:pointer}
+.rep{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.repbar{display:flex;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--bd);background:var(--card)}
+.repbar button{padding:10px 14px}
+.repin{flex:1;overflow:auto;padding:8px 12px 40px;max-width:820px;width:100%;margin:0 auto;-webkit-overflow-scrolling:touch}
+.reppg{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15);margin:10px 0;line-height:0}.reppg svg{display:block;height:auto}

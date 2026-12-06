@@ -18,7 +18,7 @@ function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(functio
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+repBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -38,7 +38,7 @@ function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
 function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(stat==null||e.stat==stat)&&(num==null||e.num==num)&&(per==null||e.per==per)}).length}
 var stSub='m';
-function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():analyze())}
+function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():(S.ev.length?'<div class="row" style="margin:0 0 12px"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button></div>':'')+analyze())}
 function analyze(){
   if(!S.ev.length)return'<div class="card mut">Log some events, then come back for the breakdown.</div>';
   var T=S.teams,h='<div class="card"><h3>Team comparison</h3><div class="srow"><div class="l"><b class="t0">'+tstr(tally(0))+'</b><span>Score</span><b class="t1">'+tstr(tally(1))+'</b></div></div>';
@@ -56,7 +56,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),e.res||'',e.src||'',e.ret||''].join(',')})).join('\n')}
-function setup(){return acctCard()+(AU?'<div class="card"><h3>Teams</h3><div class="mut">Your teams, live games and team settings are on the Teams tab.</div><div class="row"><button data-a="tab" data-v="tms">Go to Teams</button></div></div>':'')+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><div class="row" style="margin-top:0"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function setup(){return acctCard()+(AU?'<div class="card"><h3>Teams</h3><div class="mut">Your teams, live games and team settings are on the Teams tab.</div><div class="row"><button data-a="tab" data-v="tms">Go to Teams</button></div></div>':'')+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -82,7 +82,7 @@ function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><d
 var nm=false,subSt=null,showLog=false;
 function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
 function newMatchUI(){nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=-1;poH=0;poOff={};dlT=-1;dlH=0;dlOff={};mapT=-1;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
-function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
+function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="nrep">Save match report first</button><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
 function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(S.mode=='simple'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
 function poStrip(){var e=S.ev.filter(function(x){return x.team==S.team&&x.res}),w=e.filter(function(x){return x.res=='won'}).length,po=S.stats.filter(function(s){return s.po})[0]||{n:'Puckout'};if(!e.length)return'';return'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span class="mut">'+esc(po.n)+'s</span><b>'+w+' of '+e.length+' won</b></div><div class="bar"><i style="width:'+w/e.length*100+'%;background:#2da44e"></i><i style="width:'+(e.length-w)/e.length*100+'%;background:#e5484d"></i></div></div>'}
@@ -251,6 +251,7 @@ app.addEventListener('click',function(ev){
   else if(teamAct(a,v)){}
   else if(hubAct(a,v)){}
   else if(a=='sst')stSub=v;
+  else if(repAct(a,v)){}
   else if(adminAct(a,v)){}
   else if(a=='bk'){backup();return}
   else if(a=='l0')ldPend=null
@@ -329,7 +330,7 @@ function history(){
   rows.sort(function(a,b){if(hSortK=='name')return a.name.localeCompare(b.name)*hSortD;return(val(a,hSortK)-val(b,hSortK))*hSortD||a.name.localeCompare(b.name)});
   var th=function(k,l){return'<th class="sh'+(hSortK==k?' on':'')+'" data-a="hs" data-v="'+esc(k)+'">'+esc(l)+(hSortK==k?(hSortD<0?' ▼':' ▲'):'')+'</th>'};
   h+='<div class="card"><h3>'+esc(hTeam)+' players</h3><div class="mut">'+tm.length+' match'+(tm.length==1?'':'es')+(hSeason==='all'?'':' in '+hSeason)+'. A player counts as playing if named in the starting 15, subbed on, or logged a stat.</div><div class="row">'+c('ha',1,hAvg,'Per match')+c('ha',0,!hAvg,'Season totals')+'</div><div class="mut" style="margin-top:8px">Tap a stat to add it as a column.</div><div class="chp">'+sr.stats.map(function(n){return c('hc',n,hOn[n],esc(n))}).join('')+'</div>'+(rows.length?'<div class="sw"><table><tr>'+th('name','Player')+th('apps','Played')+th('$',hAvg?'Pts/match':'Score')+cols.map(function(n){return th(n,n)}).join('')+'</tr>'+rows.map(function(r){return'<tr><td>'+esc(r.name)+'</td><td>'+r.apps+'</td><td>'+(hAvg?f(val(r,'$')):r.g+'-'+String(r.p).padStart(2,'0'))+'</td>'+cols.map(function(n){return'<td>'+f(val(r,n))+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">No player stats for this team yet.</div>')+'</div>';
-  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. On a team match, Open also lets you log stats alongside other coaches tracking it live. The match you are on now is saved to history first.</div></div>';
+  h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+'<button data-a="rep" data-v="'+m.mid+'">Report</button>'+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. On a team match, Open also lets you log stats alongside other coaches tracking it live. The match you are on now is saved to history first.</div></div>';
   return h;
 }
 function hDelBox(){if(!hDel)return'';var m=H.filter(function(x){return x.mid==hDel})[0];if(!m){hDel=null;return''}var cur=m.mid==S.mid;return'<div class="bd" data-a="hd0"></div><div class="sheet"><h3>Delete this match from history?</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(m.teams[0].name)+' '+mScore(m,0)+' v '+mScore(m,1)+' '+esc(m.teams[1].name)+'</b>, '+new Date(m.date).toLocaleDateString()+'.<br>It will no longer count in season stats. This cannot be undone unless you have a backup file.'+(cur?' The match stays on the Live tab but will not be added to history again.':'')+'</div><div class="sg" style="grid-template-columns:1fr"><button data-a="hd1" style="border-color:var(--b);color:var(--b);font-weight:600">Delete from history</button><button data-a="hd0">Cancel</button></div></div>'}
@@ -652,3 +653,128 @@ if('serviceWorker' in navigator){
 }
 
 render();wake();
+
+// ---- Match report (2-page PDF made on the phone) ----
+var REP=null,RK='gaatracker.rep.v1';
+function repUs(m){var r=lsGet(RK)||{},n=r.us;var i=m.teams.findIndex(function(t){return nk(t.name)==nk(n||'')});return i<0?0:i}
+function repData(m,us){
+  var them=1-us,st=m.stats||[],has=function(re){return st.some(function(s){return re.test(s.n)})};
+  var isShot=function(e){return st.some(function(s){return s.n==e.stat&&s.loc&&!s.po&&!isDl(s)})};
+  var tl=function(t,per){var g=0,p=0;m.ev.forEach(function(e){if(e.team==t&&(!per||e.per==per)){if(isG(e.stat))g++;else p+=e.p}});return{g:g,p:p,tot:g*3+p}};
+  var cnt=function(t,re){return m.ev.filter(function(e){return e.team==t&&re.test(e.stat)}).length};
+  var pn=function(t,n){var nm=(m.teams[t].players[n-1]||'').trim();return'#'+n+(nm?' '+nm:'')};
+  var scorers=function(t){var o={};m.ev.forEach(function(e){if(e.team!=t||!e.num||!(e.p>0||isG(e.stat)))return;var r=o[e.num]=o[e.num]||{n:e.num,g:0,p:0,f:0};if(isG(e.stat))r.g++;else r.p+=e.p;if(e.src)r.f++});
+    return Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return(b.g*3+b.p)-(a.g*3+a.p)||b.g-a.g||a.n-b.n}).slice(0,4).map(function(r){return{name:pn(t,r.n),v:r.g+'-'+String(r.p).padStart(2,'0')+(r.f?' ('+r.f+'f)':'')}})};
+  var top=function(t,re){var o={};m.ev.forEach(function(e){if(e.team==t&&e.num&&re.test(e.stat))o[e.num]=(o[e.num]||0)+1});return Object.keys(o).map(function(k){return{name:pn(t,+k),v:o[k]}}).sort(function(a,b){return b.v-a.v||a.name.localeCompare(b.name)}).slice(0,5)};
+  var shots=function(t){return m.ev.filter(function(e){return e.team==t&&isShot(e)})};
+  var rows=[],sa=shots(us),sb=shots(them),sc=function(z){return z.filter(function(e){return e.p>0}).length};
+  if(sa.length||sb.length){rows.push(['Shots',sa.length,sb.length]);rows.push(['Shot accuracy',sa.length?Math.round(sc(sa)/sa.length*100)+'%':'–',sb.length?Math.round(sc(sb)/sb.length*100)+'%':'–',sa.length?sc(sa)/sa.length:0,sb.length?sc(sb)/sb.length:0])}
+  if(has(/^wide$/i))rows.push(['Wides',cnt(us,/^wide$/i),cnt(them,/^wide$/i)]);
+  var po=function(t){var z=m.ev.filter(function(e){return e.team==t&&e.res});return{w:z.filter(function(e){return e.res=='won'}).length,n:z.length}},pa=po(us),pb=po(them);
+  if(pa.n||pb.n)rows.push(['Own puckouts won',pa.w+'/'+pa.n,pb.w+'/'+pb.n,pa.n?pa.w/pa.n:0,pb.n?pb.w/pb.n:0]);
+  [['Turnovers won',/^turnover for$/i],['Frees conceded',/^free conceded$/i],['Yellow cards',/^yellow/i],['Red cards',/^red card/i]].forEach(function(x){var a=cnt(us,x[1]),b=cnt(them,x[1]);if(has(x[1])&&(a||b))rows.push([x[0],a,b])});
+  var fh=0;m.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),TT=function(e){return e.per>=2?e.sec+off:e.sec};
+  var prog=[[],[]];[us,them].forEach(function(t,k){var s=0;m.ev.filter(function(e){return e.team==t&&e.p>0}).sort(function(a,b){return TT(a)-TT(b)}).forEach(function(e){s+=e.p;prog[k].push([TT(e),s,isG(e.stat)])})});
+  var end=Math.max(4200,m.ev.reduce(function(a,e){return Math.max(a,TT(e))},0));
+  var A=tl(us),B=tl(them),HA=tl(us,1),HB=tl(them,1),fin=m.ev.some(function(e){return e.per>=2});
+  return{us:us,them:them,names:[m.teams[us].name,m.teams[them].name],A:A,B:B,HA:HA,HB:HB,ht:fin,
+    sc:[scorers(us),scorers(them)],rows:rows,tk:top(us,/^tackle$/i),bl:top(us,/^block/i),hasTk:has(/^tackle$/i),hasBl:has(/^block/i),tkN:[cnt(us,/^tackle$/i),cnt(them,/^tackle$/i)],blN:[cnt(us,/^block/i),cnt(them,/^block/i)],
+    prog:prog,ht0:1800+off,end:end,shots:sa.filter(function(e){return e.x!=null}),pos:m.ev.filter(function(e){return e.team==us&&e.res&&e.x!=null}),
+    comp:m.comp||'',date:new Date(mDate(m)),n:m.ev.length,coaches:uniq(m.ev.map(function(e){return e.by||e.dv||''}).filter(Boolean)).length}}
+function sx(s){return esc(s).replace(/'/g,'&#39;')}
+function cut(s,n){s=String(s);return s.length>n?s.slice(0,n-1)+'…':s}
+var RF='font-family="system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"';
+function rt(x,y,s,a){return'<text x="'+x+'" y="'+y+'" '+(a||'')+'>'+sx(s)+'</text>'}
+function rHead(y,s){return rt(33,y,s.toUpperCase(),'font-size="13" font-weight="700" fill="#667085" letter-spacing="1"')}
+function rPitch(w,h,goals){var L='fill="none" stroke="#fff" stroke-width=".5" opacity=".75"',g='<rect width="90" height="'+h+'" fill="#3d8b4f"/><g '+L+'>';
+  var marks=h>100?[13,20,45,65,72.5,80,100,125,132]:[13,20,45,65,72.5];marks.forEach(function(y){if(y<h)g+='<line x1="0" y1="'+y+'" x2="90" y2="'+y+'"/>'});
+  g+='<rect x="35.5" y="0" width="19" height="13"/><rect x="38" y="0" width="14" height="4.5"/><path d="M32 20 A13 13 0 0 0 58 20"/>';
+  if(h>100)g+='<rect x="35.5" y="132" width="19" height="13"/><rect x="38" y="140.5" width="14" height="4.5"/><path d="M32 125 A13 13 0 0 1 58 125"/>';return g+'</g>'}
+function hcol2(p){return'hsl('+Math.round(p*120)+',60%,45%)'}
+function rGrid(rows,pts,ok,h){var C=[[0,30],[30,60],[60,90]],o='',cells={};pts.forEach(function(e){for(var i=0;i<rows.length;i++)if(e.d>=rows[i][0]&&e.d<rows[i][1]){var j=e.a<30?0:e.a<60?1:2,k=i+','+j;cells[k]=cells[k]||[0,0];cells[k][1]++;if(ok(e))cells[k][0]++;break}});
+  rows.forEach(function(R,i){C.forEach(function(c,j){var v=cells[i+','+j],y0=Math.max(0,R[2]),y1=Math.min(h,R[3]),cy=(y0+y1)/2;o+='<rect x="'+c[0]+'" y="'+y0+'" width="30" height="'+(y1-y0)+'" fill="'+(v?hcol2(v[0]/v[1]):'#3d8b4f')+'" opacity="'+(v?.9:.3)+'" stroke="#fff" stroke-width=".6"/>';
+    if(v)o+='<text x="'+(c[0]+15)+'" y="'+(cy-1)+'" text-anchor="middle" font-size="6.5" font-weight="700" fill="#fff">'+v[0]+'/'+v[1]+'</text><text x="'+(c[0]+15)+'" y="'+(cy+5.5)+'" text-anchor="middle" font-size="4.8" fill="#fff">'+Math.round(v[0]/v[1]*100)+'%</text>'})});
+  return{svg:o,cells:cells}}
+function repPages(m,us){
+  var d=repData(m,us),W=794,H=1123,BL='#1f6feb',RD='#e5484d',GR='#0f3d2e',a=d.A,b=d.B,f=function(x){return x.g+'-'+String(x.p).padStart(2,'0')};
+  var foot=function(n){return'<line x1="0" x2="'+W+'" y1="1085" y2="1085" stroke="#e0e4ea"/>'+rt(33,1110,'Page '+n+' of 2'+(n==2?' · '+d.n+' events'+(d.coaches>1?' · logged by '+d.coaches+' phones':''):''),'font-size="12" fill="#667085"')+rt(W-33,1110,'Stats tracker','font-size="12" font-weight="700" fill="'+GR+'" text-anchor="end"')};
+  var open='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" '+RF+'><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var ds=d.date.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  var p=open+'<rect width="'+W+'" height="128" fill="'+GR+'"/>'+rt(33,32,(d.comp?d.comp+' · ':'')+ds,'font-size="13" fill="#fff" opacity=".75" letter-spacing="1"');
+  p+=rt(33,80,cut(d.names[0],18),'font-size="22" font-weight="700" fill="#fff"')+rt(W-33,80,cut(d.names[1],18),'font-size="22" font-weight="700" fill="#fff" text-anchor="end"');
+  p+='<text x="'+W/2+'" y="84" text-anchor="middle" fill="#fff" font-size="38" font-weight="800">'+f(a)+' <tspan font-size="15" font-weight="500" opacity=".8">('+a.tot+')</tspan>  v  '+f(b)+' <tspan font-size="15" font-weight="500" opacity=".8">('+b.tot+')</tspan></text>';
+  var mg=a.tot-b.tot,res=mg==0?'Draw':(mg>0?d.names[0]:d.names[1])+' win by '+Math.abs(mg);
+  p+=rt(W/2,113,(d.ht?'Half time: '+f(d.HA)+' v '+f(d.HB)+' · ':'')+res,'font-size="14" fill="#fff" opacity=".85" text-anchor="middle"');
+  var y=158,line=function(x0,x1,yy){return'<line x1="'+x0+'" x2="'+x1+'" y1="'+(yy+9)+'" y2="'+(yy+9)+'" stroke="#e0e4ea" stroke-dasharray="3 3"/>'},sep=function(){p+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#e0e4ea"/>';y+=27};
+  var list=function(items,x0,x1,yy){items.forEach(function(it,i){var Y=yy+i*28;p+=rt(x0,Y,cut(it.name,26),'font-size="16" fill="#14181f"')+rt(x1,Y,it.v,'font-size="16" font-weight="700" fill="#14181f" text-anchor="end"')+line(x0,x1,Y)})};
+  [0,1].forEach(function(k){var s=d.sc[k];p+=rHead(y,cut(d.names[k],24)+' top scorers');y+=30;if(!s.length){p+=rt(33,y,'No scores','font-size="15" fill="#667085"');y+=28}else{list(s.slice(0,2),33,385,y);list(s.slice(2,4),409,761,y);y+=Math.min(2,s.length)*28}y+=2;sep()});
+  if(d.rows.length){p+=rHead(y,'Team stats');y+=26;d.rows.forEach(function(r){var va=r.length>3?r[3]:+r[1],vb=r.length>3?r[4]:+r[2],t=va+vb,fa=t?va/t:.5,x0=123,x1=671;
+    p+=rt(110,y+12,r[1],'font-size="17" font-weight="700" fill="'+BL+'" text-anchor="end"')+rt(684,y+12,r[2],'font-size="17" font-weight="700" fill="'+RD+'"')+rt(W/2,y,r[0],'font-size="13" fill="#667085" text-anchor="middle"')+'<rect x="'+x0+'" y="'+(y+7)+'" width="'+(x1-x0)+'" height="7" rx="3.5" fill="'+RD+'"/><rect x="'+x0+'" y="'+(y+7)+'" width="'+((x1-x0)*fa).toFixed(1)+'" height="7" rx="3.5" fill="'+BL+'"/>';y+=31});sep()}
+  if((d.hasTk&&d.tk.length)||(d.hasBl&&d.bl.length)){p+=rHead(y,cut(d.names[0],24)+' defence');y+=24;p+=rt(33,y,'MOST TACKLES'+(d.hasTk?'  ('+d.tkN[0]+' v '+d.tkN[1]+')':''),'font-size="12" fill="#667085" letter-spacing=".5"')+rt(409,y,'MOST BLOCKS/HOOKS'+(d.hasBl?'  ('+d.blN[0]+' v '+d.blN[1]+')':''),'font-size="12" fill="#667085" letter-spacing=".5"');y+=26;
+    list(d.tk,33,385,y);list(d.bl,409,761,y);y+=Math.max(d.tk.length,d.bl.length,1)*28;y+=2;sep()}
+  var ch=1062-y-56;if(ch>=100){p+=rHead(y,'Score over time');y+=16;var L=60,R=W-40,T2=y,B2=y+ch,mx=Math.max(1,a.tot,b.tot),ys=[1,2,5,10].filter(function(s){return mx/s<=6})[0]||10,ym=Math.ceil(mx/ys)*ys||1,X=function(s){return L+s/d.end*(R-L)},Y=function(v){return B2-v/ym*(B2-T2)};
+    for(var v=0;v<=ym;v+=ys)p+='<line x1="'+L+'" x2="'+R+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e0e4ea"/>'+rt(L-8,Y(v)+4,v,'font-size="12" fill="#667085" text-anchor="end"');
+    for(var mm=0;mm*60<=d.end;mm+=10)p+=rt(X(mm*60),B2+18,mm+"'",'font-size="12" fill="#667085" text-anchor="middle"');
+    if(d.ht)p+='<line x1="'+X(d.ht0)+'" x2="'+X(d.ht0)+'" y1="'+T2+'" y2="'+B2+'" stroke="#667085" stroke-dasharray="4 4"/>'+rt(X(d.ht0)+6,T2+12,'Half time','font-size="12" fill="#667085"');
+    [BL,RD].forEach(function(c,k){var pr=d.prog[k],path='M'+X(0)+' '+Y(0),dots='',last=0;pr.forEach(function(q){path+=' H'+X(q[0]).toFixed(1)+' V'+Y(q[1]).toFixed(1);last=q[1];if(q[2])dots+='<circle cx="'+X(q[0]).toFixed(1)+'" cy="'+Y(q[1]).toFixed(1)+'" r="5" fill="'+c+'" stroke="#fff" stroke-width="2"/>'});path+=' H'+X(d.end);
+      p+='<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="3"/>'+dots+rt(R-2,Y(last)-8,last,'font-size="13" font-weight="700" fill="'+c+'" text-anchor="end"')});
+    y=B2+44;p+='<circle cx="39" cy="'+(y-4)+'" r="5" fill="'+BL+'"/>'+rt(50,y,d.names[0],'font-size="13" fill="#667085"')+'<circle cx="'+(70+d.names[0].length*7.5)+'" cy="'+(y-4)+'" r="5" fill="'+RD+'"/>'+rt(81+d.names[0].length*7.5,y,d.names[1],'font-size="13" fill="#667085"')+rt(105+(d.names[0].length+d.names[1].length)*7.5,y,'Big dot = goal','font-size="13" fill="#667085"')}
+  p+=foot(1)+'</svg>';
+  // page 2
+  var q=open+'<rect width="'+W+'" height="44" fill="'+GR+'"/>'+rt(33,28,cut(d.names[0]+' '+f(a)+' v '+f(b)+' '+d.names[1],60),'font-size="15" font-weight="700" fill="#fff"')+rt(W-33,28,'Shots and puckouts','font-size="15" fill="#fff" opacity=".8" text-anchor="end"');
+  var sp=d.shots.map(function(e){return{d:(1-e.x)*145,a:e.y*90,e:e}}),bands=[[0,20,0,20,'Inside 20m'],[20,45,20,45,'20–45m'],[45,65,45,65,'45–65m'],[65,999,65,90,'65m+']];
+  y=70;q+=rHead(y,cut(d.names[0],24)+' shots by sector');y+=14;
+  var sw=360,sh=360;
+  if(sp.length){var dots='';sp.forEach(function(o){if(o.d>90)return;var k=isG(o.e.stat)?'g':o.e.p>0?'p':'w';dots+='<circle cx="'+o.a.toFixed(1)+'" cy="'+o.d.toFixed(1)+'" r="'+(k=='g'?2.6:2)+'" fill="'+(k=='g'?'#ffd33d':k=='p'?'#fff':RD)+'" stroke="'+(k=='p'?'#14181f':'#fff')+'" stroke-width=".35"/>'});
+    var gr=rGrid(bands.map(function(x){return[x[0],x[1],x[2],x[3]]}),sp,function(o){return o.e.p>0},90);
+    q+='<svg x="33" y="'+y+'" width="'+sw+'" height="'+sh+'" viewBox="0 0 90 90">'+rPitch(90,90)+dots+'</svg><svg x="'+(W-33-sw)+'" y="'+y+'" width="'+sw+'" height="'+sh+'" viewBox="0 0 90 90" '+RF+'>'+gr.svg+'</svg>';
+    y+=sh+22;q+='<circle cx="39" cy="'+(y-4)+'" r="5" fill="#ffd33d"/>'+rt(50,y,'Goal','font-size="13" fill="#667085"')+'<circle cx="99" cy="'+(y-4)+'" r="5" fill="#fff" stroke="#667085"/>'+rt(110,y,'Point','font-size="13" fill="#667085"')+'<circle cx="163" cy="'+(y-4)+'" r="5" fill="'+RD+'"/>'+rt(174,y,'Wide','font-size="13" fill="#667085"')+rt(W-33-sw,y,'Scores / shots per sector','font-size="13" fill="#667085"');
+    y+=26;var parts=bands.map(function(x){var z=sp.filter(function(o){return o.d>=x[0]&&o.d<x[1]}),s=z.filter(function(o){return o.e.p>0}).length;return z.length?x[4]+': '+s+'/'+z.length+' ('+Math.round(s/z.length*100)+'%)':''}).filter(Boolean);q+=rt(33,y,parts.join('  ·  '),'font-size="14" fill="#14181f"')}
+  else{y+=20;q+=rt(33,y,'No shot locations logged for this match.','font-size="15" fill="#667085"')}
+  y+=24;q+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#e0e4ea"/>';y+=32;
+  q+=rHead(y,cut(d.names[0],24)+' puckouts');y+=14;
+  var pp=d.pos.map(function(e){return{d:e.x*145,a:e.y*90,e:e}});
+  if(pp.length){var ph=Math.min(1040-y-60,520),pw=ph*90/145,pd='';pp.forEach(function(o){pd+='<circle cx="'+o.a.toFixed(1)+'" cy="'+(145-o.d).toFixed(1)+'" r="2.4" fill="'+(o.e.res=='won'?BL:RD)+'" stroke="#fff" stroke-width=".4"/>'});
+    var prow=[[0,45,100,145,'Short (inside 45)'],[45,100,45,100,'Middle'],[100,999,0,45,'Long (past their 45)']];
+    var g2=rGrid(prow.map(function(x){return[x[0],x[1],x[2],x[3]]}),pp,function(o){return o.e.res=='won'},145);
+    var cx1=33+(W/2-33-pw)/2,cx2=W/2+(W/2-33-pw)/2;
+    q+='<svg x="'+cx1.toFixed(0)+'" y="'+y+'" width="'+pw.toFixed(0)+'" height="'+ph+'" viewBox="0 0 90 145">'+rPitch(90,145)+pd+'<circle cx="45" cy="140" r="2.2" fill="#ffd33d" stroke="#000" stroke-width=".3"/></svg><svg x="'+cx2.toFixed(0)+'" y="'+y+'" width="'+pw.toFixed(0)+'" height="'+ph+'" viewBox="0 0 90 145" '+RF+'>'+g2.svg+'</svg>';
+    y+=ph+22;q+='<circle cx="39" cy="'+(y-4)+'" r="5" fill="'+BL+'"/>'+rt(50,y,'Won','font-size="13" fill="#667085"')+'<circle cx="99" cy="'+(y-4)+'" r="5" fill="'+RD+'"/>'+rt(110,y,'Lost','font-size="13" fill="#667085"')+rt(cx2,y,'Won / taken per sector','font-size="13" fill="#667085"');
+    y+=26;var tw=pp.filter(function(o){return o.e.res=='won'}).length;q+=rt(33,y,prow.map(function(x){var z=pp.filter(function(o){return o.d>=x[0]&&o.d<x[1]});return x[4]+': '+z.filter(function(o){return o.e.res=='won'}).length+'/'+z.length}).join('  ·  ')+'  ·  Total '+tw+'/'+pp.length,'font-size="14" fill="#14181f"')}
+  else{y+=20;q+=rt(33,y,'No puckout locations logged for this match.','font-size="15" fill="#667085"')}
+  q+=foot(2)+'</svg>';
+  return[p,q]}
+function svgJpeg(svg){return new Promise(function(ok,no){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=1588;c.height=2246;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){if(!b)return no(new Error('Could not draw the report'));b.arrayBuffer().then(function(a){ok({w:c.width,h:c.height,d:new Uint8Array(a)})})},'image/jpeg',.9)};im.onerror=function(){no(new Error('Could not draw the report'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+function makePdf(imgs){var enc=new TextEncoder(),parts=[],len=0,offs=[],add=function(x){var b=typeof x=='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  var n=imgs.length,obj=function(i,body){offs[i]=len;add(i+' 0 obj\n');body();add('\nendobj\n')};
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,function(){add('<< /Type /Catalog /Pages 2 0 R >>')});
+  obj(2,function(){add('<< /Type /Pages /Count '+n+' /Kids ['+imgs.map(function(_,i){return(3+i*3)+' 0 R'}).join(' ')+'] >>')});
+  imgs.forEach(function(im,i){var pg=3+i*3,ct=pg+1,ix=pg+2,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(pg,function(){add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+ix+' 0 R >> >> /Contents '+ct+' 0 R >>')});
+    obj(ct,function(){add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream')});
+    obj(ix,function(){add('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.d.length+' >>\nstream\n');add(im.d);add('\nendstream')})});
+  var xr=len,tot=3+n*3;add('xref\n0 '+tot+'\n0000000000 65535 f \n');for(var i=1;i<tot;i++)add(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'})}
+function repMatch(){if(!REP)return null;if(REP.cur)return S;return H.filter(function(x){return x.mid==REP.mid})[0]||null}
+function repFile(){var m=repMatch();if(!m)return Promise.reject(new Error('Match not found'));var pg=repPages(m,REP.us),nm=(m.teams[0].name+' v '+m.teams[1].name).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'match';
+  return Promise.all(pg.map(svgJpeg)).then(function(im){return new File([makePdf(im)],nm+'-report.pdf',{type:'application/pdf'})})}
+function repBox(){if(!REP)return'';var m=repMatch();if(!m){REP=null;return''}
+  var pg=repPages(m,REP.us);
+  return'<div class="rep"><div class="repbar"><button data-a="rpx">Close</button><span style="flex:1"></span><button data-a="rps" class="on"'+(REP.busy?' disabled':'')+'>'+(REP.busy?'Making PDF…':'Share')+'</button><button data-a="rpd"'+(REP.busy?' disabled':'')+'>Save PDF</button></div>'+
+  '<div class="repin"><div class="mut" style="margin:4px 0">Report for</div><div class="chp">'+m.teams.map(function(t,i){return'<button data-a="rpu" data-v="'+i+'" class="'+(REP.us==i?'on':'')+'">'+esc(t.name)+'</button>'}).join('')+'</div>'+(REP.msg?'<div class="mut" style="color:var(--b);margin:6px 0">'+esc(REP.msg)+'</div>':'')+pg.map(function(s){return'<div class="reppg">'+s.replace('width="794" height="1123"','width="100%"')+'</div>'}).join('')+'</div></div>'}
+function repOpen(o){var m=o.cur?S:H.filter(function(x){return x.mid==o.mid})[0];if(!m)return;o.us=repUs(m);o.busy=false;o.msg='';REP=o}
+function repAct(a,v){
+  if(a=='rep'){if(v=='cur')repOpen({cur:1});else repOpen({mid:+v})}
+  else if(a=='nrep'){nm=false;repOpen({cur:1,back:1})}
+  else if(a=='rpx'){var bk=REP&&REP.back;REP=null;if(bk)nm=true}
+  else if(a=='rpu'){REP.us=+v;var m=repMatch();if(m)lsSet(RK,{us:m.teams[REP.us].name})}
+  else if(a=='rps'||a=='rpd'){if(REP.busy)return true;REP.busy=true;REP.msg='';var share=a=='rps';
+    repFile().then(function(f){
+      if(share&&navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:f.name}).catch(function(e){if(e&&e.name!='AbortError')throw e});
+      var u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);if(share)REP.msg='Sharing isn\'t available here, so the PDF was downloaded instead.'})
+    .catch(function(e){REP.msg='Could not make the PDF: '+e.message}).then(function(){if(REP)REP.busy=false;render()})}
+  else return false;
+  return true}
+app.addEventListener('change',function(ev){if(ev.target.id=='cmp'){S.comp=ev.target.value.trim();save()}});
