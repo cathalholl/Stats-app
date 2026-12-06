@@ -271,7 +271,7 @@ app.addEventListener('click',function(ev){
 });
 setInterval(function(){var n=Date.now();if(S.run){if(follower())S.sec=clockNow(S);else S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
 // ---- Match history and season stats ----
-var HK='gaatracker.hist.v1',H=loadH(),hSeason=null,hTeam=null,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
+var HK='gaatracker.hist.v1',H=loadH(),hSeason=null,hTeam=null,hGrp=null,hGrpU=0,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
 function loadH(){try{var h=JSON.parse(localStorage.getItem(HK));return Array.isArray(h)?h:[]}catch(e){return[]}}
 function saveH(){try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
 function stab(x){if(Array.isArray(x))return'['+x.map(stab).join(',')+']';if(x&&typeof x=='object')return'{'+Object.keys(x).filter(function(k){return x[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+':'+stab(x[k])}).join(',')+'}';return JSON.stringify(x)}
@@ -288,14 +288,18 @@ function mergeH(list){(list||[]).forEach(function(m){if(!m||!m.mid||!m.teams||!A
 function yr(m){return new Date(m.date).getFullYear()}
 function mScore(m,t){var g=0,p=0;m.ev.forEach(function(e){if(e.team==t){if(isG(e.stat))g++;else p+=e.p}});return g+'-'+String(p).padStart(2,'0')}
 function nk(s){return String(s||'').trim().toLowerCase()}
+function hGroups(){var g=[];(SY.teams||[]).forEach(function(t){var n=H.filter(function(m){return m.tid==t.id}).length;if(n)g.push({id:t.id,name:t.name,n:n})});
+  var o=H.filter(function(m){return!m.tid||!myTeam(m.tid)}).length;if(o)g.push({id:'',name:'My own matches',n:o});return g}
 function season(){
-  var years=[];H.forEach(function(m){var y=yr(m);if(years.indexOf(y)<0)years.push(y)});years.sort(function(a,b){return b-a});
+  var G=hGroups();if(!hGrpU||!G.some(function(g){return g.id===hGrp})){var g0=G.length?G[0].id:null;if(g0!==hGrp){hGrp=g0;hTeam=null;hSeason=null}}
+  var GH=H.filter(function(m){return hGrp?m.tid==hGrp:(!m.tid||!myTeam(m.tid))});
+  var years=[];GH.forEach(function(m){var y=yr(m);if(years.indexOf(y)<0)years.push(y)});years.sort(function(a,b){return b-a});
   if(hSeason==null||(hSeason!=='all'&&years.indexOf(hSeason)<0))hSeason=years[0]||'all';
-  var ms=H.filter(function(m){return hSeason==='all'||yr(m)==hSeason});
+  var ms=GH.filter(function(m){return hSeason==='all'||yr(m)==hSeason});
   var tc={};ms.forEach(function(m){m.teams.forEach(function(t){var k=nk(t.name);if(!tc[k])tc[k]={name:t.name,n:0};tc[k].n++})});
   var teams=Object.keys(tc).map(function(k){return tc[k]}).sort(function(a,b){return b.n-a.n});
   if(!hTeam||!tc[nk(hTeam)])hTeam=teams.length?teams[0].name:null;
-  return{years:years,ms:ms,teams:teams}
+  return{years:years,ms:ms,teams:teams,groups:G}
 }
 function seasonRows(ms){
   var P={},order=[],stats=[];
@@ -314,7 +318,7 @@ function seasonRows(ms){
 function history(){
   if(!H.length)return'<div class="card"><h3>History</h3><div class="mut">Every match you log is kept here automatically. Log a stat on the Live tab and it will show up.</div></div>';
   var z=season(),c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
-  var h='<div class="card"><h3>Season</h3><div class="chp">'+z.years.map(function(y){return c('hy',y,hSeason==y,y)}).join('')+(z.years.length>1?c('hy','all',hSeason==='all','All'):'')+'</div><div class="mut">Your team</div><div class="chp">'+z.teams.map(function(t){return c('ht',t.name,nk(t.name)==nk(hTeam),esc(t.name)+' <span class="mut">'+t.n+'</span>')}).join('')+'</div></div>';
+  var h=(z.groups.length>1?'<div class="card"><h3>Matches from</h3><div class="chp" style="margin-bottom:0">'+z.groups.map(function(g){return c('hg',g.id,g.id===hGrp,esc(g.name)+' <span class="mut">'+g.n+'</span>')}).join('')+'</div></div>':'')+'<div class="card"><h3>'+(z.groups.length>1?esc(z.groups.filter(function(g){return g.id===hGrp})[0].name)+' · season':'Season')+'</h3><div class="chp">'+z.years.map(function(y){return c('hy',y,hSeason==y,y)}).join('')+(z.years.length>1?c('hy','all',hSeason==='all','All'):'')+'</div><div class="mut">Your team</div><div class="chp">'+z.teams.map(function(t){return c('ht',t.name,nk(t.name)==nk(hTeam),esc(t.name)+' <span class="mut">'+t.n+'</span>')}).join('')+'</div></div>';
   var tm=z.ms.filter(function(m){return m.teams.some(function(t){return nk(t.name)==nk(hTeam)})}),sr=seasonRows(tm),rows=sr.rows;
   var cols=sr.stats.filter(function(n){return hOn[n]});
   var tot=function(r){return r.g*3+r.p},val=function(r,k){var v=k=='apps'?r.apps:k=='name'?0:k=='$'?tot(r):(r.c[k]||0);return(hAvg&&k!='apps'&&r.apps)?v/r.apps:v};
@@ -329,6 +333,7 @@ function hDelBox(){if(!hDel)return'';var m=H.filter(function(x){return x.mid==hD
 function hAct(a,v){
   if(a=='hy')hSeason=v==='all'?'all':+v;
   else if(a=='ht'){hTeam=v;hOn={}}
+  else if(a=='hg'){hGrp=v;hGrpU=1;hTeam=null;hSeason=null;hOn={}}
   else if(a=='ha')hAvg=+v;
   else if(a=='hc')hOn[v]=!hOn[v];
   else if(a=='hs'){if(hSortK==v)hSortD=-hSortD;else{hSortK=v;hSortD=v=='name'?1:-1}}
