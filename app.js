@@ -2,8 +2,10 @@ var K='gaatracker.v1',tab='live',sel=null,pend=null,pc=null,plT=-1,plOn={},hmS=1
 var ROWS=[[1],[2,3,4],[5,6,7],[8,9],[10,11,12],[13,14,15]];
 function blank(){var a=[];for(var i=0;i<30;i++)a.push('');return a}
 function start(){var a=[];for(var i=1;i<=15;i++)a.push(i);return a}
-function def(){return{teams:[{name:'Home',players:blank()},{name:'Away',players:blank()}],stats:[{n:'Goal',p:3,loc:1},{n:'Point',p:1,loc:1},{n:'Wide',p:0,loc:1},{n:'Puckout',p:0,loc:1,po:1},{n:'Delivery',p:0,loc:1},{n:'Assist',p:0},{n:'Free won',p:0},{n:'Free conceded',p:0},{n:'Turnover for',p:0},{n:'Turnover against',p:0},{n:'Tackle',p:0},{n:'Block',p:0},{n:'Yellow card',p:0},{n:'Red card',p:0}],ev:[],per:1,sec:0,run:false,team:0,noBlack:1,poMig:1,dlMig:1,subs:[],mode:'detailed',pitch:[start(),start()],mid:Date.now()}}
-function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.teams&&s.teams.length==2){s.teams.forEach(function(t){while(t.players.length<30)t.players.push('')});if(!s.mode)s.mode='detailed';if(!s.mid)s.mid=(s.ev&&s.ev.length?s.ev[0].id:Date.now());if(!s.subs)s.subs=[];if(!s.pitch)s.pitch=[start(),start()];s.stats.forEach(function(x){if(x.loc===undefined)x.loc=/^(goal|point|wide)$/i.test(x.n)});var M={'Possession won':'Turnover for','Possession lost':'Turnover against'};s.stats.forEach(function(x){if(M[x.n])x.n=M[x.n]});(s.ev||[]).forEach(function(e){if(M[e.stat])e.stat=M[e.stat]});if(!s.noBlack){var used=(s.ev||[]).some(function(e){return e.stat=='Black card'});if(!used)s.stats=s.stats.filter(function(x){return x.n!='Black card'});s.noBlack=1}if(!s.poMig){if(!s.stats.some(function(x){return/^(puckout|kickout)$/i.test(x.n)})){var wi=s.stats.findIndex(function(x){return x.n=='Wide'});s.stats.splice(wi<0?s.stats.length:wi+1,0,{n:'Puckout',p:0,loc:1,po:1})}s.poMig=1}s.stats.forEach(function(x){if(/^(puckout|kickout)$/i.test(x.n)){x.po=1;x.loc=1}});if(!s.dlMig){if(!s.stats.some(isDl)){var pi=s.stats.findIndex(function(x){return/^(puckout|kickout)$/i.test(x.n)});s.stats.splice(pi<0?s.stats.length:pi+1,0,{n:'Delivery',p:0,loc:1})}s.dlMig=1}return s}}catch(e){}return null}
+function def(){return{teams:[{name:'Home',players:blank()},{name:'Away',players:blank()}],stats:[{n:'Goal',p:3,loc:1},{n:'Point',p:1,loc:1},{n:'Wide',p:0,loc:1},{n:'Puckout',p:0,loc:1,po:1},{n:'Delivery',p:0,loc:1},{n:'Assist',p:0},{n:'Free won',p:0},{n:'Free conceded',p:0},{n:'Turnover for',p:0},{n:'Turnover against',p:0},{n:'Tackle',p:0},{n:'Block/hook',p:0},{n:'Yellow card',p:0},{n:'Red card',p:0}],ev:[],per:1,sec:0,run:false,team:0,noBlack:1,poMig:1,dlMig:1,subs:[],mode:'detailed',pitch:[start(),start()],mid:Date.now()}}
+var REN={'Possession won':'Turnover for','Possession lost':'Turnover against','Block':'Block/hook'};
+function ren(m){if(!m)return m;(m.stats||[]).forEach(function(x){if(REN[x.n])x.n=REN[x.n]});(m.ev||[]).forEach(function(e){if(REN[e.stat])e.stat=REN[e.stat]});return m}
+function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.teams&&s.teams.length==2){s.teams.forEach(function(t){while(t.players.length<30)t.players.push('')});if(!s.mode)s.mode='detailed';if(!s.mid)s.mid=(s.ev&&s.ev.length?s.ev[0].id:Date.now());if(!s.subs)s.subs=[];if(!s.pitch)s.pitch=[start(),start()];s.stats.forEach(function(x){if(x.loc===undefined)x.loc=/^(goal|point|wide)$/i.test(x.n)});ren(s);if(!s.noBlack){var used=(s.ev||[]).some(function(e){return e.stat=='Black card'});if(!used)s.stats=s.stats.filter(function(x){return x.n!='Black card'});s.noBlack=1}if(!s.poMig){if(!s.stats.some(function(x){return/^(puckout|kickout)$/i.test(x.n)})){var wi=s.stats.findIndex(function(x){return x.n=='Wide'});s.stats.splice(wi<0?s.stats.length:wi+1,0,{n:'Puckout',p:0,loc:1,po:1})}s.poMig=1}s.stats.forEach(function(x){if(/^(puckout|kickout)$/i.test(x.n)){x.po=1;x.loc=1}});if(!s.dlMig){if(!s.stats.some(isDl)){var pi=s.stats.findIndex(function(x){return/^(puckout|kickout)$/i.test(x.n)});s.stats.splice(pi<0?s.stats.length:pi+1,0,{n:'Delivery',p:0,loc:1})}s.dlMig=1}return s}}catch(e){}return null}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{archive()}catch(e){}}
 var S=load()||def();
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -273,7 +275,7 @@ app.addEventListener('click',function(ev){
 setInterval(function(){var n=Date.now();if(S.run){if(follower())S.sec=clockNow(S);else S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
 // ---- Match history and season stats ----
 var HK='gaatracker.hist.v1',H=loadH(),hSeason=null,hTeam=null,hGrp=null,hGrpU=0,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
-function loadH(){try{var h=JSON.parse(localStorage.getItem(HK));return Array.isArray(h)?h:[]}catch(e){return[]}}
+function loadH(){try{var h=JSON.parse(localStorage.getItem(HK));return Array.isArray(h)?h.map(ren):[]}catch(e){return[]}}
 function saveH(){try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
 function stab(x){if(Array.isArray(x))return'['+x.map(stab).join(',')+']';if(x&&typeof x=='object')return'{'+Object.keys(x).filter(function(k){return x[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+':'+stab(x[k])}).join(',')+'}';return JSON.stringify(x)}
 function mDate(m){return Math.floor(m.ev&&m.ev.length?Math.min.apply(null,m.ev.map(function(e){return e.id})):m.mid)}
@@ -285,7 +287,7 @@ function archive(){
   m.u=S.u=Date.now();if(i>=0)H[i]=m;else H.push(m);
   H.sort(function(a,b){return b.date-a.date});saveH();markDirty(m.mid);
 }
-function mergeH(list){(list||[]).forEach(function(m){if(!m||!m.mid||!m.teams||!Array.isArray(m.ev))return;var i=H.findIndex(function(x){return x.mid==m.mid});if(i>=0)H[i]=m;else H.push(m)});H.sort(function(a,b){return b.date-a.date});saveH()}
+function mergeH(list){(list||[]).forEach(function(m){if(!m||!m.mid||!m.teams||!Array.isArray(m.ev))return;ren(m);var i=H.findIndex(function(x){return x.mid==m.mid});if(i>=0)H[i]=m;else H.push(m)});H.sort(function(a,b){return b.date-a.date});saveH()}
 function yr(m){return new Date(m.date).getFullYear()}
 function mScore(m,t){var g=0,p=0;m.ev.forEach(function(e){if(e.team==t){if(isG(e.stat))g++;else p+=e.p}});return g+'-'+String(p).padStart(2,'0')}
 function nk(s){return String(s||'').trim().toLowerCase()}
@@ -381,7 +383,7 @@ function rowsMerge(list,tid,curKey){
     var i=H.findIndex(function(x){return x.mid==r.mid});
     if(i>=0&&(H[i].tid||null)!==(tid||null))return; // belongs to the other side (moved), leave it
     if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
-    var d=r.data;if(!d||!d.teams)return;d.tid=tid||null;
+    var d=ren(r.data);if(!d||!d.teams)return;d.tid=tid||null;
     if(tid){
       if(d.mid==S.mid){var before=JSON.stringify(S.ev.length)+S.subs.length+(S.cu||0);S=mergeMatch(S,d);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(i>=0)H[i]=d;else H.push(d);archive();ch=true;return}
       if(i<0){H.push(d);ch=true;return}var mg=mergeMatch(H[i],d);if(JSON.stringify(mg)!==JSON.stringify(H[i])){H[i]=mg;ch=true}
