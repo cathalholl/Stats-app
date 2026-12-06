@@ -14,9 +14,9 @@ function tstr(x){return x.g+'-'+String(x.p).padStart(2,'0')}
 function pname(t,n){return n==0?'Team':'#'+n+(S.teams[t].players[n-1]?' '+S.teams[t].players[n-1]:'')}
 function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(function(a,e){return a+e.p},0)}
 function render(){
-  var tabs=[['live','Live'],['an','Stats'],['hist','History'],['tms','Teams'],['set','Setup']];
+  var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:analyze,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -35,6 +35,8 @@ function sheet(){
 function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+')':'')+(e.ret?' ('+e.ret+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del&&canDel(e)?'<button data-a="del" data-v="'+e.id+'">Delete</button>':'')+'</div>'}
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
 function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(stat==null||e.stat==stat)&&(num==null||e.num==num)&&(per==null||e.per==per)}).length}
+var stSub='m';
+function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():analyze())}
 function analyze(){
   if(!S.ev.length)return'<div class="card mut">Log some events, then come back for the breakdown.</div>';
   var T=S.teams,h='<div class="card"><h3>Team comparison</h3><div class="srow"><div class="l"><b class="t0">'+tstr(tally(0))+'</b><span>Score</span><b class="t1">'+tstr(tally(1))+'</b></div></div>';
@@ -245,6 +247,7 @@ app.addEventListener('click',function(ev){
   else if(acctAct(a,v)){}
   else if(teamAct(a,v)){}
   else if(hubAct(a,v)){}
+  else if(a=='sst')stSub=v;
   else if(adminAct(a,v)){}
   else if(a=='bk'){backup();return}
   else if(a=='l0')ldPend=null
@@ -332,7 +335,7 @@ function hAct(a,v){
   else if(a=='hd')hDel=+v;
   else if(a=='hd0')hDel=null;
   else if(a=='hd1'){if(hDel==S.mid)S.noHist=1;markDel(hDel);H=H.filter(function(x){return x.mid!=hDel});saveH();hDel=null}
-  else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){if(!S.tid)S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an'}}
+  else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){if(!S.tid)S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an';stSub='m'}}
   else return false;
   return true;
 }
