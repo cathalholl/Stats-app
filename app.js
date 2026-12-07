@@ -303,7 +303,7 @@ function archive(){
   if(!S.ev.length||S.noHist)return;
   var m=JSON.parse(JSON.stringify(S));if(!m.tid)m.run=false;delete m.u;m.date=mDate(m);var js=JSON.stringify(m);
   var i=H.findIndex(function(x){return x.mid==m.mid});
-  if(i>=0){var o=Object.assign({},H[i]),m2=Object.assign({},m);delete o.u;if(m.tid){o.sec=m2.sec=0;o.team=m2.team=0}if(stab(o)===stab(m2))return}
+  if(i>=0){var o=Object.assign({},H[i]),m2=Object.assign({},m);delete o.u;if(m.tid){o.sec=m2.sec=0;o.team=m2.team=0}[o,m2].forEach(function(z){['del','sdel'].forEach(function(k){if(z[k])z[k]=z[k].map(String).sort()})});if(stab(o)===stab(m2))return}
   m.u=S.u=Date.now();if(i>=0)H[i]=m;else H.push(m);
   H.sort(function(a,b){return b.date-a.date});saveH();markDirty(m.mid);
 }
