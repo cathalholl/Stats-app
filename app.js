@@ -138,7 +138,7 @@ function hcol(r){var p=Math.max(0,Math.min(1,r))*4,i=Math.min(3,Math.floor(p)),f
 function fz(t,n){var z=S.ev.filter(function(e){return e.team==t&&e.src&&(n==null||e.num==n)});return{n:z.length,w:z.filter(function(e){return e.p>0}).length}}
 function fzs(x){return x.n?x.w+'/'+x.n:'–'}
 function setupTeams(){var T=S.teams,h='<div class="duo">'+T.map(function(t,i){return'<div><label>Team '+(i+1)+' name</label><input id="tn'+i+'" value="'+esc(t.name)+'"></div>'}).join('')+'</div>'+sqPick()+'<label>Players by position (optional)</label><div class="prow" style="margin-top:4px"><b></b>'+T.map(function(t){return'<span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.name)+'</span>'}).join('')+'</div>';
-  for(var n=1;n<=30;n++){if(n==16)h+='<label style="display:block;margin:10px 0 4px">Substitutes</label>';h+='<div class="prow"><b>'+n+'</b>'+T.map(function(t,i){return'<input list="sqdl" id="p'+i+'_'+n+'" value="'+esc(t.players[n-1]||'')+'" placeholder="'+(n==1?'Goalkeeper':n>15?'Sub '+n:'Player '+n)+'" aria-label="'+esc(t.name)+' number '+n+'">'}).join('')+'</div>'}
+  for(var n=1;n<=30;n++){if(n==16)h+='<label style="display:block;margin:10px 0 4px">Substitutes</label>';h+='<div class="prow"><b>'+n+'</b>'+T.map(function(t,i){var q=sqOf(i);if(q)return sqSel(i,n,q);return'<input list="sqdl" id="p'+i+'_'+n+'" value="'+esc(t.players[n-1]||'')+'" placeholder="'+(n==1?'Goalkeeper':n>15?'Sub '+n:'Player '+n)+'" aria-label="'+esc(t.name)+' number '+n+'">'}).join('')+'</div>'}
   return h}
 function subLog(){if(!S.subs.length)return'';return'<div class="card"><h3>Substitutions ('+S.subs.length+')</h3>'+S.subs.slice().reverse().map(function(s){return'<div class="ev"><span><b class="t'+s.team+'">'+esc(S.teams[s.team].name)+'</b> · ON '+esc(pname(s.team,s.on))+' · OFF '+esc(pname(s.team,s.off))+'<br><span class="mut">'+hn(s.per)+' · '+fmt(s.sec)+'</span></span></div>'}).join('')+'</div>'}
 function subBox(){
@@ -806,7 +806,7 @@ function sqIn(d,tid){var L=(d&&d.squads)||[],grp=function(q){return(q.tid||null)
   if(ch)saveSQ();if(push)sqDirty(tid);return ch}
 function sqRows(){var o={own:null,teams:{}},d=SY.sqd||{};Object.keys(d).forEach(function(k){var tid=k=='_'?null:k;if(tid&&!myTeam(tid))return;var list=SQ.filter(function(q){return(q.tid||null)===tid});if(tid)o.teams[tid]=list;else o.own=list});return o}
 function squadsCard(){
-  var L=sqLive(),h='<div class="card"><h3>Squads</h3><div class="mut" style="margin-bottom:8px">Save your panel once, then fill a team from it in Setup below. Players\' names are then spelled the same every match, so season stats add up correctly.'+(AU&&(SY.teams||[]).length?' A squad shared with a team is seen and can be edited by every coach on it.':'')+'</div>';
+  var L=sqLive(),h='<div class="card"><h3>Squads</h3><div class="mut" style="margin-bottom:8px">Save your panel once, then choose it as a team's squad under Teams below and pick each player from a list. Players\' names are then spelled the same every match, so season stats add up correctly.'+(AU&&(SY.teams||[]).length?' A squad shared with a team is seen and can be edited by every coach on it.':'')+'</div>';
   h+=L.map(function(q){var t=q.tid&&myTeam(q.tid);return'<div class="ev"><span><b>'+esc(q.name)+'</b><br><span class="mut">'+q.players.length+' player'+(q.players.length==1?'':'s')+(t?' · shared with '+esc(t.name):'')+'</span></span><button data-a="sqe" data-v="'+esc(q.id)+'">Edit</button></div>'}).join('');
   return h+'<div class="row"><button data-a="sqn">New squad</button></div></div>'}
 function sqBox(){if(!sqE)return'';var T=AU?(SY.teams||[]):[],c=function(v,on,l){return'<button data-a="sqt" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
@@ -814,12 +814,16 @@ function sqBox(){if(!sqE)return'';var T=AU?(SY.teams||[]):[],c=function(v,on,l){
   (T.length?'<div class="mut" style="margin-top:6px">Shared with</div><div class="chp">'+c('',!sqE.tid,'Just me')+T.map(function(t){return c(t.id,sqE.tid==t.id,esc(t.name))}).join('')+'</div>':'')+
   '<label for="sqtx">Players, one per line. Put their usual number first if they have one.</label><textarea id="sqtx" style="min-height:220px" placeholder="1 Seán Murphy&#10;2 Evan Shefflin&#10;12 Conor Walsh&#10;Tom Byrne">'+esc(sqE.txt)+'</textarea>'+(sqE.msg?'<div class="mut" style="color:var(--b)">'+esc(sqE.msg)+'</div>':'')+
   '<div class="sg" style="grid-template-columns:1fr;margin-top:8px"><button data-a="sqs" class="on">Save squad</button>'+(sqE.id?'<button data-a="sqd" style="color:var(--b)">Delete squad</button>':'')+'<button data-a="sqx">Cancel</button></div></div>'}
-function sqFill(i,id){var q=SQ.filter(function(x){return x.id==id})[0];if(!q)return;readTeamInputs();var T=S.teams[i];T.name=q.name;for(var n=0;n<30;n++)T.players[n]='';
+function sqFill(i,id){var q=SQ.filter(function(x){return x.id==id})[0];if(!q)return;readTeamInputs();var T=S.teams[i];T.name=q.name;T.sq=q.id;for(var n=0;n<30;n++)T.players[n]='';
   var free=[];q.players.forEach(function(p){if(p.n&&!T.players[p.n-1])T.players[p.n-1]=p.name;else free.push(p)});
   free.forEach(function(p){for(var n=16;n<=30;n++)if(!T.players[n-1]){T.players[n-1]=p.name;return}});save();toast='';sqMsg='Filled '+T.name+' from the squad. Change any numbers below, then Save setup.'}
 var sqMsg='';
 function readTeamInputs(){[0,1].forEach(function(i){var ne=document.getElementById('tn'+i);if(ne)S.teams[i].name=ne.value.trim()||('Team '+(i+1));for(var n=1;n<=30;n++){var pe=document.getElementById('p'+i+'_'+n);if(pe)S.teams[i].players[n-1]=pe.value.trim()}})}
-function sqPick(){var L=sqLive();if(!L.length)return'';return'<div class="mut" style="margin-top:8px">Fill a team from a saved squad</div>'+[0,1].map(function(i){return'<div class="chp"><span class="mut" style="align-self:center;min-width:56px">Team '+(i+1)+'</span>'+L.map(function(q){return'<button data-a="sqf" data-v="'+i+'|'+esc(q.id)+'">'+esc(q.name)+'</button>'}).join('')+'</div>'}).join('')+(sqMsg?'<div class="mut" style="color:#1a7f37">'+esc(sqMsg)+'</div>':'')+'<datalist id="sqdl">'+uniq([].concat.apply([],L.map(function(q){return q.players.map(function(p){return p.name})}))).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
+function sqOf(i){var id=S.teams[i].sq;return id?SQ.filter(function(q){return q.id==id&&!q.del})[0]:null}
+function sqSel(i,n,q){var T=S.teams[i],cur=T.players[n-1]||'',used={};T.players.forEach(function(p,k){if(p&&k!=n-1)used[nk(p)]=1});
+  var opts=q.players.filter(function(p){return!used[nk(p.name)]}).map(function(p){return p.name});if(cur&&!opts.some(function(x){return nk(x)==nk(cur)}))opts.unshift(cur);
+  return'<select id="p'+i+'_'+n+'" class="psel" aria-label="'+esc(T.name)+' number '+n+'"><option value="">'+(n==1?'Goalkeeper':n>15?'Sub '+n:'Player '+n)+'</option>'+opts.map(function(x){return'<option'+(nk(x)==nk(cur)?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
+function sqPick(){var L=sqLive();if(!L.length)return'';return'<div class="duo" style="margin-top:8px">'+[0,1].map(function(i){var q=sqOf(i);return'<div><label for="sqs'+i+'">Team '+(i+1)+' squad</label><select id="sqs'+i+'"><option value="">None, type names</option>'+L.map(function(x){return'<option value="'+esc(x.id)+'"'+(q&&q.id==x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'+(q?'<button data-a="sqf" data-v="'+i+'|'+esc(q.id)+'" style="width:100%">Fill by usual numbers</button>':'')+'</div>'}).join('')+'</div>'+(sqMsg?'<div class="mut" style="color:#1a7f37">'+esc(sqMsg)+'</div>':'')+'<datalist id="sqdl">'+uniq([].concat.apply([],L.map(function(q){return q.players.map(function(p){return p.name})}))).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
 function sqAct(a,v){
   if(a=='sqn')sqE={id:null,name:'',tid:(SY.track&&myTeam(SY.track))?SY.track:null,txt:'',msg:''};
   else if(a=='sqe'){var q=SQ.filter(function(x){return x.id==v})[0];if(q)sqE={id:q.id,name:q.name,tid:q.tid||null,txt:sqTxt(q),msg:''}}
@@ -835,3 +839,8 @@ function sqAct(a,v){
   else return false;
   return true}
 app.addEventListener('input',function(ev){if(!sqE)return;if(ev.target.id=='sqnm')sqE.name=ev.target.value;else if(ev.target.id=='sqtx')sqE.txt=ev.target.value});
+
+app.addEventListener('change',function(ev){var id=ev.target.id||'';
+  if(/^sqs[01]$/.test(id)){var i=+id[3],v=ev.target.value;readTeamInputs();if(!v){delete S.teams[i].sq;save();sqMsg='';render();return}
+    if(S.teams[i].players.some(function(p){return p}))S.teams[i].sq=v;else sqFill(i,v);var q=sqOf(i);if(q)S.teams[i].name=q.name;save();render();return}
+  if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
