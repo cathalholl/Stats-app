@@ -797,6 +797,7 @@ function repAct(a,v){
   else return false;
   return true}
 app.addEventListener('change',function(ev){if(ev.target.id=='cmp'){S.comp=ev.target.value.trim();save()}});
+app.addEventListener('change',function(ev){var id=ev.target.id||'';if(/^tn[01]$/.test(id)||(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='INPUT')){readTeamInputs();S.u=Date.now();save();if(/^tn/.test(id))pendR=true}});
 
 // ---- Saved squads ----
 var QK='gaatracker.squads.v1',SQ=lsGet(QK)||[],sqE=null;
