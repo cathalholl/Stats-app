@@ -1,11 +1,13 @@
 // Bump VERSION whenever any app file changes so phones pick up the update.
-var VERSION = 'v21';
+var VERSION = 'v22';
 var CACHE = 'stats-tracker-' + VERSION;
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, {cache: 'reload'}); })); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, {cache: 'reload'}); })); })
+    // v19 had a broken app.js (blank screen), so phones stuck on it take this version straight away.
+    .then(function () { return caches.has('stats-tracker-v19'); }).then(function (bad) { if (bad) self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
