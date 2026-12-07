@@ -230,7 +230,7 @@ app.addEventListener('click',function(ev){
   else if(a=='st'){if(S.stats[+v].loc||S.stats[+v].po||isDl(S.stats[+v])){pend=+v;pc=null;fr=false}else logEv(+v)}
   else if(a=='loc'){var r=b.getBoundingClientRect(),lx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),ly=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));if(S.team==1){lx=1-lx;ly=1-ly}if(S.stats[pend].po||isDl(S.stats[pend]))pc={x:lx,y:ly};else logEv(pend,lx,ly)}
   else if(a=='skip'){if(S.stats[pend].po||isDl(S.stats[pend]))pc={};else logEv(pend)}
-  else if(a=='pw'){pc.res=v}
+  else if(a=='pw'){if(isDl(S.stats[pend]))logEv(pend,pc.x,pc.y,v);else pc.res=v}
   else if(a=='pk'){logEv(pend,pc.x,pc.y,pc.res,v)}
   else if(a=='back'){if(pc&&pc.res)delete pc.res;else if(pc)pc=null;else pend=null}
   else if(a=='mt')mapT=+v
