@@ -823,7 +823,7 @@ function sqOf(i){var id=S.teams[i].sq;return id?SQ.filter(function(q){return q.i
 function sqSel(i,n,q){var T=S.teams[i],cur=T.players[n-1]||'',used={};T.players.forEach(function(p,k){if(p&&k!=n-1)used[nk(p)]=1});
   var opts=q.players.filter(function(p){return!used[nk(p.name)]}).map(function(p){return p.name});if(cur&&!opts.some(function(x){return nk(x)==nk(cur)}))opts.unshift(cur);
   return'<select id="p'+i+'_'+n+'" class="psel" aria-label="'+esc(T.name)+' number '+n+'"><option value="">'+(n==1?'Goalkeeper':n>15?'Sub '+n:'Player '+n)+'</option>'+opts.map(function(x){return'<option'+(nk(x)==nk(cur)?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
-function sqPick(){var L=sqLive();if(!L.length)return'';return'<div class="duo" style="margin-top:8px">'+[0,1].map(function(i){var q=sqOf(i);return'<div><label for="sqs'+i+'">Team '+(i+1)+' squad</label><select id="sqs'+i+'"><option value="">None, type names</option>'+L.map(function(x){return'<option value="'+esc(x.id)+'"'+(q&&q.id==x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'+(q?'<button data-a="sqf" data-v="'+i+'|'+esc(q.id)+'" style="width:100%">Fill by usual numbers</button>':'')+'</div>'}).join('')+'</div>'+(sqMsg?'<div class="mut" style="color:#1a7f37">'+esc(sqMsg)+'</div>':'')+'<datalist id="sqdl">'+uniq([].concat.apply([],L.map(function(q){return q.players.map(function(p){return p.name})}))).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
+function sqPick(){var L=sqLive();if(!L.length)return'';return'<div class="duo" style="margin-top:8px">'+[0,1].map(function(i){var q=sqOf(i);return'<div><label for="sqs'+i+'">Team '+(i+1)+' squad</label><select id="sqs'+i+'"><option value="">None, type names</option>'+L.map(function(x){return'<option value="'+esc(x.id)+'"'+(q&&q.id==x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'+'</div>'}).join('')+'</div>'+(sqMsg?'<div class="mut" style="color:#1a7f37">'+esc(sqMsg)+'</div>':'')+'<datalist id="sqdl">'+uniq([].concat.apply([],L.map(function(q){return q.players.map(function(p){return p.name})}))).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
 function sqAct(a,v){
   if(a=='sqn')sqE={id:null,name:'',tid:(SY.track&&myTeam(SY.track))?SY.track:null,txt:'',msg:''};
   else if(a=='sqe'){var q=SQ.filter(function(x){return x.id==v})[0];if(q)sqE={id:q.id,name:q.name,tid:q.tid||null,txt:sqTxt(q),msg:''}}
@@ -842,5 +842,5 @@ app.addEventListener('input',function(ev){if(!sqE)return;if(ev.target.id=='sqnm'
 
 app.addEventListener('change',function(ev){var id=ev.target.id||'';
   if(/^sqs[01]$/.test(id)){var i=+id[3],v=ev.target.value;readTeamInputs();if(!v){delete S.teams[i].sq;save();sqMsg='';render();return}
-    if(S.teams[i].players.some(function(p){return p}))S.teams[i].sq=v;else sqFill(i,v);var q=sqOf(i);if(q)S.teams[i].name=q.name;save();render();return}
+    S.teams[i].sq=v;var q=sqOf(i);if(q&&/^(home|away|team \d)$/i.test(S.teams[i].name.trim()))S.teams[i].name=q.name;save();render();return}
   if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
