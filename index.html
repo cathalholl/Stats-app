@@ -18,5 +18,19 @@
 <body>
 <div id="app"></div>
 <script src="app.js"></script>
+<script>
+// Safety net: if the app failed to start (blank screen), fetch the newest version and reload once.
+setTimeout(function(){
+  var a=document.getElementById('app');if(a&&a.innerHTML.trim())return;try{if(sessionStorage.getItem('gtfix'))return;sessionStorage.setItem('gtfix','1')}catch(e){}
+  a.innerHTML='<div style="padding:24px;font:16px system-ui;color:#667085">Updating the app…</div>';
+  if(!('serviceWorker' in navigator))return location.reload();
+  var done=false,go=function(){if(!done){done=true;location.reload()}};
+  navigator.serviceWorker.addEventListener('controllerchange',go);
+  navigator.serviceWorker.getRegistration().then(function(r){if(!r)return go();
+    var w=function(){if(r.waiting)r.waiting.postMessage('skip')};w();
+    r.addEventListener('updatefound',function(){var n=r.installing;if(n)n.addEventListener('statechange',function(){if(n.state=='installed')w()})});
+    r.update().catch(function(){});setTimeout(go,8000)});
+},2500);
+</script>
 </body>
 </html>
