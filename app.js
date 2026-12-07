@@ -20,6 +20,8 @@ function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.t
 function bgRender(){if(typing()){pendR=true;rSync();return}pendR=false;render()}
 app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typing())bgRender()},50)});
 function render(){
+  var tlE=document.querySelector('.tls'),tlY=tlE?tlE.scrollTop:0;try{renderX()}finally{var t2=document.querySelector('.tls');if(t2&&tlY)t2.scrollTop=tlY}}
+function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
   app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+repBox()+sqBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
@@ -168,7 +170,7 @@ function timeline(){
   S.ev.filter(function(e){return e.p>0}).forEach(function(e){if(isG(e.stat))g[e.team]++;else p[e.team]+=e.p;out.push({e:e,s:[g[0]+'-'+String(p[0]).padStart(2,'0'),g[1]+'-'+String(p[1]).padStart(2,'0')]})});
   var h='<div class="card tl"><h3>Scoring timeline</h3>';
   if(!out.length)return h+'<div class="mut">Goals and points will appear here, newest at the top.</div></div>';
-  h+='<div class="hd"><span class="t0">'+esc(T[0].name)+'</span><span></span><span class="t1">'+esc(T[1].name)+'</span></div>';
+  h+='<div class="hd"><span class="t0">'+esc(T[0].name)+'</span><span></span><span class="t1">'+esc(T[1].name)+'</span></div><div class="tls">';
   var last=null;
   out.slice().reverse().forEach(function(o){var e=o.e;
     if(last!==null&&e.per<last)h+='<div class="ht">End of '+hn(e.per)+'</div>';
@@ -176,7 +178,7 @@ function timeline(){
     var tx='<b>'+esc(e.stat)+(e.src?' (free)':'')+'</b><br>'+esc(pname(e.team,e.num))+'<br><span class="mut">'+o.s[0]+' – '+o.s[1]+'</span>',tm='<div class="tm">'+fmt(e.sec)+'</div>';
     h+='<div class="r">'+(e.team==0?'<div class="c c0">'+tx+'</div>'+tm+'<div></div>':'<div></div>'+tm+'<div class="c c1">'+tx+'</div>')+'</div>';
   });
-  return h+'<div class="ht">Throw-in</div><div class="mut" style="text-align:center">Running score shown as '+esc(T[0].name)+' – '+esc(T[1].name)+'</div></div>';
+  return h+'<div class="ht">Throw-in</div></div><div class="mut" style="text-align:center;margin-top:6px">Scroll for earlier scores. Running score shown as '+esc(T[0].name)+' – '+esc(T[1].name)+'</div></div>';
 }
 function sinceScore(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),ce=S.sec+(S.per>=2?off:0),la=null;S.ev.forEach(function(e){if(e.team==t&&e.p>0){var x=e.per>=2?e.sec+off:e.sec;if(la===null||x>la)la=x}});return la===null?null:Math.max(0,ce-la)}
 function sinceTxt(t){var s=sinceScore(t);return s===null?'No score yet':fmt(s)+' since last score'}
