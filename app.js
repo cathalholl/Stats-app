@@ -15,6 +15,10 @@ function tally(t,num){var g=0,p=0;S.ev.forEach(function(e){if(e.team==t&&(num==n
 function tstr(x){return x.g+'-'+String(x.p).padStart(2,'0')}
 function pname(t,n){return n==0?'Team':'#'+n+(S.teams[t].players[n-1]?' '+S.teams[t].players[n-1]:'')}
 function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(function(a,e){return a+e.p},0)}
+var pendR=false;
+function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.tagName=='TEXTAREA'||(a.tagName=='INPUT'&&!/^(checkbox|radio|file|button)$/i.test(a.type))))}
+function bgRender(){if(typing()){pendR=true;rSync();return}pendR=false;render()}
+app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typing())bgRender()},50)});
 function render(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
@@ -438,7 +442,7 @@ function syncNow(){
     var ch=rowsMerge(list,null),p=Promise.resolve();
     (SY.teams||[]).forEach(function(t){p=p.then(function(){var c=SY.tc[t.id];return sbFetch('/rest/v1/team_matches?select=mid,data,deleted,updated_at&team_id=eq.'+t.id+'&order=updated_at.asc'+(c?'&updated_at=gt.'+encodeURIComponent(c):''),{auth:1}).then(function(l){if(rowsMerge(l,t.id))ch=true})})});
     return p.then(function(){if(ch){H.sort(function(a,b){return b.date-a.date});saveH()}SY.last=Date.now();SY.err='';saveSY()});
-  }).catch(function(e){SY.err=navigator.onLine?e.message:'';saveSY()}).then(function(){syncing=false;render()});
+  }).catch(function(e){SY.err=navigator.onLine?e.message:'';saveSY()}).then(function(){syncing=false;bgRender()});
 }
 function rSync(){var el=document.getElementById('syst');if(el)el.innerHTML=syncTxt()}
 function ago(t){var s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
@@ -653,7 +657,7 @@ function updBar(){if(!updW)return'';return'<div class="card" style="display:flex
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){
-      var seen=function(w){if(w&&navigator.serviceWorker.controller){updW=w;render()}};
+      var seen=function(w){if(w&&navigator.serviceWorker.controller){updW=w;bgRender()}};
       if(reg.waiting)seen(reg.waiting);
       reg.addEventListener('updatefound',function(){var w=reg.installing;if(!w)return;w.addEventListener('statechange',function(){if(w.state==='installed')seen(w)})});
       setInterval(function(){reg.update().catch(function(){})},30*60*1000);
