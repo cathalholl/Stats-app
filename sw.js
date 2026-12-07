@@ -1,5 +1,5 @@
 // Bump VERSION whenever any app file changes so phones pick up the update.
-var VERSION='v31';
+var VERSION='v32';
 var CACHE = 'stats-tracker-' + VERSION;
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];

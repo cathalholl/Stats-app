@@ -261,7 +261,7 @@ app.addEventListener('click',function(ev){
   else if(a=='saveset'){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
-    if(st.length)S.stats=st;tab='live'}
+    if(st.length)S.stats=st;tab='live';setTimeout(function(){window.scrollTo(0,0)},0)}
   else if(hAct(a,v)){}
   else if(acctAct(a,v)){}
   else if(teamAct(a,v)){}
