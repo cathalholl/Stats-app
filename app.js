@@ -16,7 +16,7 @@ function tstr(x){return x.g+'-'+String(x.p).padStart(2,'0')}
 function pname(t,n){return n==0?'Team':'#'+n+(S.teams[t].players[n-1]?' '+S.teams[t].players[n-1]:'')}
 function tot(t){return S.ev.filter(function(e){return e.team==t}).reduce(function(a,e){return a+e.p},0)}
 var pendR=false;
-function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.tagName=='TEXTAREA'||(a.tagName=='INPUT'&&!/^(checkbox|radio|file|button)$/i.test(a.type))))}
+function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.tagName=='TEXTAREA'||a.tagName=='SELECT'||(a.tagName=='INPUT'&&!/^(checkbox|radio|file|button)$/i.test(a.type))))}
 function bgRender(){if(typing()){pendR=true;rSync();return}pendR=false;render()}
 app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typing())bgRender()},50)});
 function render(){
