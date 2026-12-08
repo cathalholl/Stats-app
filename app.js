@@ -65,7 +65,7 @@ function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};ret
 function setup(){return acctCard()+(AU?'<div class="card"><h3>Teams</h3><div class="mut">Your teams, live games and team settings are on the Teams tab.</div><div class="row"><button data-a="tab" data-v="tms">Go to Teams</button></div></div>':'')+squadsCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Teams</h3>'+setupTeams()+'<h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save setup</button></div></div><div class="card"><h3>Match</h3><label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
-  var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
+  var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
   S.ev.filter(function(e){return e.p}).forEach(function(e){var t=e.team;sc[t]+=e.p;pts[t].push([T(e),sc[t]]);ms=Math.max(ms,sc[t])});
   var xs=[60,120,300,600,900,1200,1800].filter(function(s){return mx/s<=7})[0]||1800,xm=Math.ceil(mx/xs)*xs,
   ys=[1,2,5,10,20].filter(function(s){return ms/s<=5})[0]||20,ym=Math.ceil(ms/ys)*ys,
@@ -76,7 +76,7 @@ function scoreChart(){
   return'<div class="card"><h3>Score progression</h3><svg viewBox="0 0 320 188" width="100%" role="img" aria-label="Total points over match time for each team">'+g+ht+'<text class="ax" x="171" y="184" text-anchor="middle">Match time (minutes)</text><text class="ax" transform="translate(7 83) rotate(-90)" text-anchor="middle">Total points</text>'+lines+'</svg><div style="display:flex;justify-content:center;gap:16px;margin-top:4px"><span class="t0">● '+esc(S.teams[0].name)+' '+tstr(tally(0))+' ('+sc[0]+')</span><span class="t1">● '+esc(S.teams[1].name)+' '+tstr(tally(1))+' ('+sc[1]+')</span></div>'+gapRows()+'</div>';
 }
 var sortK='#',sortD=1;
-function minsOf(m,t){var all=(m.ev||[]).concat(m.subs||[]),fh=0;all.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec||0)});if(m.per<2)fh=Math.max(fh,m.sec||0);var off=Math.max(0,fh-1800),T=function(e){return(e.per>=2?(e.sec||0)+off:(e.sec||0))};
+function minsOf(m,t){var all=(m.ev||[]).concat(m.subs||[]),fh=0;all.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec||0)});if(m.per<2)fh=Math.max(fh,m.sec||0);var off=Math.max(0,Math.max(fh,m.h1||0)-1800),T=function(e){return(e.per>=2?(e.sec||0)+off:(e.sec||0))};
   var end=T(m);all.forEach(function(e){end=Math.max(end,T(e))});
   var on={},out={},add=function(n,t2){if(on[n]!=null){out[n]=(out[n]||0)+Math.max(0,t2-on[n]);on[n]=null}};
   start().forEach(function(n){on[n]=0});
@@ -180,12 +180,12 @@ function timeline(){
   });
   return h+'<div class="ht">Throw-in</div></div><div class="mut" style="text-align:center;margin-top:6px">Scroll for earlier scores. Running score shown as '+esc(T[0].name)+' – '+esc(T[1].name)+'</div></div>';
 }
-function sinceScore(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),ce=S.sec+(S.per>=2?off:0),la=null;S.ev.forEach(function(e){if(e.team==t&&e.p>0){var x=e.per>=2?e.sec+off:e.sec;if(la===null||x>la)la=x}});return la===null?null:Math.max(0,ce-la)}
+function sinceScore(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),ce=S.sec+(S.per>=2?off:0),la=null;S.ev.forEach(function(e){if(e.team==t&&e.p>0){var x=e.per>=2?e.sec+off:e.sec;if(la===null||x>la)la=x}});return la===null?null:Math.max(0,ce-la)}
 function sinceTxt(t){var s=sinceScore(t);return s===null?'No score yet':fmt(s)+' since last score'}
 function sinceUpd(){[0,1].forEach(function(t){var el=document.getElementById('sl'+t);if(el)el.textContent=sinceTxt(t)})}
 var warn2=false;
 function warn2Box(){if(!warn2)return'';return'<div class="bd" data-a="h2n"></div><div class="sheet"><h3>Start the 2nd half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Starting the 2nd half jumps it to 30:00, and new events are logged as 2nd half. Events already logged are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="h2y" class="on">Yes, start 2nd half</button><button data-a="h2n">Cancel</button></div></div>'}
-function gapInfo(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},z=S.ev.filter(function(e){return e.team==t&&e.p>0}),best=null;for(var i=1;i<z.length;i++){var d=Math.max(0,T(z[i])-T(z[i-1]));if(!best||d>best.d)best={d:d,a:z[i-1].sec,b:z[i].sec}}return best}
+function gapInfo(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},z=S.ev.filter(function(e){return e.team==t&&e.p>0}),best=null;for(var i=1;i<z.length;i++){var d=Math.max(0,T(z[i])-T(z[i-1]));if(!best||d>best.d)best={d:d,a:z[i-1].sec,b:z[i].sec}}return best}
 function gapRows(){var T=S.teams;return'<div style="margin-top:10px"><div class="mut" style="margin-bottom:4px">Longest time between scores</div>'+[0,1].map(function(t){var g=gapInfo(t);return'<div style="display:flex;justify-content:space-between;gap:8px"><span class="t'+t+'" style="font-weight:600">'+esc(T[t].name)+'</span><span>'+(g?'<b>'+fmt(g.d)+'</b> <span class="mut">('+fmt(g.a)+' to '+fmt(g.b)+')</span>':'<span class="mut">Needs 2 scores</span>')+'</span></div>'}).join('')+'</div>'}
 function isDl(s){return /^delivery$/i.test(s.n)}
 var dlT=-1,dlH=0,dlOff={};
@@ -251,7 +251,7 @@ app.addEventListener('click',function(ev){
   else if(a=='w1'){S.per=1;S.sec=0;warn=false}
   else if(a=='w2'){S.per=1;warn=false}
   else if(a=='w0')warn=false
-  else if(a=='h2y'){S.sec=1800;S.per=2;warn2=false}
+  else if(a=='h2y'){if(S.per<2)S.h1=S.sec;S.sec=1800;S.per=2;warn2=false}
   else if(a=='h2n')warn2=false
   else if(a=='dt')dlT=+v
   else if(a=='dh')dlH=+v
@@ -259,7 +259,7 @@ app.addEventListener('click',function(ev){
   else if(a=='mo')mapOff[v]=!mapOff[v]
   else if(a=='undo'){for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
   else if(a=='del'){S.ev=S.ev.filter(function(e){return String(e.id)!=v});if(S.tid)S.del=(S.del||[]).concat(String(v))}
-  else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
+  else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value).catch(function(){document.execCommand('copy')})}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
   else if(a=='saveset'){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
@@ -526,7 +526,7 @@ function teamAct(a,v){
   else if(a=='tjn'){var cd=tm.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){tm.msg='Join codes have 6 letters and numbers.';return true}teamCall('join_team',{p_code:cd},function(){tm.code=''})}
   else if(a=='tnc')teamCall('new_team_code',{p_team:v});
   else if(a=='tsh'){var t=myTeam(v),txt='Join '+t.name+' on Stats tracker: open https://cathalholl.github.io/Stats-app/ , create an account in Setup, then enter join code '+fmtCode(t.code);
-    if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt);tm.msg='Invite copied. Paste it into WhatsApp or a text.'}catch(e){tm.msg=txt}}}
+    if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt).then(function(){tm.msg='Invite copied. Paste it into WhatsApp or a text.';render()},function(){tm.msg=txt;render()})}catch(e){tm.msg=txt}}}
   else if(a=='ttr')setTrack(v);
   else if(a=='tdl'){tm.sheet={k:'del',team:v};tm.typed='';tm.copy=true}
   else if(a=='tlv')tm.sheet={k:'leave',team:v};
@@ -694,7 +694,7 @@ function repData(m,us){
   var po=function(t){var z=m.ev.filter(function(e){return e.team==t&&e.res});return{w:z.filter(function(e){return e.res=='won'}).length,n:z.length}},pa=po(us),pb=po(them);
   if(pa.n||pb.n)rows.push(['Own puckouts won',pa.w+'/'+pa.n,pb.w+'/'+pb.n,pa.n?pa.w/pa.n:0,pb.n?pb.w/pb.n:0]);
   [['Turnovers won',/^turnover for$/i],['Frees conceded',/^free conceded$/i],['Yellow cards',/^yellow/i],['Red cards',/^red card/i]].forEach(function(x){var a=cnt(us,x[1]),b=cnt(them,x[1]);if(has(x[1])&&(a||b))rows.push([x[0],a,b])});
-  var fh=0;m.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,fh-1800),TT=function(e){return e.per>=2?e.sec+off:e.sec};
+  var fh=0;m.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,m.h1||0)-1800),TT=function(e){return e.per>=2?e.sec+off:e.sec};
   var prog=[[],[]];[us,them].forEach(function(t,k){var s=0;m.ev.filter(function(e){return e.team==t&&e.p>0}).sort(function(a,b){return TT(a)-TT(b)}).forEach(function(e){s+=e.p;prog[k].push([TT(e),s,isG(e.stat)])})});
   var end=Math.max(4200,m.ev.reduce(function(a,e){return Math.max(a,TT(e))},0));
   var A=tl(us),B=tl(them),HA=tl(us,1),HB=tl(them,1),fin=m.ev.some(function(e){return e.per>=2});
