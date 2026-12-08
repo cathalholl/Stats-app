@@ -24,11 +24,11 @@ function render(){
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+repBox()+sqBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
-  [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk">'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
+  [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk"'+(follower()?'':' data-a="cset" role="button" title="Tap to set the time"')+'>'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
   h+='</div>'+clockCtl()+'</div>';
   h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>'+poStrip()+'<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+cards(S.team,pn)+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="row"><button data-a="pp" data-v="0">Team event</button><button data-a="sub">Substitution</button></div></div>';
   h+='<div class="card"><h3>Latest</h3>'+(S.ev.length?S.ev.slice(-4).reverse().map(function(e){return evrow(e)}).join('')+'<div class="row"><button data-a="undo">Undo last</button><button data-a="lg">All events ('+S.ev.length+')</button></div>':'<div class="mut">Tap a player to log their first stat.</div>')+'</div>';
@@ -40,7 +40,7 @@ function sheet(){
   if(pend!=null){var ps=S.stats[pend];if(ps.po)return poSheet(ps);if(isDl(ps))return dlSheet(ps);return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>'+dirBan()+'<div class="mut">Tap where it was taken.</div><div class="chp" style="margin:8px 0 0"><button data-a="fr" data-v="0" class="'+(fr?'':'on')+'">Open play</button><button data-a="fr" data-v="1" class="'+(fr?'on':'')+'">Free</button></div>'+pitch(dirArrow(),1)+'<div class="row"><button data-a="back">Back</button><button data-a="skip">Skip location</button></div></div>'}
   return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+'</h3><div class="sg">'+stOrder().map(function(i){var s=S.stats[i];return'<button data-a="st" data-v="'+i+'" class="'+(s.p?'on':'')+'">'+esc(s.n)+(s.p?' <span class="mut">+'+s.p+'</span>':'')+'</button>'}).join('')+'</div><div class="row"><button data-a="close">Cancel</button></div></div>';
 }
-function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+(e.how?', '+HOW[e.how]:'')+')':'')+(e.ret?' ('+e.ret+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del&&canDel(e)?'<button data-a="del" data-v="'+e.id+'">Delete</button>':'')+'</div>'}
+function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+(e.how?', '+HOW[e.how]:'')+')':'')+(e.ret?' ('+e.ret+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del&&canDel(e)?'<span style="display:flex;gap:6px;flex:none"><button data-a="eed" data-v="'+e.id+'">Edit</button><button data-a="del" data-v="'+e.id+'">Delete</button></span>':'')+'</div>'}
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
 function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(stat==null||e.stat==stat)&&(num==null||e.num==num)&&(per==null||e.per==per)}).length}
 var stSub='m';
@@ -234,7 +234,7 @@ function shotmap(){
 app.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v;
   if(a=='tab'){tab=v;sel=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false}
-  else if(a=='run')S.run=!S.run;
+  else if(a=='run'){S.run=!S.run;if(S.run&&S.ft)delete S.ft}
   else if(a=='per'){if(+v==1&&(S.per!=1||S.sec>0))warn=true;else if(+v==2&&S.per!=2)warn2=true;else S.per=+v}
   else if(a=='team'){S.team=+v;sel=null;subSt=null}
   else if(a=='pp'){sel=+v?S.pitch[S.team][+v-1]:0;pend=null;pc=null}
@@ -274,6 +274,7 @@ app.addEventListener('click',function(ev){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
     if(st.length)S.stats=st;tab='live';setTimeout(function(){window.scrollTo(0,0)},0)}
+  else if(xAct(a,v)){}
   else if(hAct(a,v)){}
   else if(acctAct(a,v)){}
   else if(teamAct(a,v)){}
@@ -587,7 +588,7 @@ app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.na
 app.addEventListener('change',function(ev){if(ev.target.id=='tcp')tm.copy=ev.target.checked});
 
 // ---- Teams tab: your teams, live games, create/join ----
-function isLive(m){return!!(m.tid&&myTeam(m.tid)&&m.ev&&m.ev.length&&(m.run||Date.now()-(m.u||m.cu||0)<30*60000))}
+function isLive(m){return!!(m.tid&&myTeam(m.tid)&&m.ev&&m.ev.length&&!(m.ft&&!m.run)&&(m.run||Date.now()-(m.u||m.cu||0)<30*60000))}
 function liveCard(){
   var L=H.filter(isLive).sort(function(a,b){return(b.u||0)-(a.u||0)});
   var h='<div class="card"><h3><span style="color:#1a7f37">●</span> Live now</h3>';
@@ -623,17 +624,63 @@ function mergeMatch(L,R){
   var sdel=uniq(pick(L.sdel||[],R.sdel).map(String)),SD={};sdel.forEach(function(x){SD[x]=1});
   var sb={};[L.subs,R.subs].forEach(function(a){(a||[]).forEach(function(s){if(!SD[String(s.id)])sb[String(s.id)]=s})});
   B.subs=Object.keys(sb).map(function(k){return sb[k]}).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});B.sdel=sdel;B.pitch=pitchFrom(B.subs);
-  var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per'].forEach(function(k){B[k]=C[k]});
+  var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per','ft'].forEach(function(k){if(C[k]===undefined)delete B[k];else B[k]=C[k]});
   B.sec=C===L?L.sec:clockNow(C);
   B.u=Math.max(L.u||0,R.u||0);B.team=L.team;B.noHist=L.noHist;
   return B}
 function stampClock(){if(!S.tid||!AU)return;S.host=AU.user.id;S.hostEmail=AU.user.email;S.cs=S.sec;S.cu=Date.now()}
+// ---- Set clock, full time, edit events ----
+var clkE=false,ftE=0,edE=null;
+function mmss(sec){return{m:Math.floor(sec/60),s:Math.floor(sec%60)}}
+function clkBox(){if(!clkE||tab!='live')return'';var t=mmss(S.sec);
+  return'<div class="bd" data-a="cx"></div><div class="sheet"><h3>Set the clock</h3><div class="mut" style="margin-bottom:8px">'+hn(S.per)+'. The 2nd half starts at 30:00. Stats you log next use this time.</div><div class="duo"><div><label for="cmin">Minutes</label><input id="cmin" type="number" inputmode="numeric" min="0" max="120" value="'+t.m+'"></div><div><label for="csec">Seconds</label><input id="csec" type="number" inputmode="numeric" min="0" max="59" value="'+t.s+'"></div></div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="cx">Cancel</button><button data-a="cok" class="on">Set clock</button></div></div>'}
+function ftBox(){if(!ftE||tab!='live')return'';var a=tally(0),b=tally(1),T=S.teams;
+  if(ftE==1)return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time?</h3><div class="mut" style="margin-bottom:8px">Stops the clock at '+fmt(S.sec)+'.'+(S.tid?' The match leaves "Live now" for every coach on the team.':'')+' You can reopen it later to log missed stats.</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="fx">Cancel</button><button data-a="fty" class="on">Full time</button></div></div>';
+  var w=a.tot==b.tot?'Draw':(a.tot>b.tot?T[0].name:T[1].name)+' win by '+Math.abs(a.tot-b.tot);
+  return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 4px"><b class="t0">'+esc(T[0].name)+'</b><b style="font-size:1.4rem">'+tstr(a)+' v '+tstr(b)+'</b><b class="t1">'+esc(T[1].name)+'</b></div><div class="mut" style="text-align:center;margin-bottom:10px">'+esc(w)+' · saved in History</div><div class="sg" style="grid-template-columns:1fr"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button><button data-a="ftn">Start a new match</button><button data-a="fx">Done</button></div></div>'}
+function edBox(){if(!edE||tab!='live')return'';var e=edE,T=S.teams,opt=function(v,l,on){return'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(l)+'</option>'};
+  var pl=[opt(0,'Team',e.num==0)];for(var n=1;n<=30;n++)pl.push(opt(n,'#'+n+(T[e.team].players[n-1]?' '+T[e.team].players[n-1]:''),e.num==n));
+  var st=S.stats.map(function(x){return opt(x.n,x.n,x.n==e.stat)});if(!S.stats.some(function(x){return x.n==e.stat}))st.unshift(opt(e.stat,e.stat,true));
+  var sd=S.stats.filter(function(x){return x.n==e.stat})[0]||{},isShot=sd.loc&&!sd.po&&!isDl(sd);
+  return'<div class="bd" data-a="ex"></div><div class="sheet"><h3>Edit event</h3>'+
+   '<label for="edt">Team</label><select id="edt">'+T.map(function(t,i){return opt(i,t.name,e.team==i)}).join('')+'</select>'+
+   '<label for="edp">Player</label><select id="edp">'+pl.join('')+'</select>'+
+   '<label for="eds">Stat</label><select id="eds">'+st.join('')+'</select>'+
+   (sd.po?'<label for="edr">Result</label><select id="edr">'+opt('won','Won',e.res=='won')+opt('lost','Lost',e.res=='lost')+'</select><label for="edh">How</label><select id="edh">'+opt('','Not recorded',!e.how)+opt('clean','Cleanly',e.how=='clean')+opt('break','Breaking ball',e.how=='break')+'</select>':'')+
+   (isDl(sd)?'<label for="edr">Result</label><select id="edr">'+opt('retained','Retained',e.ret=='retained')+opt('lost','Lost',e.ret=='lost')+'</select>':'')+
+   (isShot?'<label for="edf">Source</label><select id="edf">'+opt('','Open play',!e.src)+opt('free','Free',e.src=='free')+'</select>':'')+
+   '<div class="duo"><div><label for="edhf">Half</label><select id="edhf">'+opt(1,'1st half',e.per==1)+opt(2,'2nd half',e.per==2)+'</select></div><div><label>Time</label><div style="display:flex;gap:6px;align-items:center"><input id="edm" type="number" inputmode="numeric" min="0" max="120" value="'+e.m+'" aria-label="Minutes" style="margin:4px 0 10px"><b>:</b><input id="edsc" type="number" inputmode="numeric" min="0" max="59" value="'+e.s+'" aria-label="Seconds" style="margin:4px 0 10px"></div></div></div>'+
+   '<div class="mut" style="margin-bottom:6px">'+(e.x!=null?'The pitch location is kept.':'No pitch location.')+'</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="ex">Cancel</button><button data-a="eok" class="on">Save</button></div></div>'}
+function edRead(){if(!edE)return;var g=function(id){var el=document.getElementById(id);return el?el.value:null};
+  var t=g('edt');if(t!=null)edE.team=+t;var p=g('edp');if(p!=null)edE.num=+p;var st=g('eds');if(st!=null)edE.stat=st;var r=g('edr');if(r!=null){var sd=S.stats.filter(function(x){return x.n==edE.stat})[0]||{};if(isDl(sd))edE.ret=r;else edE.res=r}
+  var hw=g('edh');if(hw!=null)edE.how=hw;var f=g('edf');if(f!=null)edE.src=f;var hf=g('edhf');if(hf!=null)edE.per=+hf;var m=g('edm');if(m!=null)edE.m=Math.max(0,+m||0);var sc=g('edsc');if(sc!=null)edE.s=Math.min(59,Math.max(0,+sc||0))}
+function edSave(){edRead();var e=edE,o=S.ev.filter(function(x){return String(x.id)==String(e.id)})[0];if(!o){edE=null;return}
+  var sd=S.stats.filter(function(x){return x.n==e.stat})[0]||{n:e.stat,p:0},n=JSON.parse(JSON.stringify(o));
+  n.id=newId();n.dv=DV;n.by=me();n.team=e.team;n.num=e.num;n.stat=sd.n;n.p=sd.p||0;n.per=e.per;n.sec=e.m*60+e.s;
+  delete n.res;delete n.how;delete n.ret;delete n.src;
+  if(sd.po){n.res=e.res||'won';if(e.how)n.how=e.how}else if(isDl(sd))n.ret=e.ret||'retained';else if(e.src&&sd.loc)n.src='free';
+  S.ev=S.ev.filter(function(x){return x!==o});if(S.tid)S.del=(S.del||[]).concat(String(o.id));
+  S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});edE=null;toast='Event updated'}
+function xAct(a,v){
+  if(a=='cset'){clkE=true}
+  else if(a=='cx')clkE=false;
+  else if(a=='cok'){var m=+document.getElementById('cmin').value||0,sc=+document.getElementById('csec').value||0;S.sec=Math.max(0,m*60+Math.min(59,Math.max(0,sc)));clkE=false;if(S.tid&&!follower())stampClock()}
+  else if(a=='ft'){ftE=S.ft?2:1}
+  else if(a=='fx')ftE=0;
+  else if(a=='fty'){S.run=false;S.ft=Date.now();ftE=2;if(S.tid&&!follower())stampClock()}
+  else if(a=='ftn'){ftE=0;nm=true;tab='live'}
+  else if(a=='eed'){var e=S.ev.filter(function(x){return String(x.id)==v})[0];if(e&&canDel(e)){var t=mmss(e.sec);edE={id:e.id,team:e.team,num:e.num||0,stat:e.stat,per:e.per||1,m:t.m,s:t.s,res:e.res,how:e.how||'',ret:e.ret,src:e.src||'',x:e.x}}}
+  else if(a=='ex')edE=null;
+  else if(a=='eok')edSave();
+  else return false;
+  return true}
+app.addEventListener('change',function(ev){var id=ev.target.id;if(edE&&(id=='edt'||id=='eds')){edRead();render()}});
 function clockCtl(){
-  if(!follower())return'<div class="row"><button data-a="run">'+(S.run?'Pause clock':'Start clock')+'</button></div><div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div>';
+  if(!follower())return'<div class="row"><button data-a="run">'+(S.run?'Pause clock':S.ft?'Restart clock':'Start clock')+'</button><button data-a="ft">'+(S.ft?'Full time ✓':'Full time')+'</button></div>'+(S.ft?'<div class="mut" style="text-align:center;margin-top:6px">Full time. You can still log missed stats: set the clock by tapping it.</div>':'')+'<div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div>';
   return'<div class="mut" style="text-align:center;margin-top:10px">Clock run by <b>'+esc(S.hostEmail||'another coach')+'</b>. It follows their phone when you have signal.</div><div class="row"><button data-a="tko">Take over clock</button></div>'}
 var pre=null;
 app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');pre={mid:S.mid,run:S.run,per:S.per,sec:S.sec};
-  if(b&&follower()&&/^(run|per|w1|w2|h2y)$/.test(b.dataset.a)){ev.stopImmediatePropagation()}},true);
+  if(b&&follower()&&/^(run|per|w1|w2|h2y|cset|ft|cok|fty)$/.test(b.dataset.a)){ev.stopImmediatePropagation()}},true);
 app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b||!pre)return;var a=b.dataset.a;
   if(a=='tko'){stampClock();save();render();return}
   if(S.tid&&pre.mid==S.mid&&!follower()&&(S.run!=pre.run||S.per!=pre.per||Math.abs(S.sec-pre.sec)>1)){stampClock();save()}});
