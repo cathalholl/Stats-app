@@ -65,3 +65,4 @@ select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--
 .prow select.psel{padding:9px 6px}
 
 .tl .tls{max-height:340px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:0 2px}
+.flip{perspective:1200px}.flin{display:grid;transition:transform .55s ease;transform-style:preserve-3d}.flip.on .flin{transform:rotateY(180deg)}.ff,.fb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}.fb{transform:rotateY(180deg)}
