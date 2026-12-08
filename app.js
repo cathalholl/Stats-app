@@ -211,21 +211,22 @@ function scol(ls,i){var n=String(ls[i].n).toLowerCase();if(/^goal/.test(n))retur
 function pitch(inner,click){var L='fill="none" stroke="#fff" stroke-width=".5"',ls='';[13,20,45,65,72.5,80,100,125,132].forEach(function(x){ls+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="90" '+L+(x==72.5?'':' opacity=".6"')+'/>'});return'<svg class="pm" viewBox="0 0 145 90"'+(click?' data-a="loc"':'')+' role="img" aria-label="Pitch"><rect x=".25" y=".25" width="144.5" height="89.5" '+L+'/>'+ls+'<rect x="0" y="35.5" width="13" height="19" '+L+'/><rect x="0" y="38" width="4.5" height="14" '+L+'/><rect x="132" y="35.5" width="13" height="19" '+L+'/><rect x="140.5" y="38" width="4.5" height="14" '+L+'/><path d="M20 32A13 13 0 0 1 20 58M125 32A13 13 0 0 0 125 58" '+L+' opacity=".6"/>'+(inner||'')+'</svg>'}
 var HOW={clean:'cleanly',break:'breaking ball'};
 function logEv(i,x,y,res,how){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(how)e.how=how;if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+(how?' '+HOW[how]:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
-var flipS={};
-function secPitch(t,pts,rows,ok,lbl){var C=[[0,30],[30,60],[60,90]],cells={},o='';
+var flipS={},mapP=0,sMk='sh',sMo=0,sMp='';
+function secPitch(t,pts,rows,ok,lbl,nm){var C=[[0,30],[30,60],[60,90]],cells={},o='';
   pts.forEach(function(q){for(var i=0;i<rows.length;i++)if(q.d>=rows[i][0]&&q.d<rows[i][1]){var j=q.y<.33?0:q.y>.67?2:1,k=i+','+j;cells[k]=cells[k]||[0,0];cells[k][1]++;if(ok(q.e))cells[k][0]++;break}});
   rows.forEach(function(R,i){var a=Math.min(145,R[2]),b=Math.min(145,R[3]),x0=t==1?145-b:a,w=b-a;C.forEach(function(c,j){var y0=t==1?90-c[1]:c[0],v=cells[i+','+j],cx=x0+w/2,cy=y0+15;
     o+='<rect x="'+x0+'" y="'+y0+'" width="'+w+'" height="30" fill="'+(v?hcol2(v[0]/v[1]):'#2f6f3a')+'" opacity="'+(v?.88:.35)+'" stroke="#fff" stroke-width=".5"/>';
     if(v)o+='<text x="'+cx+'" y="'+(cy+.5)+'" text-anchor="middle" font-size="'+(w<22?5.2:6.2)+'" font-weight="700" fill="#fff">'+v[0]+'/'+v[1]+'</text><text x="'+cx+'" y="'+(cy+6.8)+'" text-anchor="middle" font-size="4.4" fill="#fff">'+Math.round(v[0]/v[1]*100)+'%</text>'})});
-  return'<div class="mut" style="margin-top:6px"><b class="t'+t+'">'+esc(S.teams[t].name)+'</b> · '+lbl+'</div>'+pitch(o)}
+  return'<div class="mut" style="margin-top:6px"><b class="t'+t+'">'+esc(nm!=null?nm:S.teams[t].name)+'</b> · '+lbl+'</div>'+pitch(o)}
 function flipBox(k,front,back){var on=!!flipS[k];return'<div class="row" style="margin-top:0"><button data-a="flp" data-v="'+k+'" style="width:100%">'+(on?'⟲ Flip back to map':'⟲ Flip to sector breakdown')+'</button></div><div class="flip'+(on?' on':'')+'" data-k="'+k+'"><div class="flin"><div class="ff">'+front+'</div><div class="fb">'+back+'</div></div></div>'}
 app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a="flp"]');if(!b)return;ev.stopPropagation();var k=b.dataset.v;flipS[k]=!flipS[k];var f=document.querySelector('.flip[data-k="'+k+'"]');if(f)f.classList.toggle('on',flipS[k]);b.textContent=flipS[k]?'⟲ Flip back to map':'⟲ Flip to sector breakdown'},true);
 function shotmap(){
   var ls=vis().filter(function(s){return s.loc&&!s.po&&!isDl(s)});if(!ls.length)return'';
   var on=ls.filter(function(s){return!mapOff[s.n]});
-  var inb=S.ev.filter(function(e){return(mapT<0||e.team==mapT)&&(!mapH||e.per==mapH)&&ls.some(function(s){return s.n==e.stat})}),inf=inb.filter(function(e){return!mapS||(mapS==2)==!!e.src}),sl=inf.filter(function(e){return e.x!=null}),es=sl.filter(function(e){return on.some(function(s){return s.n==e.stat})});
+  var shooters=uniq(S.ev.filter(function(e){return e.team==mapT&&e.num&&ls.some(function(s){return s.n==e.stat})}).map(function(e){return e.num})).sort(function(a,b){return a-b});if(mapP&&shooters.indexOf(mapP)<0)mapP=0;
+  var inb=S.ev.filter(function(e){return(mapT<0||e.team==mapT)&&(!mapH||e.per==mapH)&&(!mapP||e.num==mapP)&&ls.some(function(s){return s.n==e.stat})}),inf=inb.filter(function(e){return!mapS||(mapS==2)==!!e.src}),sl=inf.filter(function(e){return e.x!=null}),es=sl.filter(function(e){return on.some(function(s){return s.n==e.stat})});
   var dots=es.map(function(e){var i=ls.findIndex(function(s){return s.n==e.stat}),c=scol(ls,i);return'<circle cx="'+(e.team==1?1-e.x:e.x)*145+'" cy="'+(e.team==1?1-e.y:e.y)*90+'" r="1.7" fill="'+c+'" stroke="'+(c=='#ffffff'?'#14181f':'#fff')+'" stroke-width=".4"/>'}).join('');
-  var h='<div class="card"><h3>Shot map</h3><div class="chp">'+S.teams.map(function(t){return t.name}).map(function(n,i){return'<button data-a="mt" data-v="'+i+'" class="'+(mapT==i?'on':'')+'">'+esc(n)+'</button>'}).join('')+'</div><div class="chp">'+[['Full game',0],['1st half',1],['2nd half',2]].map(function(h2){return'<button data-a="mh" data-v="'+h2[1]+'" class="'+(mapH==h2[1]?'on':'')+'">'+h2[0]+'</button>'}).join('')+'</div><div class="chp">'+[['All shots',0],['Open play',1],['Frees',2]].map(function(x){return'<button data-a="ms" data-v="'+x[1]+'" class="'+(mapS==x[1]?'on':'')+'">'+x[0]+'</button>'}).join('')+'</div><div class="chp">'+ls.map(function(s,i){return'<button data-a="mo" data-v="'+esc(s.n)+'" class="'+(mapOff[s.n]?'':'on')+'"><span style="color:'+scol(ls,i)+(scol(ls,i)=='#ffffff'?';-webkit-text-stroke:1px #667085':'')+'">●</span> '+esc(s.n)+'</button>'}).join('')+'</div>'+smc(inf)+flipBox('map',pitch(LG+dots)+dirKey(),(mapT<0?[0,1]:[mapT]).map(function(t){return secPitch(t,sl.filter(function(e){return e.team==t}).map(function(e){return{d:(1-e.x)*145,y:e.y,e:e}}),[[0,20,125,145],[20,45,100,125],[45,65,80,100],[65,999,0,80]],function(e){return e.p>0},'scores / shots in each sector')}).join('')+'<div class="mut">Green is good, red is poor.</div>')+'<div class="mut">'+sl.length+' of '+inf.length+' shots have a location</div>';
+  var h='<div class="card"><h3>Shot map</h3><div class="chp">'+S.teams.map(function(t){return t.name}).map(function(n,i){return'<button data-a="mt" data-v="'+i+'" class="'+(mapT==i?'on':'')+'">'+esc(n)+'</button>'}).join('')+'</div><div class="chp">'+[['Full game',0],['1st half',1],['2nd half',2]].map(function(h2){return'<button data-a="mh" data-v="'+h2[1]+'" class="'+(mapH==h2[1]?'on':'')+'">'+h2[0]+'</button>'}).join('')+'</div><div class="chp">'+[['All shots',0],['Open play',1],['Frees',2]].map(function(x){return'<button data-a="ms" data-v="'+x[1]+'" class="'+(mapS==x[1]?'on':'')+'">'+x[0]+'</button>'}).join('')+'</div><div class="chp">'+ls.map(function(s,i){return'<button data-a="mo" data-v="'+esc(s.n)+'" class="'+(mapOff[s.n]?'':'on')+'"><span style="color:'+scol(ls,i)+(scol(ls,i)=='#ffffff'?';-webkit-text-stroke:1px #667085':'')+'">●</span> '+esc(s.n)+'</button>'}).join('')+'</div>'+(shooters.length?'<label for="mapp">Player</label><select id="mapp"><option value="0">All players</option>'+shooters.map(function(n){return'<option value="'+n+'"'+(mapP==n?' selected':'')+'>'+esc(pname(mapT,n))+'</option>'}).join('')+'</select>':'')+smc(inf)+flipBox('map',pitch(LG+dots)+dirKey(),(mapT<0?[0,1]:[mapT]).map(function(t){return secPitch(t,sl.filter(function(e){return e.team==t}).map(function(e){return{d:(1-e.x)*145,y:e.y,e:e}}),[[0,20,125,145],[20,45,100,125],[45,65,80,100],[65,999,0,80]],function(e){return e.p>0},'scores / shots in each sector',mapP?pname(t,mapP):null)}).join('')+'<div class="mut">Green is good, red is poor.</div>')+'<div class="mut">'+sl.length+' of '+inf.length+' shots have a location</div>';
   var bands=[['0 to 20m',0,20],['20 to 45m',20,45],['45 to 65m',45,65],['65m and beyond',65,999]],lane=function(e){return e.y<.33?0:e.y>.67?2:1};
   h+='<h3 style="margin-top:12px">By distance from goal</h3>'+bands.map(function(b){return shrow(b[0],sl.filter(function(e){var d=(1-e.x)*145;return d>=b[1]&&d<b[2]}))}).join('')+'<h3 style="margin-top:12px">By side</h3>'+['Left','Centre','Right'].map(function(l,i){return shrow(l,sl.filter(function(e){return lane(e)==i}))}).join('')+'<h3 style="margin-top:12px">By source</h3>'+shrow('Open play',inb.filter(function(e){return!e.src}))+shrow('Frees',inb.filter(function(e){return e.src}))+'</div>';
   return h;
@@ -244,7 +245,7 @@ app.addEventListener('click',function(ev){
   else if(a=='pw'){if(isDl(S.stats[pend]))logEv(pend,pc.x,pc.y,v);else pc.res=v}
   else if(a=='pk'){logEv(pend,pc.x,pc.y,pc.res,v)}
   else if(a=='back'){if(pc&&pc.res)delete pc.res;else if(pc)pc=null;else pend=null}
-  else if(a=='mt')mapT=+v
+  else if(a=='mt'){mapT=+v;mapP=0}
   else if(a=='mh')mapH=+v
   else if(a=='pt')poT=+v
   else if(a=='ph')poH=+v
@@ -347,6 +348,34 @@ function seasonRows(ms){
   });
   return{rows:order.map(function(k){return P[k]}),stats:stats}
 }
+function seasonMaps(tm){
+  if(!tm.length)return'';
+  var us=hTeam,pts=[],pl={},plo=[],c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
+  tm.forEach(function(m){var ti=nk(m.teams[0].name)==nk(us)?0:nk(m.teams[1].name)==nk(us)?1:-1;if(ti<0)return;var side=sMo?1-ti:ti,T=m.teams[side];
+    var ls=m.stats.filter(function(s){return s.loc&&!s.po&&!isDl(s)});
+    m.ev.forEach(function(e){if(e.team!=side||e.x==null)return;var isShot=ls.some(function(s){return s.n==e.stat});var isPo=!!e.res;if(sMk=='sh'?!isShot:!isPo)return;
+      var nm=e.num?((T.players[e.num-1]||'').trim()||'#'+e.num):'',k=nm?'n:'+nk(nm):'';
+      if(sMk=='sh'&&!sMo&&k&&!pl[k]){pl[k]=nm;plo.push(k)}
+      pts.push({e:e,k:k})})});
+  if(sMp&&!pl[sMp])sMp='';
+  var sel=pts.filter(function(q){return!sMp||q.k==sMp}),nm0=sMo?'Opponents':us;
+  var front,back,sum;
+  if(sMk=='sh'){
+    var dots=sel.map(function(q){var e=q.e,g=isG(e.stat),col=g?'#ffe600':e.p>0?'#ffffff':'#e5484d';return'<circle cx="'+e.x*145+'" cy="'+e.y*90+'" r="1.6" fill="'+col+'" stroke="'+(col=='#ffffff'?'#14181f':'#fff')+'" stroke-width=".4"/>'}).join('');
+    front=pitch(LG+dots)+'<div class="mut"><span style="color:#ffe600;-webkit-text-stroke:.5px #667085">●</span> Goal · <span style="-webkit-text-stroke:.5px #667085;color:#fff">●</span> Point · <span style="color:#e5484d">●</span> Wide · attacking left to right</div>';
+    back=secPitch(0,sel.map(function(q){return{d:(1-q.e.x)*145,y:q.e.y,e:q.e}}),[[0,20,125,145],[20,45,100,125],[45,65,80,100],[65,999,0,80]],function(e){return e.p>0},'scores / shots in each sector',sMp?pl[sMp]:nm0)+'<div class="mut">Green is good, red is poor.</div>';
+    sum=smc(sel.map(function(q){return q.e}));
+  }else{
+    var w=sel.filter(function(q){return q.e.res=='won'}).length;
+    var dots2=sel.map(function(q){var e=q.e;return'<circle cx="'+e.x*145+'" cy="'+e.y*90+'" r="1.6" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    front=pitch(dots2)+'<div class="mut"><span style="color:#1f6feb">●</span> Won · <span style="color:#e5484d">●</span> Lost · own goal on the left</div>';
+    back=secPitch(0,sel.map(function(q){return{d:q.e.x*145,y:q.e.y,e:q.e}}),[[0,45,0,45],[45,80,45,80],[80,999,80,145]],function(e){return e.res=='won'},'won / taken in each sector',nm0)+'<div class="mut">Sectors: inside own 45, 45 to their 65, past their 65.</div>';
+    sum='<div class="row" style="margin-top:0"><div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">Won</div><b style="font-size:1.5rem">'+(sel.length?Math.round(w/sel.length*100)+'%':'–')+'</b></div><div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">Taken</div><b style="font-size:1.5rem">'+sel.length+'</b></div></div>';
+  }
+  return'<div class="card"><h3>Season maps</h3><div class="mut">Every match in this list with a location logged.</div><div class="chp">'+c('smk','sh',sMk=='sh','Shots')+c('smk','po',sMk=='po','Puckouts')+'</div><div class="chp">'+c('smo',0,!sMo,esc(us))+c('smo',1,!!sMo,'Opponents')+'</div>'+
+    (sMk=='sh'&&!sMo&&plo.length?'<label for="smp">Player</label><select id="smp"><option value="">All players</option>'+plo.sort(function(a,b){return pl[a].localeCompare(pl[b])}).map(function(k){return'<option value="'+esc(k)+'"'+(sMp==k?' selected':'')+'>'+esc(pl[k])+'</option>'}).join('')+'</select>':'')+
+    sum+(sel.length?flipBox('smap',front,back):'<div class="mut" style="margin-top:8px">No '+(sMk=='sh'?'shot':'puckout')+' locations logged yet.</div>')+'</div>'}
+app.addEventListener('change',function(ev){var id=ev.target.id;if(id=='mapp'){mapP=+ev.target.value;render()}else if(id=='smp'){sMp=ev.target.value;render()}});
 function history(){
   if(!H.length)return'<div class="card"><h3>History</h3><div class="mut">Every match you log is kept here automatically. Log a stat on the Live tab and it will show up.</div></div>';
   var z=season(),c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
@@ -358,14 +387,17 @@ function history(){
   rows.sort(function(a,b){if(hSortK=='name')return a.name.localeCompare(b.name)*hSortD;return(val(a,hSortK)-val(b,hSortK))*hSortD||a.name.localeCompare(b.name)});
   var th=function(k,l){return'<th class="sh'+(hSortK==k?' on':'')+'" data-a="hs" data-v="'+esc(k)+'">'+esc(l)+(hSortK==k?(hSortD<0?' ▼':' ▲'):'')+'</th>'};
   h+='<div class="card"><h3>'+esc(hTeam)+' players</h3><div class="mut">'+tm.length+' match'+(tm.length==1?'':'es')+(hSeason==='all'?'':' in '+hSeason)+'. A player counts as playing if named in the starting 15, subbed on, or logged a stat. Minutes come from the match clock and the subs you log.</div><div class="row">'+c('ha',1,hAvg,'Per match')+c('ha',0,!hAvg,'Season totals')+'</div><div class="mut" style="margin-top:8px">Tap a stat to add it as a column.</div><div class="chp">'+sr.stats.map(function(n){return c('hc',n,hOn[n],esc(n))}).join('')+'</div>'+(rows.length?'<div class="sw"><table><tr>'+th('name','Player')+th('apps','Games')+th('min',hAvg?'Mins/game':'Mins')+th('$',hAvg?'Pts/match':'Score')+cols.map(function(n){return th(n,n)}).join('')+'</tr>'+rows.map(function(r){return'<tr><td>'+esc(r.name)+'</td><td>'+r.apps+'</td><td>'+Math.round(val(r,'min'))+'</td><td>'+(hAvg?f(val(r,'$')):r.g+'-'+String(r.p).padStart(2,'0'))+'</td>'+cols.map(function(n){return'<td>'+f(val(r,n))+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">No player stats for this team yet.</div>')+'</div>';
+  h+=seasonMaps(tm);
   h+='<div class="card"><h3>Matches ('+z.ms.length+')</h3>'+z.ms.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' events'+(cur?' · <b>on Live now</b>':'')+(m.tid?' · '+(myTeam(m.tid)?esc(myTeam(m.tid).name):'team'):'')+'</span></span><span style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">'+(cur?'':'<button data-a="ho" data-v="'+m.mid+'">Open</button>')+'<button data-a="rep" data-v="'+m.mid+'">Report</button>'+(!m.tid&&AU&&(SY.teams||[]).length?'<button data-a="tmo" data-v="'+m.mid+'">To team</button>':'')+(!m.tid||isOwner(m.tid)?'<button data-a="hd" data-v="'+m.mid+'">Delete</button>':'')+'</span></div>'}).join('')+'<div class="mut" style="margin-top:6px">Open loads a match back into Live and Stats to view or fix it. On a team match, Open also lets you log stats alongside other coaches tracking it live. The match you are on now is saved to history first.</div></div>';
   return h;
 }
 function hDelBox(){if(!hDel)return'';var m=H.filter(function(x){return x.mid==hDel})[0];if(!m){hDel=null;return''}var cur=m.mid==S.mid;return'<div class="bd" data-a="hd0"></div><div class="sheet"><h3>Delete this match from history?</h3><div class="mut" style="margin-bottom:8px"><b>'+esc(m.teams[0].name)+' '+mScore(m,0)+' v '+mScore(m,1)+' '+esc(m.teams[1].name)+'</b>, '+new Date(m.date).toLocaleDateString()+'.<br>It will no longer count in season stats. This cannot be undone unless you have a backup file.'+(cur?' The match stays on the Live tab but will not be added to history again.':'')+'</div><div class="sg" style="grid-template-columns:1fr"><button data-a="hd1" style="border-color:var(--b);color:var(--b);font-weight:600">Delete from history</button><button data-a="hd0">Cancel</button></div></div>'}
 function hAct(a,v){
   if(a=='hy')hSeason=v==='all'?'all':+v;
-  else if(a=='ht'){hTeam=v;hOn={}}
-  else if(a=='hg'){hGrp=v;hGrpU=1;hTeam=null;hSeason=null;hOn={}}
+  else if(a=='ht'){hTeam=v;hOn={};sMp=''}
+  else if(a=='smk'){sMk=v;sMp=''}
+  else if(a=='smo'){sMo=+v;sMp=''}
+  else if(a=='hg'){hGrp=v;hGrpU=1;hTeam=null;hSeason=null;hOn={};sMp=''}
   else if(a=='ha')hAvg=+v;
   else if(a=='hc')hOn[v]=!hOn[v];
   else if(a=='hs'){if(hSortK==v)hSortD=-hSortD;else{hSortK=v;hSortD=v=='name'?1:-1}}
