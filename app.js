@@ -470,7 +470,7 @@ function loadTeams(){
 function syncNow(){
   if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
   var sentD={},sentP={},sentT={},sentQ={};
-  return fresh().then(loadTeams).then(loadRole).then(function(){
+  return fresh().then(function(){touchSeen()}).then(loadTeams).then(loadRole).then(function(){
     sentD=Object.assign({},SY.dirty);sentP=Object.assign({},SY.pdel);sentT=Object.assign({},SY.tdel);sentQ=Object.assign({},SY.sqd||{});var QR=sqRows();
     var mine=[],byTeam={};
     Object.keys(sentD).forEach(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;
@@ -492,8 +492,9 @@ function syncNow(){
     return p.then(function(){if(ch){H.sort(function(a,b){return b.date-a.date});saveH()}SY.last=Date.now();SY.err='';saveSY()});
   }).catch(function(e){SY.err=navigator.onLine?e.message:'';saveSY()}).then(function(){syncing=false;bgRender()});
 }
+function touchSeen(){if(!AU||Date.now()-(SY.seen||0)<300000)return;SY.seen=Date.now();saveSY();sbFetch('/rest/v1/rpc/touch_seen',{method:'POST',auth:1,body:{}}).catch(function(){})}
 function rSync(){var el=document.getElementById('syst');if(el)el.innerHTML=syncTxt()}
-function ago(t){var s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
+function ago(t){var s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':s<86400*14?Math.round(s/86400)+(Math.round(s/86400)==1?' day ago':' days ago'):new Date(t).toLocaleDateString()}
 function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.keys(SY.pdel).length+Object.keys(SY.tdel).length;
   if(syncing)return'Syncing…';if(!navigator.onLine)return'Offline. '+(n?n+' change'+(n==1?'':'s')+' will sync when you have signal.':'Everything is saved on this phone.');
   if(SY.err)return'<span style="color:var(--b)">Sync problem: '+esc(SY.err)+'</span>';return SY.last?'Synced '+ago(SY.last)+(n?', '+n+' waiting':''):'Not synced yet'}
@@ -648,7 +649,7 @@ function loadRole(){
 function adminCard(){
   if(!AU||SY.role!='admin')return'';
   var h='<div class="card"><h3>Admin</h3><div class="mut" style="margin-bottom:6px">You decide who can create teams. People you allow can create teams and delete only their own. Only you can delete any team.</div>';
-  h+='<div class="mut" style="margin-top:8px">People ('+AD.users.length+')</div>'+AD.users.map(function(u){var me2=u.user_id==AU.user.id;return'<div class="ev"><span>'+esc(u.email||'(no email)')+(me2?' (you)':'')+'<br><span class="mut">'+(u.role=='admin'?'Admin':u.role=='creator'?'Can create teams':'Can join teams')+'</span></span>'+(u.role=='admin'?'':u.role=='creator'?'<button data-a="arv" data-v="'+u.user_id+'">Remove right</button>':'<button data-a="agr" data-v="'+u.user_id+'">Allow teams</button>')+'</div>'}).join('');
+  h+='<div class="mut" style="margin-top:8px">People ('+AD.users.length+'), most recently online first</div>'+AD.users.slice().sort(function(a,b){return(b.last_seen?Date.parse(b.last_seen):0)-(a.last_seen?Date.parse(a.last_seen):0)}).map(function(u){var me2=u.user_id==AU.user.id;return'<div class="ev"><span>'+esc(u.email||'(no email)')+(me2?' (you)':'')+'<br><span class="mut">'+(u.role=='admin'?'Admin':u.role=='creator'?'Can create teams':'Can join teams')+(u.last_seen!==undefined?' · '+(u.last_seen?'online '+ago(Date.parse(u.last_seen)):'not seen yet'):'')+'</span></span>'+(u.role=='admin'?'':u.role=='creator'?'<button data-a="arv" data-v="'+u.user_id+'">Remove right</button>':'<button data-a="agr" data-v="'+u.user_id+'">Allow teams</button>')+'</div>'}).join('');
   h+='<div class="mut" style="margin-top:12px">All teams ('+AD.teams.length+')</div>'+AD.teams.map(function(t){return'<div class="ev"><span><b>'+esc(t.name)+'</b><br><span class="mut">'+esc(t.owner_email||'?')+' · '+t.members+' member'+(t.members==1?'':'s')+'</span></span><button data-a="adl" data-v="'+t.id+'" style="color:var(--b)">Delete</button></div>'}).join('');
   if(AD.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(AD.msg)+'</div>';
   return h+'<div class="row"><button data-a="arf">Refresh</button></div></div>'}
