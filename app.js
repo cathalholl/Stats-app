@@ -20,7 +20,7 @@ function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.t
 function bgRender(){if(typing()){pendR=true;rSync();return}pendR=false;render()}
 app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typing())bgRender()},50)});
 function render(){
-  var tlE=document.querySelector('.tls'),tlY=tlE?tlE.scrollTop:0;try{renderX()}finally{var t2=document.querySelector('.tls');if(t2&&tlY)t2.scrollTop=tlY}}
+  var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!s2);if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
