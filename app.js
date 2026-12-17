@@ -661,7 +661,7 @@ function edSave(){edRead();var e=edE,o=S.ev.filter(function(x){return String(x.i
   var sd=S.stats.filter(function(x){return x.n==e.stat})[0]||{n:e.stat,p:0},n=JSON.parse(JSON.stringify(o));
   n.id=newId();n.dv=DV;n.by=me();n.team=e.team;n.num=e.num;n.stat=sd.n;n.p=sd.p||0;n.per=e.per;n.sec=e.m*60+e.s;
   delete n.res;delete n.how;delete n.ret;delete n.src;
-  if(sd.po){n.res=e.res||'won';if(e.how)n.how=e.how}else if(isDl(sd))n.ret=e.ret||'retained';if(!isDl(sd)){delete n.tx;delete n.ty}else if(e.src&&sd.loc)n.src='free';
+  if(sd.po){n.res=e.res||'won';if(e.how)n.how=e.how}else if(isDl(sd))n.ret=e.ret||'retained';else if(e.src&&sd.loc)n.src='free';if(!isDl(sd)){delete n.tx;delete n.ty}
   S.ev=S.ev.filter(function(x){return x!==o});if(S.tid)S.del=(S.del||[]).concat(String(o.id));
   S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});edE=null;toast='Event updated'}
 function xAct(a,v){
