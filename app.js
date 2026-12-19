@@ -20,7 +20,7 @@ function typing(){var a=document.activeElement;return!!(a&&app.contains(a)&&(a.t
 function bgRender(){if(typing()){pendR=true;rSync();return}pendR=false;render()}
 app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typing())bgRender()},50)});
 function render(){
-  var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!s2);if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
+  var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),rpE=q('.rep'),rpY=rpE?rpE.querySelector('.repin').scrollTop:0,shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var r2=q('.rep');if(rpE&&r2&&r2.getAttribute('data-k')==rpE.getAttribute('data-k'))r2.parentNode.replaceChild(rpE,r2);var r3=q('.rep');if(r3&&rpY&&rpE&&(r3.getAttribute('data-k')||'').split('|').slice(0,2).join()==(rpE.getAttribute('data-k')||'').split('|').slice(0,2).join())r3.querySelector('.repin').scrollTop=rpY;var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!(s2||q('.rep')));if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
@@ -873,9 +873,10 @@ function makePdf(imgs){var enc=new TextEncoder(),parts=[],len=0,offs=[],add=func
 function repMatch(){if(!REP)return null;if(REP.cur)return S;return H.filter(function(x){return x.mid==REP.mid})[0]||null}
 function repFile(){var m=repMatch();if(!m)return Promise.reject(new Error('Match not found'));var pg=repPages(m,REP.us),nm=(m.teams[0].name+' v '+m.teams[1].name).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'match';
   return Promise.all(pg.map(svgJpeg)).then(function(im){return new File([makePdf(im)],nm+'-report.pdf',{type:'application/pdf'})})}
-function repBox(){if(!REP)return'';var m=repMatch();if(!m){REP=null;return''}
-  var pg=repPages(m,REP.us);
-  return'<div class="rep"><div class="repbar"><button data-a="rpx">Close</button><span style="flex:1"></span><button data-a="rps" class="on"'+(REP.busy?' disabled':'')+'>'+(REP.busy?'Making PDF…':'Share')+'</button><button data-a="rpd"'+(REP.busy?' disabled':'')+'>Save PDF</button></div>'+
+var repC=null;function repBox(){if(!REP)return'';var m=repMatch();if(!m){REP=null;return''}
+  var k=[REP.cur?'c':REP.mid,REP.us,REP.busy?1:0,REP.msg||'',(m.ev||[]).length,m.u||'',(m.del||[]).length,m.teams[0].name,m.teams[1].name].join('|');
+  if(!repC||repC.k!=k)repC={k:k,pg:repPages(m,REP.us)};var pg=repC.pg;
+  return'<div class="rep" data-k="'+esc(k)+'"><div class="repbar"><button data-a="rpx">Close</button><span style="flex:1"></span><button data-a="rps" class="on"'+(REP.busy?' disabled':'')+'>'+(REP.busy?'Making PDF…':'Share')+'</button><button data-a="rpd"'+(REP.busy?' disabled':'')+'>Save PDF</button></div>'+
   '<div class="repin"><div class="mut" style="margin:4px 0">Report for</div><div class="chp">'+m.teams.map(function(t,i){return'<button data-a="rpu" data-v="'+i+'" class="'+(REP.us==i?'on':'')+'">'+esc(t.name)+'</button>'}).join('')+'</div>'+(REP.msg?'<div class="mut" style="color:var(--b);margin:6px 0">'+esc(REP.msg)+'</div>':'')+pg.map(function(s){return'<div class="reppg">'+s.replace('width="794" height="1123"','width="100%"')+'</div>'}).join('')+'</div></div>'}
 function repOpen(o){var m=o.cur?S:H.filter(function(x){return x.mid==o.mid})[0];if(!m)return;o.us=repUs(m);o.busy=false;o.msg='';REP=o}
 function repAct(a,v){
