@@ -24,7 +24,7 @@ function render(){
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:live,log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -503,15 +503,25 @@ function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.key
   if(syncing)return'Syncing…';if(!navigator.onLine)return'Offline. '+(n?n+' change'+(n==1?'':'s')+' will sync when you have signal.':'Everything is saved on this phone.');
   if(SY.err)return'<span style="color:var(--b)">Sync problem: '+esc(SY.err)+'</span>';return SY.last?'Synced '+ago(SY.last)+(n?', '+n+' waiting':''):'Not synced yet'}
 function acctCard(){
-  if(!AU)return'<div class="card"><h3>Account</h3><div class="mut" style="margin-bottom:8px">Sign in to keep your matches safe and see them on any device. Without an account, matches live only on this phone.'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div></div>';
-  return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this phone.</div></div>'}
+  if(!AU)return'<div class="card"><h3>Account</h3><div class="mut" style="margin-bottom:8px">Sign in to keep your matches safe and see them on any device. Without an account, matches live only on this phone.'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>';
+  return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this phone.</div><div class="row"><button data-a="dla" style="color:var(--b);border-color:var(--b)">Delete account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
 function loginView(){
   var nw=lg.step==2,h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Stats tracker</h2><div class="mut">Sign in to keep your matches safe and see them on any device.</div></div>';
   h+='<div class="row" style="margin:0 0 12px"><button data-a="lgm" data-v="1" class="'+(nw?'':'on')+'">Sign in</button><button data-a="lgm" data-v="2" class="'+(nw?'on':'')+'">Create account</button></div>';
   h+='<label for="em">Email</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="'+esc(lg.email)+'"><label for="pw">Password'+(nw?' (at least 6 characters)':'')+'</label><input id="pw" type="password" autocomplete="'+(nw?'new-password':'current-password')+'" value="'+esc(lg.pw)+'">';
   h+='<button data-a="lgs" class="on" style="width:100%"'+(lg.busy?' disabled':'')+'>'+(lg.busy?'Please wait…':nw?'Create account':'Sign in')+'</button>';
   if(lg.msg)h+='<div class="mut" style="margin-top:10px">'+esc(lg.msg)+'</div>';
-  return h+'<div class="row" style="margin-top:16px"><button data-a="lgx">Use without an account</button></div></div>'}
+  return h+'<div class="row" style="margin-top:16px"><button data-a="lgx">Use without an account</button></div><div class="mut" style="margin-top:12px;text-align:center"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+var dla=null;
+function dlaBox(){if(!dla||!AU)return'';var hd='<div class="bd" data-a="dlx"></div><div class="sheet"><h3>Delete your account?</h3>';
+  if(dla.step!=2)return hd+'<div class="mut" style="margin-bottom:8px">This permanently deletes <b>'+esc(AU.user.email)+'</b> and everything saved to it online:</div><ul class="mut" style="margin:0 0 8px;padding-left:20px"><li>your personal matches and saved squads</li><li>teams you own with no other coaches, and their matches</li><li>your place on any other team</li></ul><div class="mut" style="margin-bottom:8px">Teams you own that have other coaches are handed to the coach who joined first, so they keep their matches. This can\'t be undone.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="dlclr"'+(dla.clr?' checked':'')+' style="width:auto"> Also clear all matches from this phone</label><div class="row"><button data-a="dlx">Cancel</button><button data-a="dl2" style="color:var(--b);border-color:var(--b)">Continue</button></div></div>';
+  return hd+'<div class="mut" style="margin-bottom:8px">Last check: your account and its online data will be gone for good'+(dla.clr?', and this phone will be cleared':'')+'.</div>'+(dla.msg?'<div class="mut" style="color:var(--b);margin-bottom:8px">'+esc(dla.msg)+'</div>':'')+'<div class="row"><button data-a="dlx"'+(dla.busy?' disabled':'')+'>Cancel</button><button data-a="dlgo" class="on" style="background:var(--b);border-color:var(--b);color:#fff"'+(dla.busy?' disabled':'')+'>'+(dla.busy?'Deleting…':'Delete my account')+'</button></div></div>'}
+function delAccount(){dla.busy=true;dla.msg='';render();var clr=dla.clr;
+  fresh().then(function(){return sbFetch('/rest/v1/rpc/delete_account',{method:'POST',auth:1,body:{}})}).then(function(){
+    dla=null;AU=null;lsSet(AK,null);SY=newSY(1);saveSY();
+    if(clr){try{Object.keys(localStorage).filter(function(k){return/^gaatracker\./.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}location.reload();return}
+    toast='Account deleted';render()
+  }).catch(function(e){if(!dla)return;dla.busy=false;dla.msg=/function|404|schema cache/i.test(e.message||'')?'Account deletion isn\'t switched on yet. Please try again later.':(e.message||'Could not delete. Check your connection and try again.');render()})}
 function upBox(){if(!askUp||!AU)return'';return'<div class="bd"></div><div class="sheet"><h3>Add this phone\'s matches to your account?</h3><div class="mut" style="margin-bottom:8px">There '+(H.length==1?'is 1 match':'are '+H.length+' matches')+' saved on this phone. Adding them uploads them to '+esc(AU.user.email)+' so they are safe and show on your other devices. Nothing is deleted from this phone either way.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="up1" class="on">Add them to my account</button><button data-a="up0">Not now, keep them on this phone only</button></div></div>'}
 function acctAct(a,v){
   if(a=='lgo'){tab='login';lg.step=1;lg.msg=''}
@@ -519,6 +529,10 @@ function acctAct(a,v){
   else if(a=='lgm'){lg.step=+v;lg.msg=''}
   else if(a=='lgx'){SY.intro=1;saveSY();tab='live'}
   else if(a=='so')signOut();
+  else if(a=='dla')dla={step:1,clr:1};
+  else if(a=='dlx'){if(!dla||!dla.busy)dla=null}
+  else if(a=='dl2'){var cb=document.getElementById('dlclr');dla.clr=cb?cb.checked:dla.clr;dla.step=2}
+  else if(a=='dlgo'){if(dla&&!dla.busy)delAccount()}
   else if(a=='sync')syncNow();
   else if(a=='up1'){askUp=false;H.forEach(function(m){SY.dirty[m.mid]=1});saveSY();syncNow()}
   else if(a=='up0'){askUp=false;syncNow()}

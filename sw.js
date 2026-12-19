@@ -1,7 +1,7 @@
 // Bump VERSION whenever any app file changes so phones pick up the update.
-var VERSION='v48';
+var VERSION='v49';
 var CACHE = 'stats-tracker-' + VERSION;
-var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
+var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
