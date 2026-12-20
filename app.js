@@ -97,7 +97,7 @@ function plAct(a,v){
   else if(a=='plc')plCur=v;
   else if(a=='plo')plOpen[v]=!plOpen[v];
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
-    plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';if(x){plCur=x.team_id;plTab='me'}})}
+    plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';pj.name='';if(x){plCur=x.team_id;plTab='me'}})}
   else if(a=='plv'){if(cpx!=v){cpx=v;return true}cpx=null;plCall('player_leave',{p_team:v},function(){PL.teams=PL.teams.filter(function(t){return t.team_id!=v});delete PL.m[v];savePL()})}
   else if(a=='cpo'){var cur=cpo[v]!=null?cpo[v]:((SY.cp[v]||{}).players||[]).some(function(p){return p.status!='approved'});cpo[v]=!cur}
   else if(a=='cpal')cpAll[v]=1;
@@ -279,7 +279,7 @@ function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
 function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(stat==null||e.stat==stat)&&(num==null||e.num==num)&&(per==null||e.per==per)}).length}
 var stSub='m';
-function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():vTop()+(S.ev.length?'<div class="row" style="margin:0 0 12px"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button></div>':'')+(S.ev.length||S.vid?vCard():'')+analyze())}
+function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():vTop()+(S.ev.length||S.vid?vCard():'')+(S.ev.length?'<div class="row" style="margin:0 0 12px"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button></div>':'')+analyze())}
 function analyze(){
   if(!S.ev.length)return'<div class="card mut">Log some events, then come back for the breakdown.</div>';
   var T=S.teams,h='<div class="card"><h3>Team comparison</h3><div class="srow"><div class="l"><b class="t0">'+tstr(tally(0))+'</b><span>Score</span><b class="t1">'+tstr(tally(1))+'</b></div></div>';
@@ -1009,7 +1009,7 @@ app.addEventListener('click',wake);
 
 // Updates: never reload on its own; show a prompt and let the user choose when
 var updW=null,updGo=false,swReg=null,appV='',verMsg='';
-function verCard(){return'<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>App version '+(appV||'…')+'</b><div class="mut">'+(verMsg||'Updates install when you tap Update now, or the next time the app opens.')+'</div></div><button data-a="vchk" style="flex:none;padding:10px 14px">Check for update</button></div>'}
+function verCard(){return'<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>App version'+(appV?' '+appV:'')+'</b><div class="mut">'+(verMsg||'Updates install when you tap Update now, or the next time the app opens.')+'</div></div><button data-a="vchk" style="flex:none;padding:10px 14px">Check for update</button></div>'}
 function readV(){try{caches.keys().then(function(k){var v=k.filter(function(x){return x.indexOf('stats-tracker-')==0}).map(function(x){return x.slice(14)}).sort(function(a,b){return(+b.slice(1))-(+a.slice(1))});if(navigator.serviceWorker&&navigator.serviceWorker.controller&&v.length){var cur=v[v.length>1&&updW?1:0];if(cur!==appV){appV=cur;bgRender()}}})}catch(e){}}
 function chkUpd(){if(!swReg){verMsg='Updates can\'t be checked in this browser.';return}verMsg='Checking…';swReg.update().then(function(){setTimeout(function(){if(swReg.installing||swReg.waiting){verMsg='New version found. Installing…';var w=swReg.waiting||swReg.installing;var go=function(){save();updGo=true;(swReg.waiting||w).postMessage('skip')};if(swReg.waiting)go();else w.addEventListener('statechange',function(){if(w.state==='installed')go()})}else verMsg='You have the latest version.';bgRender()},800)},function(){verMsg='Couldn\'t check. Are you online?';bgRender()})}
 function updBar(){if(!updW)return'';return'<div class="card" style="display:flex;align-items:center;gap:10px;border-color:var(--a)"><div style="flex:1"><b>Update ready</b><div class="mut">Your match is saved and stays as it is.</div></div><button data-a="upd" class="on" style="flex:none;padding:10px 14px">Update now</button></div>'}
