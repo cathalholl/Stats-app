@@ -82,7 +82,7 @@ function plNames(tid){var o={};(SQ||[]).forEach(function(q){if(q.tid==tid)(q.pla
 function plCoach(t){var c=SY.cp&&SY.cp[t.id];if(!c)return'';var P=c.players||[],pend=P.filter(function(p){return p.status!='approved'}),ok=P.filter(function(p){return p.status=='approved'}),own=t.owner==AU.user.id,open=cpo[t.id]!=null?cpo[t.id]:pend.length>0;
   var h='<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px"><div class="vrow"><span><b>Players</b> <span class="mut">'+ok.length+' approved'+(pend.length?' · <b style="color:var(--b)">'+pend.length+' waiting</b>':'')+'</span></span><button data-a="cpo" data-v="'+t.id+'" style="flex:none;padding:8px 12px">'+(open?'Hide':'Show')+'</button></div>';
   if(!open)return h+'</div>';
-  h+='<div style="margin:8px 0 4px">Player code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(c.player_code)+'</b></div><div class="mut">Players join with this code. It is different from the coach code, and only lets players view.</div><div class="row" style="margin-top:6px"><button data-a="cpsh" data-v="'+t.id+'">Share player code</button>'+(own?'<button data-a="cpnc" data-v="'+t.id+'">New player code</button>':'')+'</div>';
+  h+=codeBox(c.player_code,'Player code')+'<div class="mut">Players join with this code. It is different from the coach code, and only lets players view.</div><div class="row" style="margin-top:6px"><button data-a="cpsh" data-v="'+t.id+'">Share player code</button>'+(own?'<button data-a="cpnc" data-v="'+t.id+'">New player code</button>':'')+'</div>';
   if(pend.length){var dl='cpdl_'+t.id;h+='<datalist id="'+dl+'">'+plNames(t.id).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist><div style="margin-top:10px"><b>Waiting for approval</b></div><div class="mut">Check the name matches the team sheet exactly, so their stats line up.</div>'+pend.map(function(p){return'<div style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:6px"><div class="mut">'+esc(p.email||'')+'</div><input id="cpn_'+p.user_id+'" list="'+dl+'" maxlength="60" value="'+esc(p.name)+'"><div class="row"><button data-a="cpa" data-v="'+t.id+'|'+p.user_id+'" class="on">Approve</button><button data-a="cprm" data-v="'+t.id+'|'+p.user_id+'">Decline</button></div></div>'}).join('')}
   if(ok.length)h+='<div style="margin-top:10px"><b>Approved</b></div>'+ok.map(function(p){var k=t.id+'|'+p.user_id;return'<div class="ev"><span>'+esc(p.name)+'<br><span class="mut">'+esc(p.email||'')+'</span></span><button data-a="cprm" data-v="'+k+'">'+(cpx==k?'Tap again to remove':'Remove')+'</button></div>'}).join('');
   var ps=c.pset||{},hid=(ps.hidden||[]).map(String);
@@ -101,7 +101,8 @@ function plAct(a,v){
   else if(a=='plv'){if(cpx!=v){cpx=v;return true}cpx=null;plCall('player_leave',{p_team:v},function(){PL.teams=PL.teams.filter(function(t){return t.team_id!=v});delete PL.m[v];savePL()})}
   else if(a=='cpo'){var cur=cpo[v]!=null?cpo[v]:((SY.cp[v]||{}).players||[]).some(function(p){return p.status!='approved'});cpo[v]=!cur}
   else if(a=='cpal')cpAll[v]=1;
-  else if(a=='cpsh'){var t=myTeam(v),c=SY.cp[v],txt='Join '+t.name+' as a player on Stats tracker to see your own stats: open https://cathalholl.github.io/Stats-app/ , create an account, go to Teams and enter player code '+fmtCode(c.player_code)+' with your name as it is on the team sheet.';
+  else if(a=='ccp')copyCode(v);
+  else if(a=='cpsh'){var t=myTeam(v),c=SY.cp[v],txt=inviteTxt('player',t.name,c.player_code);
     if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt).then(function(){tm.msg='Player invite copied. Paste it into WhatsApp or a text.';render()},function(){tm.msg=txt;render()})}catch(e){tm.msg=txt}}}
   else if(a=='cpnc')teamCall('new_player_code',{p_team:v});
   else if(a=='cpa'){var q=v.split('|'),el=document.getElementById('cpn_'+q[1]),nm=el?el.value.trim():'';if(!nm){tm.msg='Enter the player\'s name.';return true}teamCall('approve_player',{p_team:q[0],p_user:q[1],p_name:nm})}
@@ -785,6 +786,9 @@ if(!AU&&!SY.intro)tab='login';
 
 // ---- Teams ----
 var tm={name:'',code:'',msg:'',busy:false,sheet:null,typed:'',copy:true};
+function inviteTxt(k,team,code){var pl=k=='player';return(pl?'You\'re invited to see your stats for '+team+' on Stats tracker.':'You\'re invited to coach '+team+' on Stats tracker.')+'\n\n'+(pl?'PLAYER CODE':'COACH CODE')+':\n'+String(code||'').toUpperCase()+'\n\n1. Open https://cathalholl.github.io/Stats-app/\n2. Create an account\n3. Tap "'+(pl?'I\'m a player':'I\'m a coach')+'" and enter the code above'+(pl?'\n4. Type your name exactly as it is on the team sheet':'')}
+function codeBox(code,lab,a,v){return'<div class="codebx"><div class="mut">'+lab+'</div><div class="codev">'+fmtCode(code)+'</div><button data-a="ccp" data-v="'+esc(String(code))+'">Copy code</button></div>'}
+function copyCode(c){var done=function(){toast='§Code '+fmtCode(c)+' copied';render()};try{navigator.clipboard.writeText(String(c)).then(done,function(){toast='§Code: '+fmtCode(c);render()})}catch(e){toast='§Code: '+fmtCode(c);render()}}
 function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c}
 function teamCall(fn,body,ok){if(!navigator.onLine){tm.msg='You need signal to change teams.';return render()}
   tm.busy=true;tm.msg='';render();
@@ -801,7 +805,7 @@ function teamCard(){
   if(!T.length)h+='<div class="mut" style="margin-bottom:8px">Share matches with other coaches. Create a team and send them its join code, or join a team with a code you were given.</div>';
   T.forEach(function(t){var own=t.owner==AU.user.id;
     h+='<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(t.name)+'</b><span class="mut">'+(own?'You own this team':'Coach')+'</span></div>';
-    if(own)h+='<div style="margin:8px 0 4px">Join code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(t.code)+'</b></div><div class="row" style="margin-top:4px"><button data-a="tsh" data-v="'+t.id+'">Share code</button><button data-a="tnc" data-v="'+t.id+'">New code</button></div>';
+    if(own)h+=codeBox(t.code,'Coach code')+'<div class="row" style="margin-top:4px"><button data-a="tsh" data-v="'+t.id+'">Share code</button><button data-a="tnc" data-v="'+t.id+'">New code</button></div>';
     h+='<div class="mut" style="margin-top:8px">Members ('+t.members.length+')</div>'+t.members.map(function(m){var me=m.user_id==AU.user.id;return'<div class="ev"><span>'+esc(m.email||'Coach')+(me?' (you)':'')+'<br><span class="mut">'+(m.role=='owner'?'Owner':'Coach')+'</span></span>'+(own&&!me?'<button data-a="trm" data-v="'+t.id+'|'+m.user_id+'">Remove</button>':'')+'</div>'}).join('');
     h+=plCoach(t);
     h+='<div class="row">'+(own?(SY.role?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':''):'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
@@ -824,7 +828,7 @@ function teamAct(a,v){
   if(a=='tcr'){var n=tm.name.trim();if(!n){tm.msg='Give the team a name.';return true}teamCall('create_team',{p_name:n},function(t){tm.name='';if(!SY.track)setTrack(t.id)});}
   else if(a=='tjn'){var cd=tm.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){tm.msg='Join codes have 6 letters and numbers.';return true}teamCall('join_team',{p_code:cd},function(){tm.code=''})}
   else if(a=='tnc')teamCall('new_team_code',{p_team:v});
-  else if(a=='tsh'){var t=myTeam(v),txt='Join '+t.name+' on Stats tracker: open https://cathalholl.github.io/Stats-app/ , create an account in Setup, then enter join code '+fmtCode(t.code);
+  else if(a=='tsh'){var t=myTeam(v),txt=inviteTxt('coach',t.name,t.code);
     if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt).then(function(){tm.msg='Invite copied. Paste it into WhatsApp or a text.';render()},function(){tm.msg=txt;render()})}catch(e){tm.msg=txt}}}
   else if(a=='ttr')setTrack(v);
   else if(a=='tdl'){tm.sheet={k:'del',team:v};tm.typed='';tm.copy=true}
