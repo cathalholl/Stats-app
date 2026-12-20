@@ -18,7 +18,7 @@ function vOpen(){var d=S.vid;if(!d)return;V.open=true;V.err='';var b=vBox(),k=d.
   if(d.src=='yt'){b.innerHTML='<div class="vwrap"><div id="vyt"></div></div>';ytLoad(function(){if(!document.getElementById('vyt'))return;V.yt=new YT.Player('vyt',{videoId:d.id,playerVars:{playsinline:1,rel:0},events:{onReady:function(){V.ready=true;render()},onError:function(){V.err='YouTube wouldn\'t play this video. Check it is Unlisted or Public, not Private.';render()}}})})}
   else if(V.fileURL){b.innerHTML='<div class="vwrap"><video id="vfl" playsinline controls preload="metadata" src="'+V.fileURL+'"></video></div>';V.el=document.getElementById('vfl');V.el.addEventListener('loadedmetadata',function(){V.ready=true;render()})}
   else b.innerHTML=''}
-function vReset(){V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
+function vReset(){V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
 function vShown(){return V.open&&S.vid&&(tab=='live'||(tab=='an'&&stSub=='m'))}
 function vVis(){var b=document.getElementById('vbox');if(!b)return;var on=!!vShown();if(!on&&b.style.display!='none')vPause();b.style.display=on&&b.innerHTML?'':'none'}
 function vT(){try{if(!V.ready)return 0;if(V.yt)return V.yt.getCurrentTime()||0;if(V.el)return V.el.currentTime||0}catch(e){}return 0}
@@ -27,6 +27,10 @@ function vPlay(){try{if(V.yt)V.yt.playVideo();else if(V.el)V.el.play().catch(fun
 function vPause(){try{if(V.yt&&V.ready)V.yt.pauseVideo();else if(V.el)V.el.pause()}catch(e){}}
 function vPlaying(){try{if(V.yt)return V.yt.getPlayerState()==1;if(V.el)return!V.el.paused}catch(e){}return false}
 function vS(){return(S.vid&&S.vid.s)||{}}
+function vLen(){var d=S.vid||{};return[d.b!=null?d.b:VB,d.a!=null?d.a:VA]}
+function vTrim(e){var c=S.vid&&S.vid.cl;return c&&c[String(e.id)]||null}
+function vRange(e){var t=vAt(e);if(t==null)return null;var r=vTrim(e)||vLen();return[Math.max(0,t-r[0]),t+r[1]]}
+function vEv(id){return S.ev.filter(function(x){return String(x.id)==String(id)})[0]}
 function vAt(e){var s=vS();if(e.per<2)return s[1]!=null?s[1]+e.sec:null;return s[2]!=null?s[2]+(e.sec-1800):null}
 function vClock(){var s=vS(),t=vT();if(s[2]!=null&&t>=s[2])return{per:2,sec:Math.round(1800+t-s[2])};if(s[1]!=null)return{per:1,sec:Math.max(0,Math.round(t-s[1]))};return null}
 function vTimeTxt(){var c=vClock();return c?(c.per==1?'1st half ':'2nd half ')+fmt(c.sec):'Video '+fmt(vT())}
@@ -38,6 +42,8 @@ function vPanel(){if(!S.vid)return'';var d=S.vid,s=vS(),h='<div class="card vpan
   h+='<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b><span class="mut">'+vSyncTxt()+'</span></div>';
   h+='<div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on">Play / pause</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button></div>';
   if(V.q)h+='<div class="vrow" style="margin-top:8px"><span>Playing clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span><span class="row" style="margin:0"><button data-a="vqn">Next</button><button data-a="vqs">Stop</button></span></div>';
+  var ce=V.cur!=null&&vEv(V.cur),cr=ce&&vRange(ce);
+  if(cr)h+='<div class="vclip"><div class="vrow"><span>Clip: <b class="t'+ce.team+'">'+esc(pname(ce.team,ce.num))+'</b> · '+esc(ce.stat)+'</span><span class="mut">'+fmt(cr[0])+' to '+fmt(cr[1])+' · '+Math.round(cr[1]-cr[0])+'s'+(vTrim(ce)?' ✂':'')+'</span></div><div class="row" style="margin-top:6px"><button data-a="vcs">Clip starts here</button><button data-a="vce">Clip ends here</button>'+(vTrim(ce)?'<button data-a="vcr">Reset</button>':'')+'</div></div>';
   h+='<div class="row"><button data-a="vs1"'+(s[1]!=null?' class="on"':'')+'>Throw-in is here'+(s[1]!=null?' ✓':'')+'</button><button data-a="vs2"'+(s[2]!=null?' class="on"':'')+'>2nd half starts here'+(s[2]!=null?' ✓':'')+'</button></div>';
   if(s[1]==null)h+='<div class="mut" style="margin-top:6px">Play the video to the throw-in and tap <b>Throw-in is here</b>, then do the same at the start of the 2nd half. That links every stat to its moment in the video.</div>';
   h+='<div class="row"><button data-a="vtag"'+(V.tag?' class="on"':'')+(s[1]==null?' disabled':'')+'>'+(V.tag?'Tagging ✓ (tap to stop)':'Tag while watching')+'</button><button data-a="vcl">Hide video</button></div>';
@@ -57,12 +63,12 @@ function vCard(){
   var pl={};tev.forEach(function(e){if(e.num)pl[e.team+':'+e.num]=1});
   h+='<select id="vfp"><option value="">All players</option>'+Object.keys(pl).sort(function(a,b){var x=a.split(':'),y=b.split(':');return(x[0]-y[0])||(x[1]-y[1])}).map(function(k){var x=k.split(':');return'<option value="'+k+'"'+(f.p==k?' selected':'')+'>'+esc(S.teams[+x[0]].name)+' · '+esc(pname(+x[0],+x[1]))+'</option>'}).join('')+'</select>';
   var cl=vClips(),miss=S.ev.filter(function(e){return vAt(e)==null}).length;
-  h+='<div class="row"><button data-a="vqa" class="on"'+(cl.length?'':' disabled')+'>Play all ('+cl.length+')</button></div><div class="mut" style="margin:6px 0">Each clip plays from '+VB+' seconds before the stat to '+VA+' after.'+(miss?' '+miss+' stat'+(miss==1?'':'s')+' from the 2nd half need'+(miss==1?'s':'')+' the 2nd half synced.':'')+'</div>';
-  h+='<div class="vcl">'+(cl.length?cl.map(function(e,i){return'<button class="vci'+(V.q&&V.q[V.qi]==vAt(e)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+'</span> <b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.res?' '+esc(e.res):'')+(e.ret?' '+esc(e.ret):'')+(e.src?' (free)':'')+'</button>'}).join(''):'<div class="mut">No clips match.</div>')+'</div>';
+  h+='<div class="row"><button data-a="vqa" class="on"'+(cl.length?'':' disabled')+'>Play all ('+cl.length+')</button></div><div class="vrow" style="margin:8px 0 2px"><span>Clip length</span><span class="mut">for clips you haven\'t trimmed</span></div><div class="row vlen" style="margin-top:4px"><button data-a="vln" data-v="b-1">−</button><span><b>'+vLen()[0]+'s</b> before</span><button data-a="vln" data-v="b1">+</button><button data-a="vln" data-v="a-1">−</button><span><b>'+vLen()[1]+'s</b> after</span><button data-a="vln" data-v="a1">+</button></div><div class="mut" style="margin:6px 0">To make one clip longer or shorter, play it and tap Clip starts here or Clip ends here under the video.'+(miss?' '+miss+' stat'+(miss==1?'':'s')+' from the 2nd half need'+(miss==1?'s':'')+' the 2nd half synced.':'')+'</div>';
+  h+='<div class="vcl">'+(cl.length?cl.map(function(e,i){return'<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+'</span> <b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.res?' '+esc(e.res):'')+(e.ret?' '+esc(e.ret):'')+(e.src?' (free)':'')+'<span class="mut" style="float:right">'+(vTrim(e)?'✂ ':'')+Math.round(vRange(e)[1]-vRange(e)[0])+'s</span></button>'}).join(''):'<div class="mut">No clips match.</div>')+'</div>';
   return h+vRm()+'</div>'}
 function vRm(){return'<div class="mut" style="margin-top:10px">'+(S.vid.src=='yt'?'YouTube video':'Video file '+esc(S.vid.name||''))+' · <button class="lnk" data-a="vrm">Remove video</button></div>'}
 function vAddBox(){if(!V.add)return'';return'<div class="bd" data-a="vax"></div><div class="sheet"><h3>Add match video</h3><label for="vurl">YouTube link (Unlisted is fine)</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(V.url||'')+'">'+(V.msg?'<div class="mut" style="color:var(--b);margin-top:6px">'+esc(V.msg)+'</div>':'')+'<div class="row"><button data-a="vok" class="on">Use this link</button></div><div class="mut" style="margin:14px 0 6px">Or a video saved on this phone. It is never uploaded; it stays on this phone.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vax">Cancel</button></div></div>'}
-function vPlayClip(){var t=V.q[V.qi];vSeek(t-VB);V.end=t+VA;V.qt=Date.now();vPlay()}
+function vPlayClip(){var e=vEv(V.q[V.qi]),r=e&&vRange(e);if(!r){V.qi++;if(V.qi<V.q.length)return vPlayClip();V.q=null;return}V.cur=e.id;vSeek(r[0]);V.end=r[1];V.qt=Date.now();vPlay()}
 function vAct(a,v){
   if(a=='vadd'){V.add=true;V.msg='';V.url=''}
   else if(a=='vax')V.add=false;
@@ -72,15 +78,19 @@ function vAct(a,v){
   else if(a=='vrm'){vReset();delete S.vid}
   else if(a=='vsk'){V.q=null;vSeek(vT()+(+v))}
   else if(a=='vpp'){if(vPlaying())vPause();else vPlay();setTimeout(render,150)}
-  else if(a=='vs1'||a=='vs2'){if(!V.ready)return true;S.vid.s=S.vid.s||{};S.vid.s[a=='vs1'?1:2]=Math.round(vT()*10)/10;toast=(a=='vs1'?'Throw-in':'2nd half start')+' set at video '+fmt(vT())}
+  else if(a=='vs1'||a=='vs2'){if(!V.ready)return true;S.vid.s=S.vid.s||{};S.vid.s[a=='vs1'?1:2]=Math.round(vT()*10)/10;toast='§'+(a=='vs1'?'Throw-in':'2nd half start')+' set at video '+fmt(vT())}
   else if(a=='vtag'){V.tag=!V.tag;if(V.tag){vOpen();tab='live';sel=null;setTimeout(function(){window.scrollTo(0,0)},0)}}
+  else if(a=='vln'){var k=v[0],d=+v.slice(1),L=vLen();S.vid.b=L[0];S.vid.a=L[1];S.vid[k]=Math.max(k=='b'?0:1,Math.min(60,S.vid[k]+d))}
+  else if(a=='vcs'||a=='vce'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null||!V.ready)return true;var r=vTrim(e)||vLen(),now=vT();var st=t-r[0],en=t+r[1];if(a=='vcs'){st=now;if(en<=st+1)en=st+5}else{en=now;if(st>=en-1)st=en-5}st=Math.max(0,st);S.vid.cl=S.vid.cl||{};S.vid.cl[String(e.id)]=[Math.round((t-st)*10)/10,Math.round((en-t)*10)/10];V.end=en;toast='§'+'Clip '+(a=='vcs'?'start':'end')+' set · '+Math.round(en-st)+'s long'}
+  else if(a=='vcr'){if(S.vid.cl)delete S.vid.cl[String(V.cur)]}
   else if(a=='vft'){V.f.t=+v;V.f.s='';V.f.p=''}
   else if(a=='vfs')V.f.s=v;
-  else if(a=='vqa'){var cl=vClips();if(!cl.length)return true;vOpen();V.q=cl.map(vAt);V.qi=0;vWhenReady(vPlayClip)}
+  else if(a=='vqa'){var cl=vClips();if(!cl.length)return true;vOpen();V.q=cl.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
   else if(a=='vqn'){if(V.q){V.qi++;if(V.qi<V.q.length)vPlayClip();else{V.q=null;vPause()}}}
   else if(a=='vqs'){V.q=null;vPause()}
-  else if(a=='vcp'){var e=S.ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var t=vAt(e);vOpen();V.q=null;vWhenReady(function(){vSeek(t-VB);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
+  else if(a=='vcp'){var e=S.ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var r=vRange(e);vOpen();V.q=null;V.cur=e.id;vWhenReady(function(){vSeek(r[0]);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
   else return false;
+  if(toast&&toast[0]=='§'){clearTimeout(tt);tt=setTimeout(function(){toast='';render()},3000)}
   return true}
 function vWhenReady(f){var n=0;(function go(){if(V.ready)return f();if(++n<60)setTimeout(go,250)})()}
 setInterval(function(){if(!V.open||!V.ready)return;var el=document.getElementById('vtm');if(el)el.textContent=vTimeTxt();if(V.q&&Date.now()-(V.qt||0)>900&&vT()>=V.end){V.qi++;if(V.qi<V.q.length)vPlayClip();else{V.q=null;vPause()}render()}},300);
@@ -99,7 +109,7 @@ function render(){
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:function(){return vTop()+live()},log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast)+'</span><button data-a="undo">Undo</button></div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:function(){return vTop()+live()},log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
