@@ -8,7 +8,7 @@
 --   and no other player names.
 
 alter table public.teams add column if not exists player_code text unique default public.make_code();
-alter table public.teams add column if not exists pset jsonb not null default '{"team":false,"hidden":[]}'::jsonb;
+alter table public.teams add column if not exists pset jsonb not null default '{"team":false,"clips":"own","hidden":[]}'::jsonb;
 update public.teams set player_code = public.make_code() where player_code is null;
 
 create table if not exists public.team_players (
@@ -54,9 +54,11 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- Server-side trim of one match for one player
-create or replace function public.player_trim(d jsonb, nm text, show_team boolean) returns jsonb
+drop function if exists public.player_trim(jsonb, text, boolean);
+-- clips: 'none' | 'own' | 'team'. Only YouTube videos are shared (a video file lives on the coach's phone).
+create or replace function public.player_trim(d jsonb, nm text, show_team boolean, clips text) returns jsonb
 language plpgsql immutable set search_path = public as $$
-declare k int; num int; i int; arr jsonb; teams_out jsonb := '[]'::jsonb; ev jsonb; subs jsonb;
+declare k int; num int; i int; arr jsonb; teams_out jsonb := '[]'::jsonb; ev jsonb; subs jsonb; v jsonb; own_ids text[];
 begin
   for k2 in 0..1 loop
     arr := coalesce(d -> 'teams' -> k2 -> 'players', '[]'::jsonb);
@@ -66,9 +68,18 @@ begin
     exit when k is not null;
   end loop;
 
+  v := d -> 'vid';
+  if clips not in ('own', 'team') or v is null or coalesce(v ->> 'src', '') <> 'yt' then v := null;
+  elsif clips = 'own' then
+    select coalesce(array_agg(e ->> 'id'), '{}') into own_ids from jsonb_array_elements(coalesce(d -> 'ev', '[]'::jsonb)) e
+     where k is not null and (e ->> 'team')::int = k and (e ->> 'num')::int = num;
+    v := (v - 'cl') || jsonb_build_object('cl', coalesce((select jsonb_object_agg(c.key, c.value) from jsonb_each(coalesce(v -> 'cl', '{}'::jsonb)) c where c.key = any(own_ids)), '{}'::jsonb));
+  end if;
+
   if show_team then
     return (d - 'del' - 'sdel' - 'vid' - 'host' - 'hostEmail' - 'cs' - 'cu' - 'run' - 'squads')
-           || jsonb_build_object('me', jsonb_build_object('team', k, 'num', num));
+           || jsonb_build_object('me', jsonb_build_object('team', k, 'num', num), 'clips', coalesce(clips, 'none'))
+           || case when v is null then '{}'::jsonb else jsonb_build_object('vid', v) end;
   end if;
 
   for k2 in 0..1 loop
@@ -94,7 +105,8 @@ begin
 
   return jsonb_build_object('mid', d -> 'mid', 'teams', teams_out, 'ev', ev, 'subs', subs, 'stats', d -> 'stats',
     'per', d -> 'per', 'sec', d -> 'sec', 'h1', d -> 'h1', 'ft', d -> 'ft', 'comp', d -> 'comp', 'u', d -> 'u',
-    'me', jsonb_build_object('team', k, 'num', num));
+    'me', jsonb_build_object('team', k, 'num', num), 'clips', coalesce(clips, 'none'))
+    || case when v is null then '{}'::jsonb else jsonb_build_object('vid', v) end;
 end $$;
 
 -- Player: the team's matches, trimmed
@@ -106,7 +118,7 @@ begin
   if tp.user_id is null then raise exception 'Waiting for a coach to approve you'; end if;
   select pset into st from teams where id = p_team;
   return query
-    select m.mid, player_trim(m.data, tp.name, coalesce((st ->> 'team')::boolean, false)), m.updated_at
+    select m.mid, player_trim(m.data, tp.name, coalesce((st ->> 'team')::boolean, false), coalesce(st ->> 'clips', 'own')), m.updated_at
       from team_matches m
      where m.team_id = p_team and not m.deleted and m.mid >= 0
        and not coalesce(st -> 'hidden', '[]'::jsonb) ? m.mid::text
@@ -142,6 +154,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_member(p_team) then raise exception 'Only coaches on this team can do that'; end if;
   update teams set pset = jsonb_build_object('team', coalesce((p_set ->> 'team')::boolean, false),
+                                             'clips', case when p_set ->> 'clips' in ('none', 'own', 'team') then p_set ->> 'clips' else 'own' end,
                                              'hidden', coalesce(p_set -> 'hidden', '[]'::jsonb)) where id = p_team;
 end $$;
 
@@ -156,7 +169,7 @@ end $$;
 
 revoke all on function public.join_as_player(text, text), public.player_teams(), public.player_leave(uuid), public.player_matches(uuid),
   public.team_players_admin(), public.approve_player(uuid, uuid, text), public.remove_player(uuid, uuid),
-  public.set_player_settings(uuid, jsonb), public.new_player_code(uuid), public.player_trim(jsonb, text, boolean) from public, anon;
+  public.set_player_settings(uuid, jsonb), public.new_player_code(uuid), public.player_trim(jsonb, text, boolean, text) from public, anon;
 grant execute on function public.join_as_player(text, text), public.player_teams(), public.player_leave(uuid), public.player_matches(uuid),
   public.team_players_admin(), public.approve_player(uuid, uuid, text), public.remove_player(uuid, uuid),
   public.set_player_settings(uuid, jsonb), public.new_player_code(uuid) to authenticated;
