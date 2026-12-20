@@ -144,12 +144,12 @@ function plClipAct(a,v){
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
 var V={m:null,open:false,tag:false,ready:false,yt:null,el:null,q:null,qi:0,end:0,add:false,msg:'',err:'',fileURL:null,f:{t:-1,s:'',p:''}},VB=8,VA=4;
-function vBox(){var b=document.getElementById('vbox');if(!b){b=document.createElement('div');b.id='vbox';b.style.display='none';document.body.insertBefore(b,app)}return b}
+function vBox(){var b=document.getElementById('vbox');if(!b){b=document.createElement('div');b.id='vbox';b.style.display='none';b.addEventListener('click',function(ev){if(ev.target.closest('[data-a="vcl"]')){V.open=false;V.tag=false;V.q=null;vPause();render()}});document.body.insertBefore(b,app)}return b}
 function ytId(u){u=String(u||'').trim();var m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/);if(m)return m[1];return/^[\w-]{11}$/.test(u)?u:null}
 var ytQ=[];function ytLoad(cb){if(window.YT&&YT.Player)return cb();ytQ.push(cb);if(ytQ.length>1)return;window.onYouTubeIframeAPIReady=function(){var q=ytQ;ytQ=[];q.forEach(function(f){f()})};var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){ytQ=[];V.err='Couldn\'t load YouTube. Check your connection and try again.';render()};document.head.appendChild(s)}
 function vOpen(){var d=VM().vid;if(!d)return;V.open=true;V.err='';var b=vBox(),k=d.src=='yt'?'yt:'+d.id:'file:'+(V.fileURL||'');if(b.getAttribute('data-k')==k)return;b.setAttribute('data-k',k);V.ready=false;V.yt=null;V.el=null;V.q=null;
-  if(d.src=='yt'){b.innerHTML='<div class="vwrap"><div id="vyt"></div></div>';ytLoad(function(){if(!document.getElementById('vyt'))return;V.yt=new YT.Player('vyt',{videoId:d.id,playerVars:{playsinline:1,rel:0},events:{onReady:function(){V.ready=true;render()},onError:function(){V.err='YouTube wouldn\'t play this video. Check it is Unlisted or Public, not Private.';render()}}})})}
-  else if(V.fileURL){b.innerHTML='<div class="vwrap"><video id="vfl" playsinline controls preload="metadata" src="'+V.fileURL+'"></video></div>';V.el=document.getElementById('vfl');V.el.addEventListener('loadedmetadata',function(){V.ready=true;render()})}
+  if(d.src=='yt'){b.innerHTML='<div class="vwrap"><div id="vyt"></div></div><div class="vstrip"><span>Match video</span><button data-a="vcl" class="vhide">✕ Hide video</button></div>';ytLoad(function(){if(!document.getElementById('vyt'))return;V.yt=new YT.Player('vyt',{videoId:d.id,playerVars:{playsinline:1,rel:0},events:{onReady:function(){V.ready=true;render()},onError:function(){V.err='YouTube wouldn\'t play this video. Check it is Unlisted or Public, not Private.';render()}}})})}
+  else if(V.fileURL){b.innerHTML='<div class="vwrap"><video id="vfl" playsinline controls preload="metadata" src="'+V.fileURL+'"></video></div><div class="vstrip"><span>Match video</span><button data-a="vcl" class="vhide">✕ Hide video</button></div>';V.el=document.getElementById('vfl');V.el.addEventListener('loadedmetadata',function(){V.ready=true;render()})}
   else b.innerHTML=''}
 function vReset(){V.m=null;V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
 function vShown(){if(V.m)return!!(V.open&&V.m.vid&&isPlayer()&&plTab=='cl');return!!(V.open&&S.vid&&!isPlayer()&&(tab=='live'||(tab=='an'&&stSub=='m')))}
@@ -184,7 +184,7 @@ function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="car
   h+='<div class="row"><button data-a="vtag"'+(V.tag?' class="on"':'')+(s[1]==null?' disabled':'')+'>'+(V.tag?'Tagging ✓ (tap to stop)':'Tag while watching')+'</button><button data-a="vcl">Hide video</button></div>';
   if(V.tag)h+='<div class="mut" style="margin-top:6px">Tagging: log stats on the Live screen as you watch. Each one is timed from the video, not the match clock. The video pauses when you tap a player.</div>';
   return h+'</div>'}
-function vTop(){return vShown()?vPanel():''}
+function vTop(){if(vShown())return vPanel();if(S.vid&&!isPlayer()&&tab=='live'&&(S.vid.src=='yt'||V.fileURL||1))return'<div class="vshowbar"><span>▶ Match video is hidden</span><button data-a="vshow" class="on">Show video</button></div>';return''}
 function vClips(){var f=V.f;return vSo(VM(),VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)&&(!f.s||e.stat==f.s)&&(!f.p||f.p==e.team+':'+e.num)}))}
 function vSo(m,L){var st=(m.stats||S.stats).map(function(x){return x.n});return L.slice().sort(function(a,b){var i=st.indexOf(a.stat),j=st.indexOf(b.stat);if(i<0)i=99;if(j<0)j=99;return(i-j)||((a.per||1)-(b.per||1))||(a.sec-b.sec)})}
 function vRes(e){return e.res?(e.res=='won'?'won':'lost'):e.ret?(e.ret=='retained'?'retained':'lost'):''}
