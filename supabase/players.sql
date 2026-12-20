@@ -33,6 +33,9 @@ begin
   if length(nm) < 2 or length(nm) > 60 then raise exception 'Enter your name as it appears on the team sheet'; end if;
   select * into t from teams where player_code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
   if t.id is null then raise exception 'No team has that player code'; end if;
+  if exists (select 1 from team_members m where m.user_id = auth.uid()) or exists (select 1 from app_roles r where r.user_id = auth.uid()) then
+    raise exception 'This is a coach account. Players need their own account to join with a player code.';
+  end if;
   insert into team_players (team_id, user_id, name, email) values (t.id, auth.uid(), nm, auth.jwt() ->> 'email')
     on conflict on constraint team_players_pkey do update set name = excluded.name
       where team_players.status = 'pending';
@@ -165,6 +168,22 @@ begin
   if not is_owner(p_team) then raise exception 'Only the team owner can do that'; end if;
   update teams set player_code = make_code() where id = p_team returning player_code into c;
   return c;
+end $$;
+
+-- Coaches and players are kept apart: an account that is a player can't join as a coach.
+create or replace function public.join_team(p_code text) returns public.teams
+language plpgsql security definer set search_path = public as $$
+declare t teams;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if exists (select 1 from team_players p where p.user_id = auth.uid()) then
+    raise exception 'This is a player account. Coaches need their own account to join with a coach code.';
+  end if;
+  select * into t from teams where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g'));
+  if t.id is null then raise exception 'No team has that code'; end if;
+  insert into team_members (team_id, user_id, email) values (t.id, auth.uid(), auth.jwt() ->> 'email')
+    on conflict (team_id, user_id) do nothing;
+  return t;
 end $$;
 
 revoke all on function public.join_as_player(text, text), public.player_teams(), public.player_leave(uuid), public.player_matches(uuid),
