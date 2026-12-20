@@ -53,8 +53,20 @@ function plMe(t){
   h+='<div class="card"><h3>Your totals</h3><table><tr><th style="text-align:left">Stat</th><th>Total</th><th>Per game</th></tr>'+ord.filter(function(k){return c[k]}).map(function(k){return'<tr><td style="text-align:left">'+esc(k)+'</td><td>'+c[k]+'</td><td>'+(Math.round(c[k]/P.length*10)/10)+'</td></tr>'}).join('')+'</table></div>';
   var col=function(e){return isG(e.stat)?'#ffe600':(+e.p||0)>0?'#ffffff':'#e5484d'},dots=sh.filter(function(e){return e.x!=null}).map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
   h+='<div class="card"><h3>Your shot map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide</div>'+pitch(dots)+'</div>';
+  h+=plMaps(E);
   h+='<div class="card"><h3>Match by match</h3>'+P.map(function(m){var e=plMine(m),me=m.me,o=m.teams[1-me.team]||{},cc={};e.forEach(function(x){if(!isG(x.stat)&&!(+x.p>0))cc[x.stat]=(cc[x.stat]||0)+1});
     return'<div class="ev"><span><b>v '+esc(o.name||'?')+'</b> <span class="mut">'+plDate(m.mid)+'</span><br><span class="mut">'+plMins(m)+' mins · '+plScore(e)+(Object.keys(cc).length?' · '+Object.keys(cc).map(function(k){return cc[k]+' '+esc(k.toLowerCase())}).join(', '):'')+'</span></span></div>'}).join('')+'</div>';
+  return h}
+function plMaps(E){
+  var P=function(e,k){var f=e.team==1;return(f?1-e[k]:e[k])},h='',
+  key=function(a,b,la,lb){return'<span style="color:'+a+'">●</span> '+la+' · <span style="color:'+b+'">●</span> '+lb},
+  pct=function(n,d){return d?Math.round(n/d*100)+'%':'–'};
+  var po=E.filter(function(e){return e.res}),pl=po.filter(function(e){return e.x!=null}),pw=po.filter(function(e){return e.res=='won'}).length;
+  if(po.length){var d=pl.map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    h+='<div class="card"><h3>Your puckout map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
+  var dl=E.filter(function(e){return e.ret}),dll=dl.filter(function(e){return e.x!=null}),dr=dl.filter(function(e){return e.ret=='retained'}).length;
+  if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/><circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Retained','Lost')+'<br>'+dr+' retained of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+pitch(d2)+'</div>'}
   return h}
 function plMatches(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
