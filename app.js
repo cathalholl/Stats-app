@@ -113,8 +113,9 @@ function plAct(a,v){
   return true}
 app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='pjc')pj.code=ev.target.value;else if(id=='pjn')pj.name=ev.target.value});
 function plVidMatches(t){return(PL.m[t.team_id]||[]).filter(function(m){return m.vid&&m.vid.src=='yt'&&m.vid.s&&m.vid.s[1]!=null}).sort(function(a,b){return b.mid-a.mid})}
-var plCF='me';
+var plCF='me',plSF='';
 function plClipList(m){var me=m.me||{};return(m.ev||[]).filter(function(e){if(vAtM(m,e)==null)return false;var mine=me.num!=null&&e.team==me.team&&e.num==me.num;return plCF=='all'&&m.clips=='team'?true:mine})}
+function plClipShown(m){var L=plClipList(m);return vSo(m,plSF?L.filter(function(e){return e.stat==plSF}):L)}
 function vAtM(m,e){var s=(m.vid&&m.vid.s)||{};if(e.per<2)return s[1]!=null?s[1]+e.sec:null;return s[2]!=null?s[2]+(e.sec-1800):null}
 function plClips(t){
   var L=plVidMatches(t);
@@ -123,14 +124,20 @@ function plClips(t){
   var h='<div class="card vpan"><h3>Clips</h3><div class="chp" style="margin-top:0">'+L.map(function(m){var o=m.teams[1-((m.me&&m.me.team)||0)]||{};return'<button data-a="pvm" data-v="'+m.mid+'" class="'+(m.mid==cur.mid?'on':'')+'">v '+esc(o.name||'?')+' · '+plDate(m.mid)+'</button>'}).join('')+'</div>';
   if(!V.open)h+='<div class="row" style="margin-top:0"><button data-a="vshow" class="on">Show video</button></div>';
   else{h+='<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b>'+(V.q?'<span>Clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span>':'')+'</div><div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on" id="vppb" aria-label="Play or pause">'+ppIco(vPlaying())+'</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button></div>'+(V.q?'<div class="row"><button data-a="vqn">Next clip</button><button data-a="vqs">Stop</button></div>':'')+(V.err?'<div class="mut" style="color:var(--b)">'+esc(V.err)+'</div>':'')}
-  if(cur.clips=='team')h+='<div class="chp"><button data-a="pcf" data-v="me" class="'+(plCF=='me'?'on':'')+'">My clips</button><button data-a="pcf" data-v="all" class="'+(plCF=='all'?'on':'')+'">Whole team</button></div>';
-  var C=plClipList(cur);
-  h+='<div class="row"><button data-a="pvq" class="on"'+(C.length?'':' disabled')+'>Play all ('+C.length+')</button></div><div class="vcl" style="margin-top:8px">'+(C.length?C.map(function(e){var r=vRange(e);return'<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+'</span> <b class="t'+e.team+'">'+esc(cur.teams[e.team].name)+'</b>'+(e.num?' · '+esc(cur.teams[e.team].players[e.num-1]||('#'+e.num)):'')+' · '+esc(e.stat)+(e.res?' '+esc(e.res):'')+(e.ret?' '+esc(e.ret):'')+'<span class="mut" style="float:right">'+Math.round(r[1]-r[0])+'s</span></button>'}).join(''):'<div class="mut">No clips of you in this match.</div>')+'</div></div>';
+  var team=cur.clips=='team'&&plCF=='all',me=cur.me||{},nm=(cur.teams[me.team]&&cur.teams[me.team].players||[])[me.num-1]||'You';
+  if(cur.clips=='team')h+='<div class="vlab">Whose clips</div><div class="seg"><button data-a="pcf" data-v="me" class="'+(team?'':'on')+'">My clips</button><button data-a="pcf" data-v="all" class="'+(team?'on':'')+'">Whole team</button></div>';
+  var A=plClipList(cur),pc={};A.forEach(function(e){pc[e.stat]=(pc[e.stat]||0)+1});if(plSF&&!pc[plSF])plSF='';
+  var ord=(cur.stats||S.stats).map(function(x){return x.n});Object.keys(pc).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
+  if(A.length)h+='<div class="vlab">Stat</div><div class="chp" style="margin-top:0"><button data-a="pcs" data-v="" class="'+(plSF?'':'on')+'">All stats</button>'+ord.filter(function(k){return pc[k]}).map(function(k){return'<button data-a="pcs" data-v="'+esc(k)+'" class="'+(plSF==k?'on':'')+'">'+esc(k)+' ('+pc[k]+')</button>'}).join('')+'</div>';
+  var C=plClipShown(cur),pn=function(e){return(cur.teams[e.team].players||[])[e.num-1]||(e.num?'#'+e.num:'')};
+  h+=vSum(team?esc(cur.teams[me.team].name)+' · whole team':'Your clips <span class="mut">('+esc(nm)+')</span>',plSF?esc(plSF):'All stats',C.length);
+  h+='<div class="row" style="margin-top:8px"><button data-a="pvq" class="on"'+(C.length?'':' disabled')+'>'+ppIco(0,1)+'Play all ('+C.length+')</button></div><div class="vcl" style="margin-top:8px">'+(C.length?vRows(cur,C,false,pn):'<div class="mut">'+(team?'No clips in this match.':'No clips of you in this match.')+'</div>')+'</div></div>';
   return h}
 function plClipAct(a,v){
   if(a=='pvm'){var t=PL.teams.filter(function(x){return x.team_id==plCur})[0],m=t&&plVidMatches(t).filter(function(x){return String(x.mid)==v})[0];if(m){vReset();V.m=m}}
-  else if(a=='pcf')plCF=v;
-  else if(a=='pvq'){if(!V.m)return true;var C=plClipList(V.m);if(!C.length)return true;vOpen();V.q=C.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
+  else if(a=='pcf'){plCF=v;plSF=''}
+  else if(a=='pcs')plSF=v;
+  else if(a=='pvq'){if(!V.m)return true;var C=plClipShown(V.m);if(!C.length)return true;vOpen();V.q=C.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
   else return false;
   return true}
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
@@ -177,7 +184,14 @@ function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="car
   if(V.tag)h+='<div class="mut" style="margin-top:6px">Tagging: log stats on the Live screen as you watch. Each one is timed from the video, not the match clock. The video pauses when you tap a player.</div>';
   return h+'</div>'}
 function vTop(){return vShown()?vPanel():''}
-function vClips(){var f=V.f;return VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)&&(!f.s||e.stat==f.s)&&(!f.p||f.p==e.team+':'+e.num)})}
+function vClips(){var f=V.f;return vSo(VM(),VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)&&(!f.s||e.stat==f.s)&&(!f.p||f.p==e.team+':'+e.num)}))}
+function vSo(m,L){var st=(m.stats||S.stats).map(function(x){return x.n});return L.slice().sort(function(a,b){var i=st.indexOf(a.stat),j=st.indexOf(b.stat);if(i<0)i=99;if(j<0)j=99;return(i-j)||((a.per||1)-(b.per||1))||(a.sec-b.sec)})}
+function vRes(e){return e.res?(e.res=='won'?'won':'lost'):e.ret?(e.ret=='retained'?'retained':'lost'):''}
+function vBadge(e){var n=String(e.stat).toLowerCase(),c=/^goal/.test(n)?'#b59a00':/^point/.test(n)?'#57606a':/^wide/.test(n)?'#e5484d':'#1f6feb',r=vRes(e),bad=r=='lost';return'<span class="vbg" style="background:'+c+'">'+esc(e.stat)+(e.src?' (free)':'')+'</span>'+(r?' <span class="vrs'+(bad?' bad':'')+'">'+r+'</span>':'')}
+function vRows(m,L,showTeam,pn){var out='',last=null;L.forEach(function(e){if(e.stat!==last){last=e.stat;var k=L.filter(function(x){return x.stat===e.stat}).length;out+='<div class="vgh">'+esc(e.stat)+' <span class="mut">'+k+' clip'+(k==1?'':'s')+'</span></div>'}var r=vRange(e);
+  out+='<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="vcm">'+vBadge(e)+'<span class="vcw">'+(showTeam?'<b class="t'+e.team+'">'+esc(m.teams[e.team].name)+'</b> · ':'')+esc(pn(e))+'</span></span><span class="vct mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+'<br>'+(vTrim(e)?'✂ ':'')+Math.round(r[1]-r[0])+'s</span></button>'});return out}
+function vSum(who,stat,n){return'<div class="vsum"><div><div class="mut">Showing</div><b>'+who+'</b><div>'+stat+' · '+n+' clip'+(n==1?'':'s')+'</div></div></div>'}
+
 function vCard(){
   if(!VM().vid)return'<div class="card"><h3>Match video</h3><div class="mut" style="margin-bottom:8px">Optional. Add the match video to watch any stat as a clip, group clips (all your wides, say), or tag stats while you rewatch.</div><div class="row" style="margin-top:0"><button data-a="vadd">Add video</button></div></div>';
   var s=vS(),f=V.f,h='<div class="card"><h3>Video clips</h3>';
@@ -185,18 +199,21 @@ function vCard(){
   if(s[1]==null)return h+'<div class="mut" style="margin-top:8px">Not synced yet. Show the video, play it to the throw-in and tap <b>Throw-in is here</b>. Then every stat becomes a clip.</div>'+vRm()+'</div>';
   var tev=VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)}),cnt={};tev.forEach(function(e){cnt[e.stat]=(cnt[e.stat]||0)+1});
   var ch=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(String(v))+'" class="'+(on?'on':'')+'">'+l+'</button>'};
-  h+='<div class="chp">'+ch('vft',-1,f.t<0,'Both teams')+VM().teams.map(function(t,i){return ch('vft',i,f.t==i,esc(t.name))}).join('')+'</div>';
-  h+='<div class="chp">'+ch('vfs','',!f.s,'All stats')+VM().stats.filter(function(x){return cnt[x.n]}).map(function(x){return ch('vfs',x.n,f.s==x.n,esc(x.n)+' ('+cnt[x.n]+')')}).join('')+'</div>';
+  h+='<div class="vlab">Team</div><div class="chp" style="margin-top:0">'+ch('vft',-1,f.t<0,'Both teams')+VM().teams.map(function(t,i){return ch('vft',i,f.t==i,esc(t.name))}).join('')+'</div>';
   var pl={};tev.forEach(function(e){if(e.num)pl[e.team+':'+e.num]=1});
-  h+='<select id="vfp"><option value="">All players</option>'+Object.keys(pl).sort(function(a,b){var x=a.split(':'),y=b.split(':');return(x[0]-y[0])||(x[1]-y[1])}).map(function(k){var x=k.split(':');return'<option value="'+k+'"'+(f.p==k?' selected':'')+'>'+esc(VM().teams[+x[0]].name)+' · '+esc(pname(+x[0],+x[1]))+'</option>'}).join('')+'</select>';
-  var cl=vClips(),miss=VM().ev.filter(function(e){return vAt(e)==null}).length;
-  h+='<div class="row"><button data-a="vqa" class="on"'+(cl.length?'':' disabled')+'>Play all ('+cl.length+')</button></div><div class="vrow" style="margin:8px 0 2px"><span>Clip length</span><span class="mut">for clips you haven\'t trimmed</span></div><div class="row vlen" style="margin-top:4px"><button data-a="vln" data-v="b-1">−</button><span><b>'+vLen()[0]+'s</b> before</span><button data-a="vln" data-v="b1">+</button><button data-a="vln" data-v="a-1">−</button><span><b>'+vLen()[1]+'s</b> after</span><button data-a="vln" data-v="a1">+</button></div><div class="mut" style="margin:6px 0">To make one clip longer or shorter, play it and tap Clip starts here or Clip ends here under the video.'+(miss?' '+miss+' stat'+(miss==1?'':'s')+' from the 2nd half need'+(miss==1?'s':'')+' the 2nd half synced.':'')+'</div>';
-  h+='<div class="vcl">'+(cl.length?cl.map(function(e,i){return'<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+'</span> <b class="t'+e.team+'">'+esc(VM().teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.res?' '+esc(e.res):'')+(e.ret?' '+esc(e.ret):'')+(e.src?' (free)':'')+'<span class="mut" style="float:right">'+(vTrim(e)?'✂ ':'')+Math.round(vRange(e)[1]-vRange(e)[0])+'s</span></button>'}).join(''):'<div class="mut">No clips match.</div>')+'</div>';
+  h+='<div class="vlab">Player</div><select id="vfp"><option value="">Whole team (all players)</option>'+Object.keys(pl).sort(function(a,b){var x=a.split(':'),y=b.split(':');return(x[0]-y[0])||(x[1]-y[1])}).map(function(k){var x=k.split(':');return'<option value="'+k+'"'+(f.p==k?' selected':'')+'>'+esc(VM().teams[+x[0]].name)+' · '+esc(pname(+x[0],+x[1]))+'</option>'}).join('')+'</select>';
+  var pev=tev.filter(function(e){return!f.p||f.p==e.team+':'+e.num}),pc={};pev.forEach(function(e){pc[e.stat]=(pc[e.stat]||0)+1});
+  h+='<div class="vlab">Stat</div><div class="chp" style="margin-top:0">'+ch('vfs','',!f.s,'All stats')+VM().stats.filter(function(x){return pc[x.n]||f.s==x.n}).map(function(x){return ch('vfs',x.n,f.s==x.n,esc(x.n)+' ('+(pc[x.n]||0)+')')}).join('')+'</div>';
+  var cl=vClips(),miss=VM().ev.filter(function(e){return vAt(e)==null}).length,fp=f.p&&f.p.split(':');
+  var who=fp?'<span class="t'+fp[0]+'">'+esc(pname(+fp[0],+fp[1]))+'</span> <span class="mut">('+esc(VM().teams[+fp[0]].name)+')</span>':f.t<0?'Both teams':'<span class="t'+f.t+'">'+esc(VM().teams[f.t].name)+'</span> · whole team';
+  h+=vSum(who,f.s?esc(f.s):'All stats',cl.length)+'<div class="row" style="margin-top:8px"><button data-a="vqa" class="on"'+(cl.length?'':' disabled')+'>'+ppIco(0,1)+'Play all ('+cl.length+')</button></div>';
+  h+='<div class="vcl" style="margin-top:8px">'+(cl.length?vRows(VM(),cl,!fp,function(e){return pname(e.team,e.num)}):'<div class="mut">No clips match.</div>')+'</div>';
+  h+='<div class="vset"><button data-a="vso" class="lnk" style="width:100%;text-align:left">Clip length: '+vLen()[0]+'s before · '+vLen()[1]+'s after '+(V.so?'▴':'▾')+'</button>'+(V.so?'<div class="mut" style="margin:6px 0 0">For clips you haven\'t trimmed.</div><div class="row vlen" style="margin-top:4px"><button data-a="vln" data-v="b-1">−</button><span><b>'+vLen()[0]+'s</b> before</span><button data-a="vln" data-v="b1">+</button><button data-a="vln" data-v="a-1">−</button><span><b>'+vLen()[1]+'s</b> after</span><button data-a="vln" data-v="a1">+</button></div><div class="mut" style="margin:6px 0">To change one clip, play it and use the trim box under the video.</div>':'')+'</div>'+(miss?'<div class="mut" style="margin-top:6px">'+miss+' stat'+(miss==1?'':'s')+' from the 2nd half need'+(miss==1?'s':'')+' the 2nd half synced.</div>':'');
   return h+vRm()+'</div>'}
 function vRm(){if(V.rmq)return'<div class="vclip" style="border-color:var(--b)"><div style="margin-bottom:6px">Remove this video from the match? Your stats stay. Sync points and clip trims are cleared.'+(VM().vid.src=='yt'?' The video stays on YouTube.':'')+'</div><div class="row" style="margin-top:0"><button data-a="vrn">Keep it</button><button data-a="vry" style="color:var(--b);border-color:var(--b)">Remove video</button></div></div>';return'<div class="mut" style="margin-top:10px">'+(VM().vid.src=='yt'?'YouTube video':'Video file '+esc(VM().vid.name||''))+' · <button class="lnk" data-a="vrm">Remove video</button></div>'}
 function vAddBox(){if(!V.add)return'';return'<div class="bd" data-a="vax"></div><div class="sheet"><h3>Add match video</h3><label for="vurl">YouTube link (Unlisted is fine)</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(V.url||'')+'">'+(V.msg?'<div class="mut" style="color:var(--b);margin-top:6px">'+esc(V.msg)+'</div>':'')+'<div class="row"><button data-a="vok" class="on">Use this link</button></div><div class="mut" style="margin:14px 0 6px">Or a video saved on this phone. It is never uploaded; it stays on this phone.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vax">Cancel</button></div></div>'}
 function vPlayClip(){var e=vEv(V.q[V.qi]),r=e&&vRange(e);if(!r){V.qi++;if(V.qi<V.q.length)return vPlayClip();V.q=null;return}V.cur=e.id;vSeek(r[0]);V.end=r[1];V.qt=Date.now();vPlay()}
-function vAct(a,v){
+function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   if(a=='vadd'){V.add=true;V.msg='';V.url=''}
   else if(a=='vax')V.add=false;
   else if(a=='vok'){var el=document.getElementById('vurl'),u=el?el.value:'',id=ytId(u);V.url=u;if(!id){V.msg='That doesn\'t look like a YouTube link. Copy it from Share in the YouTube app.';return true}VM().vid={src:'yt',id:id,s:(VM().vid&&VM().vid.id==id&&VM().vid.s)||{}};V.add=false;vOpen()}
