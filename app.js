@@ -26,6 +26,12 @@ function plMine(m){var me=m.me||{};if(me.num==null)return null;return(m.ev||[]).
 function plShot(m,e){var st=(m.stats||S.stats).filter(function(x){return x.n==e.stat})[0];return st?!!(st.loc&&!st.po&&!isDl(st)):/^(goal|point|wide)$/i.test(e.stat)}
 function plScore(E){var g=0,p=0;E.forEach(function(e){if(isG(e.stat))g++;else p+=(+e.p||0)});return g+'-'+String(p).padStart(2,'0')}
 function plMins(m){var me=m.me||{};if(me.num==null)return 0;try{return Math.round((minsOf(m,me.team)[me.num]||0)/60)}catch(e){return 0}}
+var obK='';
+function onbView(){var c=function(k,l,d){return'<button data-a="obk" data-v="'+k+'" class="'+(obK==k?'on':'')+'" style="padding:16px 10px;text-align:left"><b>'+l+'</b><br><span class="mut" style="font-size:.9rem">'+d+'</span></button>'};
+  var h='<div class="card" style="margin-top:20px"><h3 style="font-size:1.3rem">Welcome to Stats tracker</h3><div class="mut" style="margin-bottom:12px">Signed in as <b>'+esc(AU.user.email)+'</b>. Enter the code you were given to link this account to your team.</div><div class="sg" style="grid-template-columns:1fr 1fr">'+c('coach','I\'m a coach','Log stats and see the team\'s matches')+c('player','I\'m a player','See your own stats and clips')+'</div>';
+  if(obK=='coach')h+='<label for="tjc" style="margin-top:12px">Coach code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><div class="row"><button data-a="tjn" class="on"'+(tm.busy?' disabled':'')+'>'+(tm.busy?'Please wait…':'Join team as a coach')+'</button></div>'+(tm.msg?'<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(tm.msg)+'</div>':'')+'<div class="mut" style="margin-top:8px">The team owner finds the coach code in Teams.</div>';
+  if(obK=='player')h+='<div style="margin-top:12px">'+plJoinForm()+'</div><div class="mut" style="margin-top:8px">Your coach finds the player code in Teams &gt; Players. A coach approves you before you see anything.</div>';
+  return h+'<div class="row" style="margin-top:16px"><button data-a="obs">No code yet: use the app on my own</button></div><div class="mut" style="margin-top:6px">You can join a team later from the Teams tab.</div></div>'}
 function plJoinForm(){return'<label for="pjc">Player code</label><input id="pjc" maxlength="8" autocapitalize="characters" placeholder="P7Q-4FM" value="'+esc(pj.code)+'"><label for="pjn">Your name, as on the team sheet</label><input id="pjn" maxlength="60" autocomplete="name" placeholder="e.g. Sean Dunne" value="'+esc(pj.name)+'"><div class="row"><button data-a="pjo" class="on"'+(pj.busy?' disabled':'')+'>'+(pj.busy?'Please wait…':'Join as a player')+'</button></div>'+(pj.msg?'<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(pj.msg)+'</div>':'')}
 function plJoinCard(){if(!AU||(SY.teams||[]).length||SY.role)return'';return'<div class="card"><h3>Are you a player?</h3><div class="mut" style="margin-bottom:8px">Enter the player code your coach gave you to see your own stats. A coach approves you first. Players can view but never change anything.</div>'+plJoinForm()+'</div>'}
 function plView(){
@@ -74,6 +80,8 @@ function plCoach(t){var c=SY.cp&&SY.cp[t.id];if(!c)return'';var P=c.players||[],
   return h+'</div>'}
 function plAct(a,v){
   if(a=='pvt'){plTab=v;cpx=null}
+  else if(a=='obk'){obK=v;tm.msg='';pj.msg=''}
+  else if(a=='obs'){SY.onb=0;saveSY();tab='live'}
   else if(a=='plc')plCur=v;
   else if(a=='plo')plOpen[v]=!plOpen[v];
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
@@ -217,6 +225,7 @@ function render(){
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
+  if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){app.innerHTML=updBar()+onbView();return}
   if(isPlayer()){app.innerHTML=plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox();return}
   app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:function(){return vTop()+live()},log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
@@ -633,7 +642,7 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
   lg.busy=true;lg.msg='';render();
   var req=mode=='new'?sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}}):sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}});
   req.then(function(j){if(!j||!j.access_token){lg.msg='Account created, but Supabase wants the email confirmed first. Turn off "Confirm email" in Supabase, then sign in.';return}
-    setSession(j);SY=newSY(1);saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
+    setSession(j);SY=newSY(1);if(mode=='new')SY.onb=1;saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
   .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
 function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();PL={teams:[],m:{}};savePL();plTab='me';render()}
