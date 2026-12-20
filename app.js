@@ -9,6 +9,88 @@ function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.teams&&s.t
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{archive()}catch(e){}}
 var S=load()||def();
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+// ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
+var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plCur=null,plOpen={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
+function savePL(){lsSet(PK,PL)}
+function isPlayer(){return!!(AU&&!(SY.teams||[]).length&&!SY.role&&(PL.teams||[]).length)}
+function loadPlayerSide(){
+  var a=sbFetch('/rest/v1/rpc/team_players_admin',{method:'POST',auth:1,body:{}}).then(function(r){var o={};(r||[]).forEach(function(x){o[x.team_id]=x});SY.cp=o;saveSY()},function(){});
+  var b=sbFetch('/rest/v1/rpc/player_teams',{method:'POST',auth:1,body:{}}).then(function(r){PL.teams=r||[];var ids=PL.teams.map(function(t){return t.team_id});Object.keys(PL.m||{}).forEach(function(k){if(ids.indexOf(k)<0)delete PL.m[k]});PL.m=PL.m||{};
+    return Promise.all(PL.teams.filter(function(t){return t.status=='approved'}).map(function(t){return sbFetch('/rest/v1/rpc/player_matches',{method:'POST',auth:1,body:{p_team:t.team_id}}).then(function(rows){PL.m[t.team_id]=(rows||[]).map(function(x){return x.data}).filter(Boolean)},function(){})}))}).then(savePL,function(){});
+  return Promise.all([a,b])}
+function plCall(fn,body,ok){if(!navigator.onLine){pj.msg='You need signal for that.';return render()}pj.busy=true;pj.msg='';render();
+  return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(function(j){if(ok)ok(j);return syncNow()})
+  .catch(function(e){pj.msg=/function|schema cache|404/i.test(e.message||'')?'Player access isn\'t switched on yet. Ask the app admin.':e.message}).then(function(){pj.busy=false;render()})}
+function plDate(mid){try{return new Date(+mid).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}}
+function plMine(m){var me=m.me||{};if(me.num==null)return null;return(m.ev||[]).filter(function(e){return e.team==me.team&&e.num==me.num})}
+function plShot(m,e){var st=(m.stats||S.stats).filter(function(x){return x.n==e.stat})[0];return st?!!(st.loc&&!st.po&&!isDl(st)):/^(goal|point|wide)$/i.test(e.stat)}
+function plScore(E){var g=0,p=0;E.forEach(function(e){if(isG(e.stat))g++;else p+=(+e.p||0)});return g+'-'+String(p).padStart(2,'0')}
+function plMins(m){var me=m.me||{};if(me.num==null)return 0;try{return Math.round((minsOf(m,me.team)[me.num]||0)/60)}catch(e){return 0}}
+function plJoinForm(){return'<label for="pjc">Player code</label><input id="pjc" maxlength="8" autocapitalize="characters" placeholder="P7Q-4FM" value="'+esc(pj.code)+'"><label for="pjn">Your name, as on the team sheet</label><input id="pjn" maxlength="60" autocomplete="name" placeholder="e.g. Sean Dunne" value="'+esc(pj.name)+'"><div class="row"><button data-a="pjo" class="on"'+(pj.busy?' disabled':'')+'>'+(pj.busy?'Please wait…':'Join as a player')+'</button></div>'+(pj.msg?'<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(pj.msg)+'</div>':'')}
+function plJoinCard(){if(!AU||(SY.teams||[]).length)return'';return'<div class="card"><h3>Are you a player?</h3><div class="mut" style="margin-bottom:8px">Enter the player code your coach gave you to see your own stats. A coach approves you first. Players can view but never change anything.</div>'+plJoinForm()+'</div>'}
+function plView(){
+  var T=PL.teams;if(!plCur||!T.some(function(t){return t.team_id==plCur}))plCur=T[0].team_id;var t=T.filter(function(x){return x.team_id==plCur})[0];
+  var tabs=[['me','Me'],['mt','Matches'],['ac','Account']],h=updBar()+'<div class="tabs">'+tabs.map(function(x){return'<button data-a="pvt" data-v="'+x[0]+'" class="'+(plTab==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(T.length>1&&plTab!='ac')h+='<div class="chp" style="margin-top:0">'+T.map(function(x){return'<button data-a="plc" data-v="'+x.team_id+'" class="'+(x.team_id==plCur?'on':'')+'">'+esc(x.team_name)+'</button>'}).join('')+'</div>';
+  if(plTab=='ac')return h+acctCard()+plTeamsCard();
+  if(t.status!='approved')return h+'<div class="card"><h3>'+esc(t.team_name)+'</h3><div class="mut" style="margin-bottom:8px">Waiting for a coach to approve you as <b>'+esc(t.name)+'</b>. Your stats appear here once they do.</div><div class="row" style="margin-top:0"><button data-a="sync">Check again</button></div></div>';
+  return h+(plTab=='mt'?plMatches(t):plMe(t))}
+function plMe(t){
+  var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid}),P=M.filter(function(m){var e=plMine(m);return e&&(e.length||plMins(m)>0)});
+  var h='<div class="card"><h3>'+esc(t.name)+'</h3><div class="mut">'+esc(t.team_name)+'</div>';
+  if(!P.length)return h+'<div class="mut" style="margin-top:8px">No stats for you yet. They appear here after a match where you are on the team sheet as <b>'+esc(t.name)+'</b>.</div></div>';
+  var E=[],EM=[],mins=0;P.forEach(function(m){plMine(m).forEach(function(e){E.push(e);EM.push(m)});mins+=plMins(m)});
+  var sh=E.filter(function(e,i){return plShot(EM[i],e)}),sc=sh.filter(function(e){return isG(e.stat)||(+e.p||0)>0}),c={};E.forEach(function(e){c[e.stat]=(c[e.stat]||0)+1});
+  var tile=function(l,v){return'<div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">'+l+'</div><b style="font-size:1.5rem">'+v+'</b></div>'};
+  h+='<div class="sg" style="grid-template-columns:1fr 1fr;margin-top:10px">'+tile('Games',P.length)+tile('Minutes',mins)+tile('Score',plScore(E))+tile('Shot accuracy',sh.length?Math.round(sc.length/sh.length*100)+'%':'–')+'</div></div>';
+  var ord=(S.stats||[]).map(function(x){return x.n});Object.keys(c).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
+  h+='<div class="card"><h3>Your totals</h3><table><tr><th style="text-align:left">Stat</th><th>Total</th><th>Per game</th></tr>'+ord.filter(function(k){return c[k]}).map(function(k){return'<tr><td style="text-align:left">'+esc(k)+'</td><td>'+c[k]+'</td><td>'+(Math.round(c[k]/P.length*10)/10)+'</td></tr>'}).join('')+'</table></div>';
+  var col=function(e){return isG(e.stat)?'#ffe600':(+e.p||0)>0?'#ffffff':'#e5484d'},dots=sh.filter(function(e){return e.x!=null}).map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
+  h+='<div class="card"><h3>Your shot map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide</div>'+pitch(dots)+'</div>';
+  h+='<div class="card"><h3>Match by match</h3>'+P.map(function(m){var e=plMine(m),me=m.me,o=m.teams[1-me.team]||{},cc={};e.forEach(function(x){if(!isG(x.stat)&&!(+x.p>0))cc[x.stat]=(cc[x.stat]||0)+1});
+    return'<div class="ev"><span><b>v '+esc(o.name||'?')+'</b> <span class="mut">'+plDate(m.mid)+'</span><br><span class="mut">'+plMins(m)+' mins · '+plScore(e)+(Object.keys(cc).length?' · '+Object.keys(cc).map(function(k){return cc[k]+' '+esc(k.toLowerCase())}).join(', '):'')+'</span></span></div>'}).join('')+'</div>';
+  return h}
+function plMatches(t){
+  var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
+  if(!M.length)return'<div class="card"><h3>Matches</h3><div class="mut">No matches yet.</div></div>';
+  return'<div class="card"><h3>Matches</h3>'+(t.show_team?'':'<div class="mut" style="margin-bottom:6px">Your coach shares scores and your own stats.</div>')+M.map(function(m){var e=plMine(m),op=plOpen[m.mid];
+    var h='<div class="ev" style="flex-wrap:wrap"><span style="flex:1"><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+plDate(m.mid)+(m.comp?' · '+esc(m.comp):'')+' · '+(e?'You: '+plScore(e)+', '+plMins(m)+' mins':'You weren\'t on the team sheet')+'</span></span>'+(t.show_team?'<button data-a="plo" data-v="'+m.mid+'" style="flex:none">'+(op?'Hide':'Team stats')+'</button>':'')+'</div>';
+    if(op&&t.show_team){var st=(m.stats||S.stats).map(function(x){return x.n}),n=function(k,s){return(m.ev||[]).filter(function(x){return x.team==k&&x.stat==s}).length};
+      h+='<table style="margin:6px 0 10px"><tr><th style="text-align:left">Stat</th><th class="t0">'+esc(m.teams[0].name)+'</th><th class="t1">'+esc(m.teams[1].name)+'</th></tr>'+st.filter(function(s){return n(0,s)||n(1,s)}).map(function(s){return'<tr><td style="text-align:left">'+esc(s)+'</td><td>'+n(0,s)+'</td><td>'+n(1,s)+'</td></tr>'}).join('')+'</table>'}
+    return h}).join('')+'</div>'}
+function plTeamsCard(){return'<div class="card"><h3>Your teams</h3>'+PL.teams.map(function(t){return'<div class="ev"><span><b>'+esc(t.team_name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(t.status=='approved'?'Approved':'Waiting for approval')+'</span></span><button data-a="plv" data-v="'+t.team_id+'">'+(cpx==t.team_id?'Tap again to leave':'Leave')+'</button></div>'}).join('')+'<h3 style="margin-top:14px">Join another team</h3>'+plJoinForm()+'</div>'}
+// Coaches: Players section inside each team in Teams
+function plNames(tid){var o={};(SQ||[]).forEach(function(q){if(q.tid==tid)(q.players||[]).forEach(function(p){if(p.name)o[p.name]=1})});H.forEach(function(m){if(m.tid==tid)(m.teams||[]).forEach(function(x){(x.players||[]).forEach(function(n){if(n)o[n]=1})})});return Object.keys(o).sort()}
+function plCoach(t){var c=SY.cp&&SY.cp[t.id];if(!c)return'';var P=c.players||[],pend=P.filter(function(p){return p.status!='approved'}),ok=P.filter(function(p){return p.status=='approved'}),own=t.owner==AU.user.id,open=cpo[t.id]!=null?cpo[t.id]:pend.length>0;
+  var h='<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px"><div class="vrow"><span><b>Players</b> <span class="mut">'+ok.length+' approved'+(pend.length?' · <b style="color:var(--b)">'+pend.length+' waiting</b>':'')+'</span></span><button data-a="cpo" data-v="'+t.id+'" style="flex:none;padding:8px 12px">'+(open?'Hide':'Show')+'</button></div>';
+  if(!open)return h+'</div>';
+  h+='<div style="margin:8px 0 4px">Player code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(c.player_code)+'</b></div><div class="mut">Players join with this code. It is different from the coach code, and only lets players view.</div><div class="row" style="margin-top:6px"><button data-a="cpsh" data-v="'+t.id+'">Share player code</button>'+(own?'<button data-a="cpnc" data-v="'+t.id+'">New player code</button>':'')+'</div>';
+  if(pend.length){var dl='cpdl_'+t.id;h+='<datalist id="'+dl+'">'+plNames(t.id).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist><div style="margin-top:10px"><b>Waiting for approval</b></div><div class="mut">Check the name matches the team sheet exactly, so their stats line up.</div>'+pend.map(function(p){return'<div style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:6px"><div class="mut">'+esc(p.email||'')+'</div><input id="cpn_'+p.user_id+'" list="'+dl+'" maxlength="60" value="'+esc(p.name)+'"><div class="row"><button data-a="cpa" data-v="'+t.id+'|'+p.user_id+'" class="on">Approve</button><button data-a="cprm" data-v="'+t.id+'|'+p.user_id+'">Decline</button></div></div>'}).join('')}
+  if(ok.length)h+='<div style="margin-top:10px"><b>Approved</b></div>'+ok.map(function(p){var k=t.id+'|'+p.user_id;return'<div class="ev"><span>'+esc(p.name)+'<br><span class="mut">'+esc(p.email||'')+'</span></span><button data-a="cprm" data-v="'+k+'">'+(cpx==k?'Tap again to remove':'Remove')+'</button></div>'}).join('');
+  var ps=c.pset||{},hid=(ps.hidden||[]).map(String);
+  h+='<div style="margin-top:10px"><b>Players can see</b></div><div class="chp"><button data-a="cpst" data-v="'+t.id+'|0" class="'+(ps.team?'':'on')+'">Only their own stats</button><button data-a="cpst" data-v="'+t.id+'|1" class="'+(ps.team?'on':'')+'">Their own + team stats</button></div><div class="mut">Scores are always shown. Other players\' names and stats are only sent to players if you choose team stats.</div>';
+  var TM=H.filter(function(m){return m.tid==t.id&&m.mid>=0&&!m.deleted}).sort(function(a,b){return b.mid-a.mid}),all=cpAll[t.id];
+  if(TM.length)h+='<div style="margin-top:10px"><b>Matches players see</b></div>'+(all?TM:TM.slice(0,6)).map(function(m){var hd=hid.indexOf(String(m.mid))>=0;return'<div class="ev"><span>'+esc(m.teams[0].name)+' v '+esc(m.teams[1].name)+'<br><span class="mut">'+plDate(m.mid)+'</span></span><button data-a="cphd" data-v="'+t.id+'|'+m.mid+'"'+(hd?' style="color:var(--b);border-color:var(--b)"':'')+'>'+(hd?'Hidden':'Shown')+'</button></div>'}).join('')+(TM.length>6&&!all?'<div class="row"><button data-a="cpal" data-v="'+t.id+'">Show all '+TM.length+' matches</button></div>':'');
+  return h+'</div>'}
+function plAct(a,v){
+  if(a=='pvt'){plTab=v;cpx=null}
+  else if(a=='plc')plCur=v;
+  else if(a=='plo')plOpen[v]=!plOpen[v];
+  else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
+    plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';if(x){plCur=x.team_id;plTab='me'}})}
+  else if(a=='plv'){if(cpx!=v){cpx=v;return true}cpx=null;plCall('player_leave',{p_team:v},function(){PL.teams=PL.teams.filter(function(t){return t.team_id!=v});delete PL.m[v];savePL()})}
+  else if(a=='cpo'){var cur=cpo[v]!=null?cpo[v]:((SY.cp[v]||{}).players||[]).some(function(p){return p.status!='approved'});cpo[v]=!cur}
+  else if(a=='cpal')cpAll[v]=1;
+  else if(a=='cpsh'){var t=myTeam(v),c=SY.cp[v],txt='Join '+t.name+' as a player on Stats tracker to see your own stats: open https://cathalholl.github.io/Stats-app/ , create an account, go to Teams and enter player code '+fmtCode(c.player_code)+' with your name as it is on the team sheet.';
+    if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt).then(function(){tm.msg='Player invite copied. Paste it into WhatsApp or a text.';render()},function(){tm.msg=txt;render()})}catch(e){tm.msg=txt}}}
+  else if(a=='cpnc')teamCall('new_player_code',{p_team:v});
+  else if(a=='cpa'){var q=v.split('|'),el=document.getElementById('cpn_'+q[1]),nm=el?el.value.trim():'';if(!nm){tm.msg='Enter the player\'s name.';return true}teamCall('approve_player',{p_team:q[0],p_user:q[1],p_name:nm})}
+  else if(a=='cprm'){var q2=v.split('|'),c2=SY.cp[q2[0]],p2=c2&&(c2.players||[]).filter(function(p){return p.user_id==q2[1]})[0];if(p2&&p2.status=='approved'&&cpx!=v){cpx=v;return true}cpx=null;teamCall('remove_player',{p_team:q2[0],p_user:q2[1]})}
+  else if(a=='cpst'){var q3=v.split('|'),c3=SY.cp[q3[0]],ps=Object.assign({team:false,hidden:[]},c3.pset||{});ps.team=q3[1]=='1';c3.pset=ps;teamCall('set_player_settings',{p_team:q3[0],p_set:ps})}
+  else if(a=='cphd'){var q4=v.split('|'),c4=SY.cp[q4[0]],ps4=Object.assign({team:false,hidden:[]},c4.pset||{}),hd=(ps4.hidden||[]).map(String),i=hd.indexOf(q4[1]);if(i>=0)hd.splice(i,1);else hd.push(q4[1]);ps4.hidden=hd;c4.pset=ps4;teamCall('set_player_settings',{p_team:q4[0],p_set:ps4})}
+  else return false;
+  return true}
+app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='pjc')pj.code=ev.target.value;else if(id=='pjn')pj.name=ev.target.value});
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 var V={open:false,tag:false,ready:false,yt:null,el:null,q:null,qi:0,end:0,add:false,msg:'',err:'',fileURL:null,f:{t:-1,s:'',p:''}},VB=8,VA=4;
 function vBox(){var b=document.getElementById('vbox');if(!b){b=document.createElement('div');b.id='vbox';b.style.display='none';document.body.insertBefore(b,app)}return b}
@@ -112,6 +194,7 @@ function render(){
 function renderX(){
   var tabs=[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']];
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
+  if(isPlayer()){app.innerHTML=plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox();return}
   app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:function(){return vTop()+live()},log:log,an:statsTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
 function live(){
@@ -366,6 +449,7 @@ app.addEventListener('click',function(ev){
     [0,1].forEach(function(i){S.teams[i].name=document.getElementById('tn'+i).value.trim()||('Team '+(i+1));var l=[];for(var n=1;n<=30;n++)l.push(document.getElementById('p'+i+'_'+n).value.trim());S.teams[i].players=l});
     var st=document.getElementById('stx').value.split('\n').map(function(l){var loc=/@\s*$/.test(l);l=l.replace(/@\s*$/,'');var p=l.split(':');var nn=p[0].trim(),po=/^(puckout|kickout)$/i.test(nn);return{n:nn,p:+p[1]||0,loc:loc||po,po:po}}).filter(function(s){return s.n});
     if(st.length)S.stats=st;tab='live';setTimeout(function(){window.scrollTo(0,0)},0)}
+  else if(plAct(a,v)){}
   else if(vAct(a,v)){}
   else if(xAct(a,v)){}
   else if(hAct(a,v)){}
@@ -528,7 +612,7 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
     setSession(j);SY=newSY(1);saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
   .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
-function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();render()}
+function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();PL={teams:[],m:{}};savePL();plTab='me';render()}
 function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},S.tid?2000:10000)}}
 function markDel(mid){if(AU){var m=H.filter(function(x){return x.mid==mid})[0];delete SY.dirty[mid];if(m&&m.tid)SY.tdel[mid]=m.tid;else SY.pdel[mid]=1;saveSY();setTimeout(syncNow,500)}}
 function rowsMerge(list,tid,curKey){
@@ -564,7 +648,7 @@ function loadTeams(){
 function syncNow(){
   if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
   var sentD={},sentP={},sentT={},sentQ={};
-  return fresh().then(function(){touchSeen()}).then(loadTeams).then(loadRole).then(function(){
+  return fresh().then(function(){touchSeen()}).then(loadTeams).then(loadRole).then(loadPlayerSide).then(function(){
     sentD=Object.assign({},SY.dirty);sentP=Object.assign({},SY.pdel);sentT=Object.assign({},SY.tdel);sentQ=Object.assign({},SY.sqd||{});var QR=sqRows();
     var mine=[],byTeam={};
     Object.keys(sentD).forEach(function(mid){var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;
@@ -608,7 +692,7 @@ function dlaBox(){if(!dla||!AU)return'';var hd='<div class="bd" data-a="dlx"></d
   return hd+'<div class="mut" style="margin-bottom:8px">Last check: your account and its online data will be gone for good'+(dla.clr?', and this phone will be cleared':'')+'.</div>'+(dla.msg?'<div class="mut" style="color:var(--b);margin-bottom:8px">'+esc(dla.msg)+'</div>':'')+'<div class="row"><button data-a="dlx"'+(dla.busy?' disabled':'')+'>Cancel</button><button data-a="dlgo" class="on" style="background:var(--b);border-color:var(--b);color:#fff"'+(dla.busy?' disabled':'')+'>'+(dla.busy?'Deleting…':'Delete my account')+'</button></div></div>'}
 function delAccount(){dla.busy=true;dla.msg='';render();var clr=dla.clr;
   fresh().then(function(){return sbFetch('/rest/v1/rpc/delete_account',{method:'POST',auth:1,body:{}})}).then(function(){
-    dla=null;AU=null;lsSet(AK,null);SY=newSY(1);saveSY();
+    dla=null;AU=null;lsSet(AK,null);SY=newSY(1);saveSY();PL={teams:[],m:{}};savePL();
     if(clr){try{Object.keys(localStorage).filter(function(k){return/^gaatracker\./.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}location.reload();return}
     toast='Account deleted';render()
   }).catch(function(e){if(!dla)return;dla.busy=false;dla.msg=/function|404|schema cache/i.test(e.message||'')?'Account deletion isn\'t switched on yet. Please try again later.':(e.message||'Could not delete. Check your connection and try again.');render()})}
@@ -655,6 +739,7 @@ function teamCard(){
     h+='<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(t.name)+'</b><span class="mut">'+(own?'You own this team':'Coach')+'</span></div>';
     if(own)h+='<div style="margin:8px 0 4px">Join code: <b style="font-size:1.2rem;letter-spacing:.08em">'+fmtCode(t.code)+'</b></div><div class="row" style="margin-top:4px"><button data-a="tsh" data-v="'+t.id+'">Share code</button><button data-a="tnc" data-v="'+t.id+'">New code</button></div>';
     h+='<div class="mut" style="margin-top:8px">Members ('+t.members.length+')</div>'+t.members.map(function(m){var me=m.user_id==AU.user.id;return'<div class="ev"><span>'+esc(m.email||'Coach')+(me?' (you)':'')+'<br><span class="mut">'+(m.role=='owner'?'Owner':'Coach')+'</span></span>'+(own&&!me?'<button data-a="trm" data-v="'+t.id+'|'+m.user_id+'">Remove</button>':'')+'</div>'}).join('');
+    h+=plCoach(t);
     h+='<div class="row">'+(own?(SY.role?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':''):'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
   if(T.length)h+='<div class="mut">New matches are saved to</div><div class="chp">'+c('ttr','',!SY.track,'Just me')+T.map(function(t){return c('ttr',t.id,SY.track==t.id,esc(t.name))}).join('')+'</div>';
   h+='<div class="duo" style="margin-top:6px">'+(SY.role?'<div><label for="tmn">New team name</label><input id="tmn" maxlength="60" placeholder="e.g. Ballyhale U16s" value="'+esc(tm.name)+'"><button data-a="tcr" style="width:100%"'+(tm.busy?' disabled':'')+'>Create team</button></div>':'<div class="mut" style="align-self:center">Creating teams is limited to people the app admin allows. You can join a team with a code.</div>')+'<div><label for="tjc">Join code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><button data-a="tjn" style="width:100%"'+(tm.busy?' disabled':'')+'>Join team</button></div></div>';
@@ -704,7 +789,7 @@ function liveCard(){
     return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(m.per==2?'2nd':'1st')+' half '+cl+'\''+(m.run?'':' (clock paused)')+(m.hostEmail?' · clock: '+esc(m.hostEmail):'')+'</span></span><button data-a="tgo" data-v="'+m.mid+'" class="on" style="flex:none">'+(cur?'Go to it':'Join')+'</button></div>'}).join('')+'<div class="mut" style="margin-top:6px">Join opens the game on your Live tab. Anything you log is added to the same match for everyone.</div></div>'}
 function teamsTab(){
   if(!AU)return'<div class="card"><h3>Teams</h3><div class="mut" style="margin-bottom:8px">Sign in to share matches with other coaches, see your teams and join live games.</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div></div>';
-  var T=SY.teams||[],h=liveCard()+teamCard();
+  var T=SY.teams||[],h=liveCard()+teamCard()+plJoinCard();
   if(T.length)h+='<div class="card"><h3>Start a team match</h3><div class="mut" style="margin-bottom:6px">Starts a new match on your Live tab that every coach on the team can see and join.</div><div class="sg" style="grid-template-columns:1fr">'+T.map(function(t){return'<button data-a="tnm" data-v="'+t.id+'">New match for '+esc(t.name)+'</button>'}).join('')+'</div></div>';
   return h+adminCard()}
 function hubAct(a,v){
