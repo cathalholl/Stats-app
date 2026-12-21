@@ -145,6 +145,7 @@ function plClipAct(a,v){
 var VO={on:false,t:null,heard:'',msg:'',rec:null,wp:false};
 var NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
 function voSup(){return window.SpeechRecognition||window.webkitSpeechRecognition}
+function voNoTxt(){var hs=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);return hs?'Voice doesn\'t work in the app. It only works when you open Stats tracker in a web browser: Safari on iPhone, or Chrome or Edge on a laptop.':'Voice doesn\'t work in this browser. Open Stats tracker in Safari on iPhone, or Chrome or Edge on a laptop.'}
 function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?outs?|kick[\s-]?outs?/g,'puckout').replace(/no\.|num\.|#/g,' number ').replace(/[^a-z0-9\/ ]+/g,' ').replace(/\s+/g,' ')+' ';
   // numbers: "twenty one" -> 21, words -> digits
   t=t.replace(/\b(twenty) (one|two|three|four|five|six|seven|eight|nine)\b/g,function(m,a,b){return' '+(20+NUMW[b])+' '}).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty)\b/g,function(m){return NUMW[m]});
@@ -160,7 +161,7 @@ function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?out
   return{stat:best,num:num,team:team,free:/\bfree\b/.test(t)&&best!=null&&!/^free/i.test(S.stats[best].n),res:res}}
 function voMsg(m){VO.msg=m;VO.on=false;render()}
 function voStart(){var SR=voSup();
-  if(!SR){var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),hs=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);return voMsg(ios&&hs?'Voice isn\'t available in the iPhone home screen app (an Apple limit). Open the app in Safari, or on a laptop in Chrome or Edge.':'Voice isn\'t supported in this browser. Try Chrome, Edge or Safari.')}
+  if(!SR)return voMsg(voNoTxt());
   if(VO.on){try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render();return}
   var vc=vClock();if(!vc)return voMsg('Sync the throw-in first, so stats can be timed from the video.');
   VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.on=true;
@@ -176,7 +177,7 @@ function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k+
   var st=S.stats[P.stat];tab='live';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
   if(st.loc||st.po||isDl(st)){pend=P.stat;pc=null;fr=!!P.free;VO.pr=P.res;VO.msg='Heard "'+heard+'". Tap where it happened on the pitch, or Skip location.';render();return}
   var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp)vPlay();render()}
-function voBox(){if(!V.tag)return'';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap to cancel':'🎤 Say a stat')+'</button><div class="mut" style="margin-top:4px">'+(VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
+function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap to cancel':'🎤 Say a stat')+'</button><div class="mut" style="margin-top:4px">'+(VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
 document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
