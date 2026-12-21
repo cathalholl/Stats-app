@@ -147,6 +147,9 @@ var NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
 function voSup(){return window.SpeechRecognition||window.webkitSpeechRecognition}
 function voNoTxt(){var hs=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);return hs?'Voice doesn\'t work in the app. It only works when you open Stats tracker in a web browser: Safari on iPhone, or Chrome or Edge on a laptop.':'Voice doesn\'t work in this browser. Open Stats tracker in Safari on iPhone, or Chrome or Edge on a laptop.'}
 function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?outs?|kick[\s-]?outs?/g,'puckout').replace(/no\.|num\.|#/g,' number ').replace(/[^a-z0-9\/ ]+/g,' ').replace(/\s+/g,' ')+' ';
+  // common mishearings of hurling words, and of numbers said after "number"
+  var SND={hope:'hook',hooked:'hook',hooks:'hook',look:'hook',book:'hook',took:'hook',hug:'hook',huck:'hook',pint:'point',points:'point',joint:'point',appoint:'point',goals:'goal',gold:'goal',gole:'goal',white:'wide',wides:'wide',wild:'wide',tackled:'tackle',tackles:'tackle',tackling:'tackle',blocked:'block',blocks:'block',yellows:'yellow',possessions:'possession',deliveries:'delivery',assists:'assist'};
+  t=t.replace(/[a-z]+/g,function(w){return SND[w]||w}).replace(/\bnumber (to|too|tu)\b/g,'number 2').replace(/\bnumber (for|fore)\b/g,'number 4').replace(/\bnumber ate\b/g,'number 8').replace(/\bnumber (won|juan)\b/g,'number 1').replace(/\bnumber (tin|tan)\b/g,'number 10');
   // numbers: "twenty one" -> 21, words -> digits
   t=t.replace(/\b(twenty) (one|two|three|four|five|six|seven|eight|nine)\b/g,function(m,a,b){return' '+(20+NUMW[b])+' '}).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty)\b/g,function(m){return NUMW[m]});
   var has=function(k){return(' '+t+' ').indexOf(' '+k+' ')>=0};
@@ -160,24 +163,29 @@ function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?out
   var res=null;if(best!=null){var st=S.stats[best];if(st.po)res=/\blost\b/.test(t)?'lost':/\b(won|win)\b/.test(t)?'won':null;else if(isDl(st))res=/\blost\b/.test(t)?'lost':/\bretained|kept\b/.test(t)?'retained':null}
   return{stat:best,num:num,team:team,free:/\bfree\b/.test(t)&&best!=null&&!/^free/i.test(S.stats[best].n),res:res}}
 function voMsg(m){VO.msg=m;VO.on=false;render()}
+// One recogniser, reused: iPhone Safari stops hearing if a new one is made for every attempt.
+function voRec(){var SR=voSup();if(VO.rec)return VO.rec;var r=new SR();VO.rec=r;r.interimResults=true;r.maxAlternatives=5;r.continuous=true;
+  r.onresult=function(ev){if(VO.h)VO.h.res(ev)};r.onerror=function(ev){if(VO.h)VO.h.err(ev)};r.onstart=function(){VO.busy=true};
+  r.onend=function(){VO.busy=false;var h=VO.h;if(VO.pend){var g=VO.pend;VO.pend=null;g();return}if(h)h.end()};return r}
 function voStart(){var SR=voSup();
   if(!SR)return voMsg(voNoTxt());
-  if(VO.on){if(VO.fin)VO.fin();else{try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render()}return}
+  if(VO.on){if(VO.fin)VO.fin();else{VO.h=null;try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render()}return}
   var vc=vClock();if(!vc)return voMsg('Sync the throw-in first, so stats can be timed from the video.');
   VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.live='';VO.on=true;
-  // Interim + continuous results work on more browsers (iPhone Safari included); we stop ourselves after a short pause.
-  var r=new SR();VO.rec=r;var nl=String(navigator.language||'');r.lang=/^en/i.test(nl)?nl:'en-IE';r.interimResults=true;r.maxAlternatives=5;r.continuous=true;
-  var done=false,last=null,quiet=null,cap=setTimeout(function(){fin()},10000);
-  var fin=function(){if(done)return;done=true;VO.fin=null;clearTimeout(quiet);clearTimeout(cap);try{r.stop()}catch(e){}
+  var r=voRec(),nl=String(navigator.language||'');r.lang=/^en/i.test(nl)?nl:'en-IE';
+  var done=false,last=null,quiet=null,cap=null;
+  var fin=function(){if(done)return;done=true;VO.fin=null;VO.h=null;clearTimeout(quiet);clearTimeout(cap);try{r.abort()}catch(e){}
     if(last&&last.length&&String(last[0]).trim())voHeard(last);else{VO.t=null;voMsg('Didn\'t hear anything. '+voHelp())}};
   VO.fin=fin;
-  r.onresult=function(ev){var pre='',fin1=false,R=ev.results;for(var k=0;k<R.length-1;k++)pre+=R[k][0].transcript+' ';var lr=R[R.length-1],alts=[];for(var j=0;j<lr.length;j++)alts.push((pre+lr[j].transcript).trim());fin1=!!lr.isFinal;last=alts;VO.live=alts[0]||'';
-    var el=document.getElementById('volive');if(el)el.textContent='Hearing: "'+VO.live+'"';
-    clearTimeout(quiet);var q=voParse(alts[0]||'');if(fin1&&q.stat!=null&&q.num!=null)return fin();quiet=setTimeout(fin,fin1?600:1500)};
-  r.onerror=function(ev){if(ev.error=='no-speech'||ev.error=='aborted'){if(!done&&last)return fin();if(done)return}done=true;VO.fin=null;clearTimeout(quiet);clearTimeout(cap);VO.t=null;
-    voMsg(ev.error=='not-allowed'||ev.error=='service-not-allowed'?'Microphone access is blocked. '+voHelp():ev.error=='no-speech'?'Didn\'t hear anything. '+voHelp():ev.error=='audio-capture'?'No microphone found. '+voHelp():'Voice stopped ('+ev.error+'). Tap the mic to try again.')};
-  r.onend=function(){if(!done)fin()};
-  try{r.start()}catch(e){done=true;VO.fin=null;clearTimeout(cap);VO.t=null;return voMsg('Couldn\'t start the microphone. '+voHelp())}render()}
+  var h={res:function(ev){var pre='',R=ev.results;for(var k=0;k<R.length-1;k++)pre+=R[k][0].transcript+' ';var lr=R[R.length-1],alts=[];for(var j=0;j<lr.length;j++)alts.push((pre+lr[j].transcript).trim());var f1=!!lr.isFinal;last=alts;VO.live=alts[0]||'';
+      var el=document.getElementById('volive');if(el)el.textContent='Hearing: "'+VO.live+'"';
+      clearTimeout(quiet);var q=voParse(alts[0]||'');if(f1&&q.stat!=null&&q.num!=null)return fin();quiet=setTimeout(fin,f1?600:1500)},
+    err:function(ev){if(ev.error=='no-speech'||ev.error=='aborted'){if(last)fin();return}if(done)return;done=true;VO.fin=null;VO.h=null;clearTimeout(quiet);clearTimeout(cap);VO.t=null;
+      voMsg(ev.error=='not-allowed'||ev.error=='service-not-allowed'?'Microphone access is blocked. '+voHelp():ev.error=='audio-capture'?'No microphone found. '+voHelp():'Voice stopped ('+ev.error+'). Tap the mic to try again.')},
+    end:function(){if(!done)fin()}};
+  var go=function(){VO.h=h;cap=setTimeout(fin,10000);try{r.start();VO.busy=true}catch(e){VO.h=null;clearTimeout(cap);done=true;VO.fin=null;VO.t=null;voMsg('Couldn\'t start the microphone. '+voHelp())}};
+  if(VO.busy){VO.h=null;VO.pend=go;try{r.abort()}catch(e){}setTimeout(function(){if(VO.pend){var g=VO.pend;VO.pend=null;VO.busy=false;g()}},700)}else go();
+  render()}
 function voHelp(){return/iphone|ipad|ipod/i.test(navigator.userAgent)?'On iPhone check: Siri is on (Settings > Siri), Dictation is on (Settings > General > Keyboard), and Safari can use the microphone (Settings > Apps > Safari > Microphone). Then tap the mic and speak straight away.':'Check this site is allowed to use the microphone (the icon in the address bar), then tap the mic and try again.'}
 function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k++){var q=voParse(alts[k]);if(q.stat!=null&&q.num!=null){P=q;heard=alts[k];break}if(!P&&q.stat!=null)P=q}
   VO.on=false;VO.heard=heard;
