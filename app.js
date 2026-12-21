@@ -215,7 +215,7 @@ function pickMatch(mid){pkMsg='';
     if(S.run&&!follower()){pkMsg='The clock is still running on '+S.teams[0].name+' v '+S.teams[1].name+'. Pause it or tap Full time in Match day, then open another match here.';return}
     var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;if(!MS.md)stashMd();openMatch(m)}
   tab='vid';if(S.vid&&(S.vid.src=='yt'||V.fileURL))vOpen();window.scrollTo(0,0)}
-function modeBar(){return'<div class="mode" role="group" aria-label="Mode"><button data-a="mode" data-v="md" class="'+(MD=='md'?'on':'')+'" aria-pressed="'+(MD=='md')+'">'+(S.run&&MD=='pm'?'<i class="rdot"></i>':'')+'Match day</button><button data-a="mode" data-v="pm" class="'+(MD=='pm'?'on':'')+'" aria-pressed="'+(MD=='pm')+'">Analysis</button></div>'}
+function modeBar(){return'<div class="mode" role="group" aria-label="Mode"><button data-a="appm" data-v="md" class="'+(MD=='md'?'on':'')+'" aria-pressed="'+(MD=='md')+'">'+(S.run&&MD=='pm'?'<i class="rdot"></i>':'')+'Match day</button><button data-a="appm" data-v="pm" class="'+(MD=='pm'?'on':'')+'" aria-pressed="'+(MD=='pm')+'">Analysis</button></div>'}
 function pickTab(){var L=H.slice();if(S.ev.length&&!L.some(function(x){return x.mid==S.mid}))L.unshift(S);
   var st=function(m){var v=m.vid;return!v?'<span class="vst">No video yet</span>':v.s&&v.s[1]!=null?'<span class="vst ok">Video synced</span>':'<span class="vst mid">Video needs syncing</span>'};
   return'<div class="card"><h3>Pick a match to analyse</h3><div class="mut">Add its video, check the tags from the day, fix any that are wrong and add ones you missed.</div>'+(pkMsg?'<div class="vclip" style="border-color:var(--b)">'+esc(pkMsg)+'</div>':'')+'</div><div class="card">'+(L.length?L.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date||mDate(m)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' tags</span><br>'+st(cur?S:m)+'</span><button data-a="pmo" data-v="'+m.mid+'" class="'+(cur?'on':'')+'">'+(cur?'Continue':'Open')+'</button></div>'}).join(''):'<div class="mut">No matches yet. Log one in Match day and it will be listed here.</div>')+'</div>'}
@@ -611,7 +611,7 @@ app.addEventListener('click',function(ev){
   else if(a=='team'){S.team=+v;sel=null;subSt=null}
   else if(a=='pp'){sel=+v?S.pitch[S.team][+v-1]:0;pend=null;pc=null}
   else if(a=='ppn'){sel=+v;pend=null;pc=null}
-  else if(a=='mode')setMode(v);
+  else if(a=='appm')setMode(v);
   else if(a=='pmo')pickMatch(+v);
   else if(a=='close'){sel=null;pend=null;pc=null}
   else if(a=='st'){if(S.stats[+v].loc||S.stats[+v].po||isDl(S.stats[+v])){pend=+v;pc=null;fr=false}else logEv(+v)}
