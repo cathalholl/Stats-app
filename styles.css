@@ -108,7 +108,6 @@ html.shon,html.shon body{overflow:hidden}
  body.wv #vbox{position:fixed;left:0;top:0;width:var(--lw);max-width:none;margin:0}
  body.wv #vbox .vwrap{height:var(--vh)}
  body.wv .vstrip{height:48px}
- body.wv .vpanel>.mut{display:none}
  body.wv .vpanel .vomic .mut{font-size:.8rem}
  body.wv .vpanel .row{margin-top:6px}
  body.wv .vpanel button{padding:8px 6px}
@@ -158,3 +157,18 @@ input,textarea,select{border-radius:12px}
 .sheet{border:0;box-shadow:0 -8px 30px rgba(0,0,0,.18);border-radius:22px 22px 0 0}
 .toast{border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .board .mut,.board div{color:inherit}.board .mut{color:rgba(255,255,255,.72)}
+/* ===== Two modes: Match day (green) and Analysis (navy) ===== */
+body.anl{--g:#1d2b53;--g2:#3b5bdb;--bg:#eceff6}
+:root[data-theme="dark"] body.anl{--g:#1b2747;--bg:#0b0f18}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.anl{--g:#1b2747;--bg:#0b0f18}}
+.mode{display:flex;gap:4px;margin:0 0 8px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--tx) 9%,transparent)}
+.mode button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:600;padding:9px 6px;border-radius:11px}
+.mode button.on{background:var(--card);color:var(--tx);font-weight:700;box-shadow:var(--sh)}
+.rdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px}
+.pmh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 4px 10px}
+.vst{display:inline-block;font-size:.78rem;font-weight:600;color:var(--mut)}.vst.ok{color:#1a7f37}.vst.mid{color:#9a6700}
+@media (min-width:900px) and (orientation:landscape){
+ body:not(.wv) .mode{max-width:680px;margin-left:auto;margin-right:auto}
+ body:not(.wv) .tc-tag,body:not(.wv) .tc-pick{max-width:680px;margin:0 auto}
+}
+.pmh .lnk{flex:none}

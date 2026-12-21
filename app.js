@@ -191,11 +191,49 @@ function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k+
   VO.on=false;VO.heard=heard;
   if(!P||P.stat==null){VO.t=null;return voMsg('Heard "'+heard+'" but no stat in it. Try e.g. "hook number 10".')}
   if(P.num==null||P.num<1||P.num>40){VO.t=null;return voMsg('Heard "'+heard+'" but no player number. Try e.g. "'+S.stats[P.stat].n.toLowerCase()+' number 10".')}
-  var st=S.stats[P.stat];tab='live';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
+  var st=S.stats[P.stat];tab='tag';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
   if(st.loc||st.po||isDl(st)){pend=P.stat;pc=null;fr=!!P.free;VO.pr=P.res;VO.msg='Heard "'+heard+'". Tap where it happened on the pitch, or Skip location.';render();return}
   var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp&&!(/iphone|ipad|ipod/i.test(navigator.userAgent)))vPlay();render()}
 function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap when done':'🎤 Say a stat')+'</button><div class="mut" id="volive" style="margin-top:4px">'+(VO.on?(VO.live?'Hearing: "'+esc(VO.live)+'"':'Speak now…'):VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div>'+(SY.role=='admin'&&VO.dbg.length>1?'<div class="mut" style="font-size:.75rem;margin-top:2px">Mic check: '+esc(VO.dbg.join(' '))+'</div>':'')+'</div>'}
 document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
+// ---- Two modes: 'md' Match day (live logging) and 'pm' Analysis (video, review, add tags) ----
+var MDK='gaatracker.appmode.v1',MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
+function loadMS(){try{var m=JSON.parse(localStorage.getItem(MDK));return m&&typeof m=='object'?m:{}}catch(e){return{}}}
+function saveMS(){MS.on=MD;try{localStorage.setItem(MDK,JSON.stringify(MS))}catch(e){}}
+function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['an','Stats']]:[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']]}
+function openMatch(m){save();try{localStorage.setItem(K,JSON.stringify(m))}catch(e){}S=load()||def();newMatchUI()}
+// Keep the match day match safe while another one is open in Analysis.
+function stashMd(){MS.md={mid:S.mid,s:S.ev.length&&!S.noHist?null:JSON.parse(JSON.stringify(S))};saveMS()}
+function setMode(k){if(k==MD)return;sel=null;pend=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false;edE=null;pkMsg='';V.tag=false;V.q=null;V.dq=null;vPause();
+  if(k=='pm'){MS.md=null;MD='pm';tab='pick'}
+  else{var o=MS.md;MD='md';tab='live';
+    if(o&&o.mid!=S.mid){var m=H.filter(function(x){return x.mid==o.mid})[0]||o.s;if(m)openMatch(m);else{S.run=false;newMatch(true)}}
+    MS.md=null}
+  saveMS();window.scrollTo(0,0)}
+function pickMatch(mid){pkMsg='';
+  if(mid!=S.mid){
+    if(S.run&&!follower()){pkMsg='The clock is still running on '+S.teams[0].name+' v '+S.teams[1].name+'. Pause it or tap Full time in Match day, then open another match here.';return}
+    var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;if(!MS.md)stashMd();openMatch(m)}
+  tab='vid';if(S.vid&&(S.vid.src=='yt'||V.fileURL))vOpen();window.scrollTo(0,0)}
+function modeBar(){return'<div class="mode" role="group" aria-label="Mode"><button data-a="mode" data-v="md" class="'+(MD=='md'?'on':'')+'" aria-pressed="'+(MD=='md')+'">'+(S.run&&MD=='pm'?'<i class="rdot"></i>':'')+'Match day</button><button data-a="mode" data-v="pm" class="'+(MD=='pm'?'on':'')+'" aria-pressed="'+(MD=='pm')+'">Analysis</button></div>'}
+function pickTab(){var L=H.slice();if(S.ev.length&&!L.some(function(x){return x.mid==S.mid}))L.unshift(S);
+  var st=function(m){var v=m.vid;return!v?'<span class="vst">No video yet</span>':v.s&&v.s[1]!=null?'<span class="vst ok">Video synced</span>':'<span class="vst mid">Video needs syncing</span>'};
+  return'<div class="card"><h3>Pick a match to analyse</h3><div class="mut">Add its video, check the tags from the day, fix any that are wrong and add ones you missed.</div>'+(pkMsg?'<div class="vclip" style="border-color:var(--b)">'+esc(pkMsg)+'</div>':'')+'</div><div class="card">'+(L.length?L.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date||mDate(m)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' tags</span><br>'+st(cur?S:m)+'</span><button data-a="pmo" data-v="'+m.mid+'" class="'+(cur?'on':'')+'">'+(cur?'Continue':'Open')+'</button></div>'}).join(''):'<div class="mut">No matches yet. Log one in Match day and it will be listed here.</div>')+'</div>'}
+function pmHead(){var t=S.teams;return'<div class="pmh"><span><b class="t0">'+esc(t[0].name)+'</b> '+mScore(S,0)+' v '+mScore(S,1)+' <b class="t1">'+esc(t[1].name)+'</b></span><button data-a="tab" data-v="pick" class="lnk">Change match</button></div>'}
+function offPitch(){var o={};(S.subs||[]).forEach(function(x){if(x.team==S.team){o[x.on]=1;o[x.off]=1}});return Object.keys(o).map(Number).filter(function(n){return S.pitch[S.team].indexOf(n)<0}).sort(function(a,b){return a-b})}
+function tagTab(){var h=pmHead();
+  if(!S.vid)return h+vCard();
+  if(!vShown())return h+'<div class="card"><h3>Add tags from the video</h3><div class="mut" style="margin-bottom:8px">Show the video first. Each tag is timed from it.</div><button data-a="vshow" class="on" style="width:100%">Show video</button></div>';
+  h+=vPanel();
+  if(vS()[1]==null||!V.ready)return h;
+  var T=S.teams,off=offPitch();
+  h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+esc(t.name)+'</button>'}).join('')+'</div><div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(T[S.team].players[pn-1]||(pn==1?'GK':' '))+'</span></button>'}).join('')+'</div>'}).join('')+'</div>'+(off.length?'<div class="vlab">Subbed on or off</div><div class="chp" style="margin:0">'+off.map(function(n){return'<button data-a="ppn" data-v="'+n+'">'+esc(pname(S.team,n))+'</button>'}).join('')+'</div>':'')+'<div class="row"><button data-a="pp" data-v="0">Team event</button></div></div>';
+  var nw=(V.nw||[]).map(vEv).filter(Boolean).slice(-5).reverse();
+  return h+'<div class="card"><h3>Just added</h3>'+(nw.length?nw.map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Tap a player when you see something. The video pauses while you pick the stat.</div>')+'</div>'}
+// Change an event as a new copy, so a team match keeps the change when phones merge. Trims and lists follow it.
+function vMoved(o,n){if(S.vid&&S.vid.cl&&S.vid.cl[String(o)]){S.vid.cl[String(n)]=S.vid.cl[String(o)];delete S.vid.cl[String(o)]}if(String(V.cur)==String(o))V.cur=n;if(V.nw)V.nw=V.nw.map(function(x){return String(x)==String(o)?n:x});V.q=null}
+function vRetime(e){var c=vClock();if(!c)return;var n=JSON.parse(JSON.stringify(e));n.id=newId();n.dv=DV;n.by=me();n.sec=c.sec;n.per=c.per;S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});vMoved(e.id,n.id);V.end=vRange(n)[1];toast='§Tag moved to '+(n.per<2?'1st ':'2nd ')+fmt(n.sec)}
+
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
 var V={m:null,open:false,tag:false,ready:false,yt:null,el:null,q:null,qi:0,end:0,add:false,msg:'',err:'',fileURL:null,f:{t:-1,s:'',p:''}},VB=8,VA=4;
@@ -207,7 +245,7 @@ function vOpen(){var d=VM().vid;if(!d)return;V.open=true;V.err='';var b=vBox(),k
   else if(V.fileURL){b.innerHTML='<div class="vwrap"><video id="vfl" playsinline controls preload="metadata" src="'+V.fileURL+'"></video></div><div class="vstrip"><span>Match video</span><button data-a="vcl" class="vhide">✕ Hide video</button></div>';V.el=document.getElementById('vfl');V.el.addEventListener('loadedmetadata',function(){V.ready=true;render()})}
   else b.innerHTML=''}
 function vReset(){V.m=null;V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
-function vShown(){if(V.m)return!!(V.open&&V.m.vid&&isPlayer()&&plTab=='cl');return!!(V.open&&S.vid&&!isPlayer()&&(tab=='live'||tab=='vid'))}
+function vShown(){if(!V.m&&MD!='pm')return false;if(V.m)return!!(V.open&&V.m.vid&&isPlayer()&&plTab=='cl');return!!(V.open&&S.vid&&!isPlayer()&&(tab=='tag'||tab=='vid'))}
 function isWide(){return innerWidth>=900&&innerWidth>innerHeight}
 window.addEventListener('resize',function(){vVis()});
 function vVis(){var b=document.getElementById('vbox');var wv=!!(b&&vShown()&&b.innerHTML&&isWide());document.body.classList.toggle('wv',wv);if(!b)return;var on=!!vShown();if(!on&&b.style.display!='none')vPause();b.style.display=on&&b.innerHTML?'':'none'}
@@ -228,21 +266,18 @@ function vClock(){var s=vS(),t=vT();if(s[2]!=null&&t>=s[2])return{per:2,sec:Math
 function vTimeTxt(){var c=vClock();return c?(c.per==1?'1st half ':'2nd half ')+fmt(c.sec):'Video '+fmt(vT())}
 function vSyncTxt(){var s=vS();return s[1]==null?'Not synced yet':s[2]==null?'1st half synced':'Both halves synced'}
 function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="card vpan vpanel">';
-  if(d.src=='file'&&!V.fileURL)return h+'<h3>Match video</h3><div class="mut" style="margin-bottom:8px">Open the video file for this match again'+(d.name?' (<b>'+esc(d.name)+'</b>)':'')+'. Files stay on this phone, so they need opening once each time.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vcl">Hide</button></div></div>';
+  if(d.src=='file'&&!V.fileURL)return h+'<h3>Match video</h3><div class="mut" style="margin-bottom:8px">Open the video file for this match again'+(d.name?' (<b>'+esc(d.name)+'</b>)':'')+'. Files stay on this device, so they need opening once each time.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vcl">Hide</button></div></div>';
   if(V.err)h+='<div class="mut" style="color:var(--b);margin-bottom:6px">'+esc(V.err)+'</div>';
   if(!V.ready&&!V.err)h+='<div class="mut">Loading video…</div>';
   h+=voBox()+'<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b><span class="mut">'+vSyncTxt()+'</span></div>';
   h+='<div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on" id="vppb" aria-label="Play or pause">'+ppIco(vPlaying())+'</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button></div>';
   if(V.q)h+='<div class="vrow" style="margin-top:8px"><span>Playing clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span><span class="row" style="margin:0"><button data-a="vqn">Next</button><button data-a="vqs">Stop</button></span></div>';
   var ce=V.cur!=null&&vEv(V.cur),cr=ce&&vRange(ce);
-  if(cr)h+='<div class="vclip"><div class="vrow"><span>Clip: <b class="t'+ce.team+'">'+esc(pname(ce.team,ce.num))+'</b> · '+esc(ce.stat)+'</span><span class="mut">'+fmt(cr[0])+' to '+fmt(cr[1])+' · '+Math.round(cr[1]-cr[0])+'s'+(vTrim(ce)?' ✂':'')+'</span></div><div class="row" style="margin-top:6px"><button data-a="vcs">Clip starts here</button><button data-a="vce">Clip ends here</button>'+(vTrim(ce)?'<button data-a="vcr">Reset</button>':'')+'</div><div class="row vnud" style="margin-top:6px"><span class="mut">Start</span><button data-a="vcn" data-v="s-1">−1s</button><button data-a="vcn" data-v="s1">+1s</button><span class="mut">End</span><button data-a="vcn" data-v="e-1">−1s</button><button data-a="vcn" data-v="e1">+1s</button></div></div>';
+  if(cr)h+='<div class="vclip"><div class="vrow"><span>Clip: <b class="t'+ce.team+'">'+esc(pname(ce.team,ce.num))+'</b> · '+esc(ce.stat)+'</span><span class="mut">'+fmt(cr[0])+' to '+fmt(cr[1])+' · '+Math.round(cr[1]-cr[0])+'s'+(vTrim(ce)?' ✂':'')+'</span></div><div class="row" style="margin-top:6px"><button data-a="vcs">Clip starts here</button><button data-a="vce">Clip ends here</button>'+(vTrim(ce)?'<button data-a="vcr">Reset</button>':'')+'</div><div class="row vnud" style="margin-top:6px"><span class="mut">Start</span><button data-a="vcn" data-v="s-1">−1s</button><button data-a="vcn" data-v="s1">+1s</button><span class="mut">End</span><button data-a="vcn" data-v="e-1">−1s</button><button data-a="vcn" data-v="e1">+1s</button></div>'+(!V.m&&canDel(ce)?(V.dq==ce.id?'<div style="margin-top:10px">Delete this tag?</div><div class="row" style="margin-top:6px"><button data-a="vdn">Keep it</button><button data-a="vdy" style="color:var(--b);border-color:var(--b)">Delete tag</button></div>':'<div class="row" style="margin-top:10px"><button data-a="eed" data-v="'+ce.id+'">Edit tag</button><button data-a="vmv">Move to this moment</button><button data-a="vdq">Delete</button></div>'):'')+'</div>';
   h+='<div class="row"><button data-a="vs1"'+(s[1]!=null?' class="on"':'')+'>Throw-in is here'+(s[1]!=null?' ✓':'')+'</button><button data-a="vs2"'+(s[2]!=null?' class="on"':'')+'>2nd half starts here'+(s[2]!=null?' ✓':'')+'</button></div>';
   if(s[1]==null)h+='<div class="mut" style="margin-top:6px">Play the video to the throw-in and tap <b>Throw-in is here</b>, then do the same at the start of the 2nd half. That links every stat to its moment in the video.</div>';
-  h+='<div class="row"><button data-a="vtag"'+(V.tag?' class="on"':'')+(s[1]==null?' disabled':'')+'>'+(V.tag?'Tagging ✓ (tap to stop)':'Tag while watching')+'</button><button data-a="vcl">Hide video</button></div>';
-  if(V.tag)h+='<div class="mut" style="margin-top:6px">Tagging: log stats on the Live screen as you watch. Each one is timed from the video, not the match clock. The video pauses when you tap a player.</div>';
   return h+'</div>'}
-function videoTab(){var t=S.teams||[],has=1;return'<div class="card"><h3>Video analysis</h3><div class="mut">'+(has?'Match: <b class="t0">'+esc((t[0]||{}).name||'Home')+'</b> v <b class="t1">'+esc((t[1]||{}).name||'Away')+'</b>. To work on an older match, open it from Stats > History first.':'Start or open a match first, then add its video here.')+'</div></div>'+vTop()+(has?vCard():'')}
-function vTop(){if(vShown())return vPanel();if(S.vid&&!isPlayer()&&tab=='live'&&(S.vid.src=='yt'||V.fileURL||1))return'<div class="vshowbar"><span>▶ Match video is hidden</span><button data-a="vshow" class="on">Show video</button></div>';return''}
+function videoTab(){return pmHead()+(S.vid&&vShown()?vPanel():'')+vCard()+(S.vid&&vS()[1]!=null?'':log())}
 function vClips(){var f=V.f;return vSo(VM(),VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)&&(!f.s||e.stat==f.s)&&(!f.p||f.p==e.team+':'+e.num)}))}
 function vSo(m,L){var st=(m.stats||S.stats).map(function(x){return x.n});return L.slice().sort(function(a,b){var i=st.indexOf(a.stat),j=st.indexOf(b.stat);if(i<0)i=99;if(j<0)j=99;return(i-j)||((a.per||1)-(b.per||1))||(a.sec-b.sec)})}
 function vRes(e){return e.res?(e.res=='won'?'won':'lost'):e.ret?(e.ret=='retained'?'retained':'lost'):''}
@@ -252,9 +287,9 @@ function vRows(m,L,showTeam,pn){var out='',last=null;L.forEach(function(e){if(e.
 function vSum(who,stat,n){return'<div class="vsum"><div><div class="mut">Showing</div><b>'+who+'</b><div>'+stat+' · '+n+' clip'+(n==1?'':'s')+'</div></div></div>'}
 
 function vCard(){
-  if(!VM().vid)return'<div class="card"><h3>Match video</h3><div class="mut" style="margin-bottom:8px">Optional. Add the match video to watch any stat as a clip, group clips (all your wides, say), or tag stats while you rewatch.</div><div class="row" style="margin-top:0"><button data-a="vadd">Add video</button></div></div>';
+  if(!VM().vid)return'<div class="card"><h3>Match video</h3><div class="mut" style="margin-bottom:8px">Add the match video, then line it up with the throw-in. Every tag from the day becomes a clip you can check, and you can add new ones as you watch. The tags below can be fixed without a video.</div><div class="row" style="margin-top:0"><button data-a="vadd">Add video</button></div></div>';
   var s=vS(),f=V.f,h='<div class="card"><h3>Video clips</h3>';
-  h+='<div class="row" style="margin-top:0">'+(vShown()?'':'<button data-a="vshow" class="on">Show video</button>')+'<button data-a="vtag"'+(s[1]==null?' disabled':'')+'>'+(V.tag?'Stop tagging':'Tag while watching')+'</button></div>';
+  h+=(vShown()?'':'<div class="row" style="margin-top:0"><button data-a="vshow" class="on">Show video</button></div>');
   if(s[1]==null)return h+'<div class="mut" style="margin-top:8px">Not synced yet. Show the video, play it to the throw-in and tap <b>Throw-in is here</b>. Then every stat becomes a clip.</div>'+vRm()+'</div>';
   var tev=VM().ev.filter(function(e){return vAt(e)!=null&&(f.t<0||e.team==f.t)}),cnt={};tev.forEach(function(e){cnt[e.stat]=(cnt[e.stat]||0)+1});
   var ch=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(String(v))+'" class="'+(on?'on':'')+'">'+l+'</button>'};
@@ -270,7 +305,7 @@ function vCard(){
   h+='<div class="vset"><button data-a="vso" class="lnk" style="width:100%;text-align:left">Clip length: '+vLen()[0]+'s before · '+vLen()[1]+'s after '+(V.so?'▴':'▾')+'</button>'+(V.so?'<div class="mut" style="margin:6px 0 0">For clips you haven\'t trimmed.</div><div class="row vlen" style="margin-top:4px"><button data-a="vln" data-v="b-1">−</button><span><b>'+vLen()[0]+'s</b> before</span><button data-a="vln" data-v="b1">+</button><button data-a="vln" data-v="a-1">−</button><span><b>'+vLen()[1]+'s</b> after</span><button data-a="vln" data-v="a1">+</button></div><div class="mut" style="margin:6px 0">To change one clip, play it and use the trim box under the video.</div>':'')+'</div>'+(miss?'<div class="mut" style="margin-top:6px">'+miss+' stat'+(miss==1?'':'s')+' from the 2nd half need'+(miss==1?'s':'')+' the 2nd half synced.</div>':'');
   return h+vRm()+'</div>'}
 function vRm(){if(V.rmq)return'<div class="vclip" style="border-color:var(--b)"><div style="margin-bottom:6px">Remove this video from the match? Your stats stay. Sync points and clip trims are cleared.'+(VM().vid.src=='yt'?' The video stays on YouTube.':'')+'</div><div class="row" style="margin-top:0"><button data-a="vrn">Keep it</button><button data-a="vry" style="color:var(--b);border-color:var(--b)">Remove video</button></div></div>';return'<div class="mut" style="margin-top:10px">'+(VM().vid.src=='yt'?'YouTube video':'Video file '+esc(VM().vid.name||''))+' · <button class="lnk" data-a="vrm">Remove video</button></div>'}
-function vAddBox(){if(!V.add)return'';return'<div class="bd" data-a="vax"></div><div class="sheet"><h3>Add match video</h3><label for="vurl">YouTube link (Unlisted is fine)</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(V.url||'')+'">'+(V.msg?'<div class="mut" style="color:var(--b);margin-top:6px">'+esc(V.msg)+'</div>':'')+'<div class="row"><button data-a="vok" class="on">Use this link</button></div><div class="mut" style="margin:14px 0 6px">Or a video saved on this phone. It is never uploaded; it stays on this phone.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vax">Cancel</button></div></div>'}
+function vAddBox(){if(!V.add)return'';return'<div class="bd" data-a="vax"></div><div class="sheet"><h3>Add match video</h3><label for="vurl">YouTube link (Unlisted is fine)</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(V.url||'')+'">'+(V.msg?'<div class="mut" style="color:var(--b);margin-top:6px">'+esc(V.msg)+'</div>':'')+'<div class="row"><button data-a="vok" class="on">Use this link</button></div><div class="mut" style="margin:14px 0 6px">Or a video saved on this device. It opens straight from here and is never uploaded.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vax">Cancel</button></div></div>'}
 function vPlayClip(){var e=vEv(V.q[V.qi]),r=e&&vRange(e);if(!r){V.qi++;if(V.qi<V.q.length)return vPlayClip();V.q=null;return}V.cur=e.id;vSeek(r[0]);V.end=r[1];V.qt=Date.now();vPlay()}
 function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   if(a=='vadd'){V.add=true;V.msg='';V.url=''}
@@ -285,7 +320,10 @@ function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   else if(a=='vsk'){V.q=null;vSeek(vT()+(+v))}
   else if(a=='vpp'){if(vPlaying())vPause();else vPlay();setTimeout(render,150)}
   else if(a=='vs1'||a=='vs2'){if(!V.ready)return true;VM().vid.s=VM().vid.s||{};VM().vid.s[a=='vs1'?1:2]=Math.round(vT()*10)/10;toast='§'+(a=='vs1'?'Throw-in':'2nd half start')+' set at video '+fmt(vT())}
-  else if(a=='vtag'){V.tag=!V.tag;if(V.tag){vOpen();tab='live';sel=null;setTimeout(function(){window.scrollTo(0,0)},0)}else{tab='vid';sel=null;setTimeout(function(){var c=[].filter.call(document.querySelectorAll('#app h3'),function(h){return h.textContent=='Video clips'})[0];if(c)c.scrollIntoView({block:'start'});else window.scrollTo(0,0)},50)}}
+  else if(a=='vdq')V.dq=V.cur;
+  else if(a=='vdn')V.dq=null;
+  else if(a=='vdy'){var e=vEv(V.cur);if(e&&canDel(e)){S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));if(S.vid.cl)delete S.vid.cl[String(e.id)];toast='§Tag deleted'}V.dq=null;V.cur=null;V.q=null;vPause()}
+  else if(a=='vmv'){var e=vEv(V.cur);if(!e||!V.ready||!canDel(e))return true;vRetime(e)}
   else if(a=='vln'){var k=v[0],d=+v.slice(1),L=vLen();VM().vid.b=L[0];VM().vid.a=L[1];VM().vid[k]=Math.max(k=='b'?0:1,Math.min(60,VM().vid[k]+d))}
   else if(a=='vcs'||a=='vce'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null||!V.ready)return true;var r=vTrim(e)||vLen(),now=vT();var st=t-r[0],en=t+r[1];if(a=='vcs'){st=now;if(en<=st+1)en=st+5}else{en=now;if(st>=en-1)st=en-5}st=Math.max(0,st);VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=[Math.round((t-st)*10)/10,Math.round((en-t)*10)/10];V.end=en;toast='§'+'Clip '+(a=='vcs'?'start':'end')+' set · '+Math.round(en-st)+'s long'}
   else if(a=='vcn'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null)return true;var r=(vTrim(e)||vLen()).slice(),d=+v.slice(1);if(v[0]=='s'){r[0]=Math.min(t,Math.max(-(r[1]-1),r[0]-d))}else{r[1]=Math.max(-(r[0]-1),r[1]+d)}r=[Math.round(r[0]*10)/10,Math.round(r[1]*10)/10];VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=r;var st=t-r[0],en=t+r[1];V.end=en;if(V.ready){vSeek(v[0]=='s'?st:Math.max(st,en-3));vPlay()}}
@@ -295,7 +333,7 @@ function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   else if(a=='vqa'){var cl=vClips();if(!cl.length)return true;vOpen();V.q=cl.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
   else if(a=='vqn'){if(V.q){V.qi++;if(V.qi<V.q.length)vPlayClip();else{V.q=null;vPause()}}}
   else if(a=='vqs'){V.q=null;vPause()}
-  else if(a=='vcp'){var e=VM().ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var r=vRange(e);vOpen();V.q=null;V.cur=e.id;vWhenReady(function(){vSeek(r[0]);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
+  else if(a=='vcp'){var e=VM().ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var r=vRange(e);vOpen();V.q=null;V.dq=null;V.cur=e.id;vWhenReady(function(){vSeek(r[0]);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
   else return false;
   if(toast&&toast[0]=='§'){clearTimeout(tt);tt=setTimeout(function(){toast='';render()},3000)}
   return true}
@@ -314,11 +352,13 @@ app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typi
 function render(){
   var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),vcE=q('.vcl'),vcY=vcE?vcE.scrollTop:0,rpE=q('.rep'),rpY=rpE?rpE.querySelector('.repin').scrollTop:0,shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var vc2=q('.vcl');if(vc2&&vcY)vc2.scrollTop=vcY;vVis();var r2=q('.rep');if(rpE&&r2&&r2.getAttribute('data-k')==rpE.getAttribute('data-k'))r2.parentNode.replaceChild(rpE,r2);var r3=q('.rep');if(r3&&rpY&&rpE&&(r3.getAttribute('data-k')||'').split('|').slice(0,2).join()==(rpE.getAttribute('data-k')||'').split('|').slice(0,2).join())r3.querySelector('.repin').scrollTop=rpY;var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!(s2||q('.rep')));if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
 function renderX(){
-  var tabs=[['live','Live'],['an','Stats'],['vid','Video'],['tms','Teams'],['set','Setup']];
+  if((tab=='live'||tab=='tms'||tab=='set')&&MD!='md'){MD='md';MS.md=null;saveMS()}
+  V.tag=!!(MD=='pm'&&tab=='tag'&&S.vid&&vS()[1]!=null&&V.open);document.body.classList.toggle('anl',MD=='pm'&&!isPlayer()&&tab!='login');
+  var tabs=modeTabs();
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){app.innerHTML=updBar()+onbView();return}
   if(isPlayer()){app.innerHTML=plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div><div class="tc tc-'+tab+'">'+({live:function(){return vTop()+live()},log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
+  app.innerHTML=updBar()+modeBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div><div class="tc tc-'+tab+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -330,7 +370,7 @@ function live(){
   return h;
 }
 function sheet(){
-  if(sel==null||tab!='live')return'';
+  if(sel==null||(tab!='live'&&tab!='tag'))return'';
   if(pend!=null){var ps=S.stats[pend];if(ps.po)return poSheet(ps);if(isDl(ps))return dlSheet(ps);return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>'+dirBan()+'<div class="mut">Tap where it was taken.</div><div class="chp" style="margin:8px 0 0"><button data-a="fr" data-v="0" class="'+(fr?'':'on')+'">Open play</button><button data-a="fr" data-v="1" class="'+(fr?'on':'')+'">Free</button></div>'+pitch(dirArrow(),1)+'<div class="row"><button data-a="back">Back</button><button data-a="skip">Skip location</button></div></div>'}
   return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+'</h3><div class="sg">'+stOrder().map(function(i){var s=S.stats[i];return'<button data-a="st" data-v="'+i+'" class="'+(s.p?'on':'')+'">'+esc(s.n)+(s.p?' <span class="mut">+'+s.p+'</span>':'')+'</button>'}).join('')+'</div><div class="row"><button data-a="close">Cancel</button></div></div>';
 }
@@ -388,7 +428,7 @@ var warn=false;
 function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><div class="sheet"><h3>Switch to 1st half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Do you want to reset it to 00:00? Logged events are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="w1" class="on">Reset clock to 00:00</button><button data-a="w2">Keep the clock as it is</button><button data-a="w0">Cancel</button></div></div>'}
 var nm=false,subSt=null,showLog=false;
 function newMatch(keep){var d=def();d.stats=S.stats;d.mode=S.mode;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
-function newMatchUI(){vReset();nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=0;poH=0;poOff={};dlT=0;dlH=0;dlOff={};mapT=0;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
+function newMatchUI(){vReset();V.nw=[];V.fileURL=(V.files||{})[S.mid]||null;nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=0;poH=0;poOff={};dlT=0;dlH=0;dlOff={};mapT=0;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
 function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="nrep">Save match report first</button><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
 function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(S.mode=='simple'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
@@ -507,7 +547,7 @@ var PAL=['#ffe600','#1f6feb','#e5484d','#ff8c00','#8250df'],PAL2=['#1f6feb','#ff
 function scol(ls,i){var n=String(ls[i].n).toLowerCase();if(/^goal/.test(n))return'#ffe600';if(/^point/.test(n))return'#ffffff';if(/^wide/.test(n))return'#e5484d';var k=0;for(var j=0;j<i;j++)if(!/^(goal|point|wide)/.test(String(ls[j].n).toLowerCase()))k++;return PAL2[k%5]}
 function pitch(inner,click){var L='fill="none" stroke="#fff" stroke-width=".5"',ls='';[13,20,45,65,72.5,80,100,125,132].forEach(function(x){ls+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="90" '+L+(x==72.5?'':' opacity=".6"')+'/>'});return'<svg class="pm" viewBox="0 0 145 90"'+(click?' data-a="loc"':'')+' role="img" aria-label="Pitch"><rect x=".25" y=".25" width="144.5" height="89.5" '+L+'/>'+ls+'<rect x="0" y="35.5" width="13" height="19" '+L+'/><rect x="0" y="38" width="4.5" height="14" '+L+'/><rect x="132" y="35.5" width="13" height="19" '+L+'/><rect x="140.5" y="38" width="4.5" height="14" '+L+'/><path d="M20 32A13 13 0 0 1 20 58M125 32A13 13 0 0 0 125 58" '+L+' opacity=".6"/>'+(inner||'')+'</svg>'}
 var HOW={clean:'cleanly',break:'breaking ball'};
-function logEv(i,x,y,res,how){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(V.tag&&S.vid){var vc=vClock();if(vc){e.sec=vc.sec;e.per=vc.per}}var vt=VO.t;if(vt&&vt.i==i&&vt.num==sel&&vt.team==S.team){e.sec=vt.sec;e.per=vt.per;e.vo=1;VO.t=null}if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(how)e.how=how;if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+(how?' '+HOW[how]:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
+function logEv(i,x,y,res,how){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(V.tag&&S.vid){var vc=vClock();if(vc){e.sec=vc.sec;e.per=vc.per}}var vt=VO.t;if(vt&&vt.i==i&&vt.num==sel&&vt.team==S.team){e.sec=vt.sec;e.per=vt.per;e.vo=1;VO.t=null}if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(how)e.how=how;if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+(how?' '+HOW[how]:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;if(V.tag)V.nw=(V.nw||[]).concat(e.id);clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
 var flipS={},mapP=0,sMk='sh',sMo=0,sMp='';
 function secPitch(t,pts,rows,ok,lbl,nm){var C=[[0,30],[30,60],[60,90]],cells={},o='';
   pts.forEach(function(q){for(var i=0;i<rows.length;i++)if(q.d>=rows[i][0]&&q.d<rows[i][1]){var j=q.y<.33?0:q.y>.67?2:1,k=i+','+j;cells[k]=cells[k]||[0,0];cells[k][1]++;if(ok(q.e))cells[k][0]++;break}});
@@ -528,14 +568,17 @@ function shotmap(){
   h+='<h3 style="margin-top:12px">By distance from goal</h3>'+bands.map(function(b){return shrow(b[0],sl.filter(function(e){var d=(1-e.x)*145;return d>=b[1]&&d<b[2]}))}).join('')+'<h3 style="margin-top:12px">By side</h3>'+['Left','Centre','Right'].map(function(l,i){return shrow(l,sl.filter(function(e){return lane(e)==i}))}).join('')+'<h3 style="margin-top:12px">By source</h3>'+shrow('Open play',inb.filter(function(e){return!e.src}))+shrow('Frees',inb.filter(function(e){return e.src}))+'</div>';
   return h;
 }
-app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a="pp"]');if(b&&V.tag&&vPlaying())vPause()},true);
+app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a="pp"],[data-a="ppn"]');if(b&&V.tag&&vPlaying())vPause()},true);
 app.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v;
-  if(a=='tab'){tab=v;sel=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false}
+  if(a=='tab'){if(v=='vid'&&tab=='tag'||v=='tag'){V.q=null;if(S.vid&&(S.vid.src=='yt'||V.fileURL)&&v=='tag')vOpen()}tab=v;sel=null;edE=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false}
   else if(a=='run'){S.run=!S.run;if(S.run&&S.ft)delete S.ft}
   else if(a=='per'){if(+v==1&&(S.per!=1||S.sec>0))warn=true;else if(+v==2&&S.per!=2)warn2=true;else S.per=+v}
   else if(a=='team'){S.team=+v;sel=null;subSt=null}
   else if(a=='pp'){sel=+v?S.pitch[S.team][+v-1]:0;pend=null;pc=null}
+  else if(a=='ppn'){sel=+v;pend=null;pc=null}
+  else if(a=='mode')setMode(v);
+  else if(a=='pmo')pickMatch(+v);
   else if(a=='close'){sel=null;pend=null;pc=null}
   else if(a=='st'){if(S.stats[+v].loc||S.stats[+v].po||isDl(S.stats[+v])){pend=+v;pc=null;fr=false}else logEv(+v)}
   else if(a=='loc'){var r=b.getBoundingClientRect(),lx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),ly=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));if(S.team==1){lx=1-lx;ly=1-ly}if(isDl(S.stats[pend])&&pc&&pc.x!=null){pc.tx=lx;pc.ty=ly;pc.d=1}else if(S.stats[pend].po||isDl(S.stats[pend]))pc={x:lx,y:ly};else logEv(pend,lx,ly)}
@@ -565,7 +608,7 @@ app.addEventListener('click',function(ev){
   else if(a=='dh')dlH=+v
   else if(a=='dr')dlOff[v]=!dlOff[v]
   else if(a=='mo')mapOff[v]=!mapOff[v]
-  else if(a=='undo'){for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
+  else if(a=='undo'){var lt=V.tag&&(V.nw||[]).length?vEv(V.nw.pop()):null;if(lt){S.ev=S.ev.filter(function(x){return x!==lt});if(S.tid)S.del=(S.del||[]).concat(String(lt.id))}else for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
   else if(a=='del'){S.ev=S.ev.filter(function(e){return String(e.id)!=v});if(S.tid)S.del=(S.del||[]).concat(String(v))}
   else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value).catch(function(){document.execCommand('copy')})}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
   else if(a=='saveset'){
@@ -706,6 +749,7 @@ function hAct(a,v){
   else if(a=='hd')hDel=+v;
   else if(a=='hd0')hDel=null;
   else if(a=='hd1'){if(hDel==S.mid)S.noHist=1;markDel(hDel);H=H.filter(function(x){return x.mid!=hDel});saveH();hDel=null}
+  else if(a=='ho'&&MD=='pm'){pickMatch(+v);if(pkMsg)tab='pick'}
   else if(a=='ho'){var m=H.filter(function(x){return x.mid==+v})[0];if(m){if(!S.tid)S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI();tab='an';stSub='m'}}
   else return false;
   return true;
@@ -957,7 +1001,7 @@ function ftBox(){if(!ftE||tab!='live')return'';var a=tally(0),b=tally(1),T=S.tea
   if(ftE==1)return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time?</h3><div class="mut" style="margin-bottom:8px">Stops the clock at '+fmt(S.sec)+'.'+(S.tid?' The match leaves "Live now" for every coach on the team.':'')+' You can reopen it later to log missed stats.</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="fx">Cancel</button><button data-a="fty" class="on">Full time</button></div></div>';
   var w=a.tot==b.tot?'Draw':(a.tot>b.tot?T[0].name:T[1].name)+' win by '+Math.abs(a.tot-b.tot);
   return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 4px"><b class="t0">'+esc(T[0].name)+'</b><b style="font-size:1.4rem">'+tstr(a)+' v '+tstr(b)+'</b><b class="t1">'+esc(T[1].name)+'</b></div><div class="mut" style="text-align:center;margin-bottom:10px">'+esc(w)+' · saved in History</div><div class="sg" style="grid-template-columns:1fr"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button><button data-a="ftn">Start a new match</button><button data-a="fx">Done</button></div></div>'}
-function edBox(){if(!edE||tab!='live')return'';var e=edE,T=S.teams,opt=function(v,l,on){return'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(l)+'</option>'};
+function edBox(){if(!edE||(tab!='live'&&tab!='vid'&&tab!='tag'))return'';var e=edE,T=S.teams,opt=function(v,l,on){return'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(l)+'</option>'};
   var pl=[opt(0,'Team',e.num==0)];for(var n=1;n<=30;n++)pl.push(opt(n,'#'+n+(T[e.team].players[n-1]?' '+T[e.team].players[n-1]:''),e.num==n));
   var st=S.stats.map(function(x){return opt(x.n,x.n,x.n==e.stat)});if(!S.stats.some(function(x){return x.n==e.stat}))st.unshift(opt(e.stat,e.stat,true));
   var sd=S.stats.filter(function(x){return x.n==e.stat})[0]||{},isShot=sd.loc&&!sd.po&&!isDl(sd);
@@ -979,7 +1023,7 @@ function edSave(){edRead();var e=edE,o=S.ev.filter(function(x){return String(x.i
   delete n.res;delete n.how;delete n.ret;delete n.src;
   if(sd.po){n.res=e.res||'won';if(e.how)n.how=e.how}else if(isDl(sd))n.ret=e.ret||'retained';else if(e.src&&sd.loc)n.src='free';if(!isDl(sd)){delete n.tx;delete n.ty}
   S.ev=S.ev.filter(function(x){return x!==o});if(S.tid)S.del=(S.del||[]).concat(String(o.id));
-  S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});edE=null;toast='Event updated'}
+  S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});vMoved(o.id,n.id);edE=null;toast='§Tag updated';clearTimeout(tt);tt=setTimeout(function(){toast='';render()},3000)}
 function xAct(a,v){
   if(a=='cset'){clkE=true}
   else if(a=='cx')clkE=false;
@@ -1084,6 +1128,7 @@ if('serviceWorker' in navigator){
   });
 }
 
+if(MD=='pm'&&tab=='live')tab=S.vid?'vid':'pick';
 render();wake();
 
 // ---- Match report (2-page PDF made on the phone) ----
@@ -1268,4 +1313,4 @@ app.addEventListener('change',function(ev){var id=ev.target.id||'';
   if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
 app.addEventListener('change',function(ev){var id=ev.target.id||'';
   if(id=='vfp'){V.f.p=ev.target.value;render()}
-  else if(id=='vfile'){var f=ev.target.files&&ev.target.files[0];if(!f)return;if(V.fileURL)try{URL.revokeObjectURL(V.fileURL)}catch(e){}V.fileURL=URL.createObjectURL(f);var keep=S.vid&&S.vid.src=='file'&&S.vid.name==f.name;S.vid={src:'file',name:f.name,s:keep?S.vid.s||{}:{}};V.add=false;save();vOpen();render()}});
+  else if(id=='vfile'){var f=ev.target.files&&ev.target.files[0];if(!f)return;if(V.fileURL)try{URL.revokeObjectURL(V.fileURL)}catch(e){}V.fileURL=URL.createObjectURL(f);V.files=V.files||{};V.files[S.mid]=V.fileURL;var keep=S.vid&&S.vid.src=='file'&&S.vid.name==f.name;S.vid={src:'file',name:f.name,s:keep?S.vid.s||{}:{}};V.add=false;save();vOpen();render()}});
