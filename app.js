@@ -141,6 +141,43 @@ function plClipAct(a,v){
   else if(a=='pvq'){if(!V.m)return true;var C=plClipShown(V.m);if(!C.length)return true;vOpen();V.q=C.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
   else return false;
   return true}
+// ---- Voice tagging (video analysis): tap the mic, say "hook number 10" ----
+var VO={on:false,t:null,heard:'',msg:'',rec:null,wp:false};
+var NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
+function voSup(){return window.SpeechRecognition||window.webkitSpeechRecognition}
+function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?outs?|kick[\s-]?outs?/g,'puckout').replace(/no\.|num\.|#/g,' number ').replace(/[^a-z0-9\/ ]+/g,' ').replace(/\s+/g,' ')+' ';
+  // numbers: "twenty one" -> 21, words -> digits
+  t=t.replace(/\b(twenty) (one|two|three|four|five|six|seven|eight|nine)\b/g,function(m,a,b){return' '+(20+NUMW[b])+' '}).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty)\b/g,function(m){return NUMW[m]});
+  var has=function(k){return(' '+t+' ').indexOf(' '+k+' ')>=0};
+  // stat: full names, parts of names split by "/", and unique first words
+  var first={};S.stats.forEach(function(x){var w=String(x.n).toLowerCase().split(/\s+/)[0];first[w]=(first[w]||0)+1});
+  var best=null,bl=0;S.stats.forEach(function(x,i){var n=String(x.n).toLowerCase(),keys=[n].concat(n.split('/')),w=n.split(/\s+/)[0];if(first[w]==1)keys.push(w);if(x.po)keys.push('puckout');if(isDl(x))keys.push('ball in');
+    keys.forEach(function(k){k=k.trim();if(k&&has(k)&&k.length>bl){best=i;bl=k.length}})});
+  var num=null,m=t.match(/number (\d{1,2})\b/)||t.match(/\b(\d{1,2})\b(?!.*\b\d{1,2}\b)/);if(m)num=+m[1];
+  var team=S.team;S.teams.forEach(function(x,k){var n=String(x.name||'').toLowerCase().trim();if(n.length>=3&&has(n))team=k});
+  if(/\b(their|them|they|opposition|opponents?|other team)\b/.test(t))team=1-S.team;
+  var res=null;if(best!=null){var st=S.stats[best];if(st.po)res=/\blost\b/.test(t)?'lost':/\b(won|win)\b/.test(t)?'won':null;else if(isDl(st))res=/\blost\b/.test(t)?'lost':/\bretained|kept\b/.test(t)?'retained':null}
+  return{stat:best,num:num,team:team,free:/\bfree\b/.test(t)&&best!=null&&!/^free/i.test(S.stats[best].n),res:res}}
+function voMsg(m){VO.msg=m;VO.on=false;render()}
+function voStart(){var SR=voSup();
+  if(!SR){var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),hs=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);return voMsg(ios&&hs?'Voice isn\'t available in the iPhone home screen app (an Apple limit). Open the app in Safari, or on a laptop in Chrome or Edge.':'Voice isn\'t supported in this browser. Try Chrome, Edge or Safari.')}
+  if(VO.on){try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render();return}
+  var vc=vClock();if(!vc)return voMsg('Sync the throw-in first, so stats can be timed from the video.');
+  VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.on=true;
+  var r=new SR();VO.rec=r;r.lang='en-IE';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;var done=false;
+  r.onresult=function(ev){done=true;var alts=[].slice.call(ev.results[0]).map(function(a){return a.transcript});voHeard(alts)};
+  r.onerror=function(ev){done=true;VO.t=null;voMsg(ev.error=='not-allowed'||ev.error=='service-not-allowed'?'Microphone access is blocked. Allow the microphone for this site in your browser settings'+(/iphone|ipad/i.test(navigator.userAgent)?', and turn on Dictation in Settings > General > Keyboard.':'.'):ev.error=='no-speech'?'Didn\'t hear anything. Tap the mic and try again.':'Voice stopped ('+ev.error+'). Tap the mic to try again.')};
+  r.onend=function(){if(!done){VO.t=null;voMsg('Didn\'t hear anything. Tap the mic and try again.')}};
+  try{r.start()}catch(e){VO.t=null;voMsg('Couldn\'t start the microphone.')}render()}
+function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k++){var q=voParse(alts[k]);if(q.stat!=null&&q.num!=null){P=q;heard=alts[k];break}if(!P&&q.stat!=null)P=q}
+  VO.on=false;VO.heard=heard;
+  if(!P||P.stat==null){VO.t=null;return voMsg('Heard "'+heard+'" but no stat in it. Try e.g. "hook number 10".')}
+  if(P.num==null||P.num<1||P.num>40){VO.t=null;return voMsg('Heard "'+heard+'" but no player number. Try e.g. "'+S.stats[P.stat].n.toLowerCase()+' number 10".')}
+  var st=S.stats[P.stat];tab='live';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
+  if(st.loc||st.po||isDl(st)){pend=P.stat;pc=null;fr=!!P.free;VO.pr=P.res;VO.msg='Heard "'+heard+'". Tap where it happened on the pitch, or Skip location.';render();return}
+  var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp)vPlay();render()}
+function voBox(){if(!V.tag)return'';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap to cancel':'🎤 Say a stat')+'</button><div class="mut" style="margin-top:4px">'+(VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
+document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
 var V={m:null,open:false,tag:false,ready:false,yt:null,el:null,q:null,qi:0,end:0,add:false,msg:'',err:'',fileURL:null,f:{t:-1,s:'',p:''}},VB=8,VA=4;
@@ -174,7 +211,7 @@ function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="car
   if(d.src=='file'&&!V.fileURL)return h+'<h3>Match video</h3><div class="mut" style="margin-bottom:8px">Open the video file for this match again'+(d.name?' (<b>'+esc(d.name)+'</b>)':'')+'. Files stay on this phone, so they need opening once each time.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vcl">Hide</button></div></div>';
   if(V.err)h+='<div class="mut" style="color:var(--b);margin-bottom:6px">'+esc(V.err)+'</div>';
   if(!V.ready&&!V.err)h+='<div class="mut">Loading video…</div>';
-  h+='<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b><span class="mut">'+vSyncTxt()+'</span></div>';
+  h+=voBox()+'<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b><span class="mut">'+vSyncTxt()+'</span></div>';
   h+='<div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on" id="vppb" aria-label="Play or pause">'+ppIco(vPlaying())+'</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button></div>';
   if(V.q)h+='<div class="vrow" style="margin-top:8px"><span>Playing clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span><span class="row" style="margin:0"><button data-a="vqn">Next</button><button data-a="vqs">Stop</button></span></div>';
   var ce=V.cur!=null&&vEv(V.cur),cr=ce&&vRange(ce);
@@ -220,6 +257,7 @@ function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   else if(a=='vax')V.add=false;
   else if(a=='vok'){var el=document.getElementById('vurl'),u=el?el.value:'',id=ytId(u);V.url=u;if(!id){V.msg='That doesn\'t look like a YouTube link. Copy it from Share in the YouTube app.';return true}VM().vid={src:'yt',id:id,s:(VM().vid&&VM().vid.id==id&&VM().vid.s)||{}};V.add=false;vOpen()}
   else if(a=='vshow')vOpen();
+  else if(a=='vmic'){voStart();return true}
   else if(a=='vcl'){V.open=false;V.tag=false;V.q=null;vPause()}
   else if(a=='vrm')V.rmq=true;
   else if(a=='vrn')V.rmq=false;
@@ -449,7 +487,7 @@ var PAL=['#ffe600','#1f6feb','#e5484d','#ff8c00','#8250df'],PAL2=['#1f6feb','#ff
 function scol(ls,i){var n=String(ls[i].n).toLowerCase();if(/^goal/.test(n))return'#ffe600';if(/^point/.test(n))return'#ffffff';if(/^wide/.test(n))return'#e5484d';var k=0;for(var j=0;j<i;j++)if(!/^(goal|point|wide)/.test(String(ls[j].n).toLowerCase()))k++;return PAL2[k%5]}
 function pitch(inner,click){var L='fill="none" stroke="#fff" stroke-width=".5"',ls='';[13,20,45,65,72.5,80,100,125,132].forEach(function(x){ls+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="90" '+L+(x==72.5?'':' opacity=".6"')+'/>'});return'<svg class="pm" viewBox="0 0 145 90"'+(click?' data-a="loc"':'')+' role="img" aria-label="Pitch"><rect x=".25" y=".25" width="144.5" height="89.5" '+L+'/>'+ls+'<rect x="0" y="35.5" width="13" height="19" '+L+'/><rect x="0" y="38" width="4.5" height="14" '+L+'/><rect x="132" y="35.5" width="13" height="19" '+L+'/><rect x="140.5" y="38" width="4.5" height="14" '+L+'/><path d="M20 32A13 13 0 0 1 20 58M125 32A13 13 0 0 0 125 58" '+L+' opacity=".6"/>'+(inner||'')+'</svg>'}
 var HOW={clean:'cleanly',break:'breaking ball'};
-function logEv(i,x,y,res,how){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(V.tag&&S.vid){var vc=vClock();if(vc){e.sec=vc.sec;e.per=vc.per}}if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(how)e.how=how;if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+(how?' '+HOW[how]:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
+function logEv(i,x,y,res,how){var s=S.stats[i],e={id:newId(),sec:S.sec,per:S.per,team:S.team,num:sel,stat:s.n,p:s.p,dv:DV,by:me()};if(V.tag&&S.vid){var vc=vClock();if(vc){e.sec=vc.sec;e.per=vc.per}}var vt=VO.t;if(vt&&vt.i==i&&vt.num==sel&&vt.team==S.team){e.sec=vt.sec;e.per=vt.per;e.vo=1;VO.t=null}if(x!=null){e.x=+x.toFixed(3);e.y=+y.toFixed(3)}if(res){if(isDl(s))e.ret=res;else e.res=res}if(how)e.how=how;if(fr&&!s.po&&!isDl(s)&&s.loc)e.src='free';S.ev.push(e);toast=s.n+(e.src?' (free)':'')+(res?' '+res:'')+(how?' '+HOW[how]:'')+' · '+pname(S.team,sel);sel=null;pend=null;pc=null;fr=false;clearTimeout(tt);tt=setTimeout(function(){toast='';render()},4000);if(navigator.vibrate)try{navigator.vibrate(15)}catch(ex){}}
 var flipS={},mapP=0,sMk='sh',sMo=0,sMp='';
 function secPitch(t,pts,rows,ok,lbl,nm){var C=[[0,30],[30,60],[60,90]],cells={},o='';
   pts.forEach(function(q){for(var i=0;i<rows.length;i++)if(q.d>=rows[i][0]&&q.d<rows[i][1]){var j=q.y<.33?0:q.y>.67?2:1,k=i+','+j;cells[k]=cells[k]||[0,0];cells[k][1]++;if(ok(q.e))cells[k][0]++;break}});

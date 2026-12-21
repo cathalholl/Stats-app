@@ -98,3 +98,5 @@ html.shon,html.shon body{overflow:hidden}
 
 .vstrip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#11151b;color:#cfd6df;font-size:.9rem}.vstrip .vhide{flex:none;margin:0;padding:8px 14px;background:#fff;color:#14181f;border:0;border-radius:10px;font-weight:700}
 .vshowbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--a);border-radius:12px;background:var(--sel)}.vshowbar button{flex:none;margin:0;padding:8px 14px}
+
+.vomic{margin-bottom:10px}.vomic button{width:100%;font-size:1.1rem;font-weight:700;padding:14px}.vomic button.lis{background:var(--b);border-color:var(--b);color:#fff}
