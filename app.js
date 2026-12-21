@@ -626,7 +626,6 @@ app.addEventListener('click',function(ev){
   else if(a=='ph')poH=+v
   else if(a=='pr')poOff[v]=!poOff[v]
   else if(a=='plt')plT=+v
-  else if(a=='hs')hmS=!hmS
   else if(a=='ms')mapS=+v
   else if(a=='hp')hmP=!hmP
   else if(a=='fr')fr=v=='1'
