@@ -121,7 +121,7 @@ html.shon,html.shon body{overflow:hidden}
  body:not(.wv) #app{max-width:1120px}
  body:not(.wv) .tc-an,body:not(.wv) .tc-tms,body:not(.wv) .tc-set{columns:2;column-gap:12px}
  body:not(.wv) .tc-an>*,body:not(.wv) .tc-tms>*,body:not(.wv) .tc-set>*{break-inside:avoid}
- body:not(.wv) .tc-an>:not(.card){column-span:all}
+ body:not(.wv) .tc-an>:not(.card),body:not(.wv) .tc-tms>:not(.card){column-span:all}
  body:not(.wv) .tc-live,body:not(.wv) .tc-vid{max-width:680px;margin:0 auto}
  body:not(.wv) .tabs{max-width:680px;margin-left:auto;margin-right:auto}
  body:not(.wv) #vbox{max-width:680px}
