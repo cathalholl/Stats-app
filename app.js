@@ -208,7 +208,9 @@ function vOpen(){var d=VM().vid;if(!d)return;V.open=true;V.err='';var b=vBox(),k
   else b.innerHTML=''}
 function vReset(){V.m=null;V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
 function vShown(){if(V.m)return!!(V.open&&V.m.vid&&isPlayer()&&plTab=='cl');return!!(V.open&&S.vid&&!isPlayer()&&(tab=='live'||tab=='vid'))}
-function vVis(){var b=document.getElementById('vbox');if(!b)return;var on=!!vShown();if(!on&&b.style.display!='none')vPause();b.style.display=on&&b.innerHTML?'':'none'}
+function isWide(){return innerWidth>=900&&innerWidth>innerHeight}
+window.addEventListener('resize',function(){vVis()});
+function vVis(){var b=document.getElementById('vbox');var wv=!!(b&&vShown()&&b.innerHTML&&isWide());document.body.classList.toggle('wv',wv);if(!b)return;var on=!!vShown();if(!on&&b.style.display!='none')vPause();b.style.display=on&&b.innerHTML?'':'none'}
 function vT(){try{if(!V.ready)return 0;if(V.yt)return V.yt.getCurrentTime()||0;if(V.el)return V.el.currentTime||0}catch(e){}return 0}
 function vSeek(t){t=Math.max(0,t);try{if(V.yt)V.yt.seekTo(t,true);else if(V.el)V.el.currentTime=t}catch(e){}}
 function vPlay(){try{if(V.yt)V.yt.playVideo();else if(V.el)V.el.play().catch(function(){})}catch(e){}}
@@ -225,7 +227,7 @@ function vAt(e){var s=vS();if(e.per<2)return s[1]!=null?s[1]+e.sec:null;return s
 function vClock(){var s=vS(),t=vT();if(s[2]!=null&&t>=s[2])return{per:2,sec:Math.round(1800+t-s[2])};if(s[1]!=null)return{per:1,sec:Math.max(0,Math.round(t-s[1]))};return null}
 function vTimeTxt(){var c=vClock();return c?(c.per==1?'1st half ':'2nd half ')+fmt(c.sec):'Video '+fmt(vT())}
 function vSyncTxt(){var s=vS();return s[1]==null?'Not synced yet':s[2]==null?'1st half synced':'Both halves synced'}
-function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="card vpan">';
+function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="card vpan vpanel">';
   if(d.src=='file'&&!V.fileURL)return h+'<h3>Match video</h3><div class="mut" style="margin-bottom:8px">Open the video file for this match again'+(d.name?' (<b>'+esc(d.name)+'</b>)':'')+'. Files stay on this phone, so they need opening once each time.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vcl">Hide</button></div></div>';
   if(V.err)h+='<div class="mut" style="color:var(--b);margin-bottom:6px">'+esc(V.err)+'</div>';
   if(!V.ready&&!V.err)h+='<div class="mut">Loading video…</div>';
@@ -316,7 +318,7 @@ function renderX(){
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){app.innerHTML=updBar()+onbView();return}
   if(isPlayer()){app.innerHTML=plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox();return}
-  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>'+({live:function(){return vTop()+live()},log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
+  app.innerHTML=updBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div><div class="tc tc-'+tab+'">'+({live:function(){return vTop()+live()},log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
