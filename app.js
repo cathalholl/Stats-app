@@ -235,9 +235,9 @@ function tagTab(){var h=pmHead();
 function vMoved(o,n){S.ev.forEach(function(x){if(x.nd!=null&&String(x.nd)==String(o))x.nd=String(n)});Object.keys(dupOk).forEach(function(k){var q=k.split('|'),i=q.indexOf(String(o));if(i>=0){q[i]=String(n);delete dupOk[k];dupOk[q.sort().join('|')]=1}});saveDup();if(S.vid&&S.vid.cl&&S.vid.cl[String(o)]){S.vid.cl[String(n)]=S.vid.cl[String(o)];delete S.vid.cl[String(o)]}if(String(V.cur)==String(o))V.cur=n;if(V.nw)V.nw=V.nw.map(function(x){return String(x)==String(o)?n:x});V.q=null}
 function vRetime(e){var c=vClock();if(!c)return;var n=JSON.parse(JSON.stringify(e));n.id=newId();n.dv=DV;n.by=me();n.sec=c.sec;n.per=c.per;S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});vMoved(e.id,n.id);V.end=vRange(n)[1];toast='§Tag moved to '+(n.per<2?'1st ':'2nd ')+fmt(n.sec)}
 
-// ---- Duplicate tags: same team, stat and half within 20s. Shots and puckouts match whoever the player is (one coach may
+// ---- Duplicate tags: same team, stat and half within 10s. Shots and puckouts match whoever the player is (one coach may
 // have picked the wrong number); other stats come close together, so they need the same player.
-var DPK='gaatracker.nodup.v1',DPS=20,dupOpen=false,dupOk=loadDup();
+var DPK='gaatracker.nodup.v1',DPS=10,dupOpen=false,dupOk=loadDup();
 function loadDup(){try{var d=JSON.parse(localStorage.getItem(DPK));return d&&typeof d=='object'&&!Array.isArray(d)?d:{}}catch(e){return{}}}
 function saveDup(){try{localStorage.setItem(DPK,JSON.stringify(dupOk))}catch(e){}}
 function dupKey(a,b){return[String(a.id),String(b.id)].sort().join('|')}
