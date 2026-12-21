@@ -142,7 +142,7 @@ function plClipAct(a,v){
   else return false;
   return true}
 // ---- Voice tagging (video analysis): tap the mic, say "hook number 10" ----
-var VO={on:false,t:null,heard:'',msg:'',rec:null,wp:false};
+var VO={dbg:[],on:false,t:null,heard:'',msg:'',rec:null,wp:false};
 var NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
 function voSup(){return window.SpeechRecognition||window.webkitSpeechRecognition}
 function voNoTxt(){var hs=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);return hs?'Voice doesn\'t work in the app. It only works when you open Stats tracker in a web browser: Safari on iPhone, or Chrome or Edge on a laptop.':'Voice doesn\'t work in this browser. Open Stats tracker in Safari on iPhone, or Chrome or Edge on a laptop.'}
@@ -165,14 +165,14 @@ function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?out
 function voMsg(m){VO.msg=m;VO.on=false;render()}
 // One recogniser, reused: iPhone Safari stops hearing if a new one is made for every attempt.
 function voRec(){var SR=voSup();if(VO.rec)return VO.rec;var r=new SR();VO.rec=r;r.interimResults=true;r.maxAlternatives=5;r.continuous=true;
-  r.onresult=function(ev){if(VO.h)VO.h.res(ev)};r.onerror=function(ev){if(VO.h)VO.h.err(ev)};r.onstart=function(){VO.busy=true};
-  r.onend=function(){VO.busy=false;var h=VO.h;if(VO.pend){var g=VO.pend;VO.pend=null;g();return}if(h)h.end()};return r}
+  r.onresult=function(ev){VO.dbg.push('result');if(VO.h)VO.h.res(ev)};['audiostart','soundstart','speechstart','speechend','soundend','audioend','nomatch'].forEach(function(k){r['on'+k]=function(){VO.dbg.push(k.replace('start','↑').replace('end','↓'))}});r.onerror=function(ev){VO.dbg.push('error:'+ev.error);if(VO.h)VO.h.err(ev)};r.onstart=function(){VO.busy=true;VO.dbg.push('start')};
+  r.onend=function(){VO.dbg.push('end');VO.busy=false;var h=VO.h;if(VO.pend){var g=VO.pend;VO.pend=null;g();return}if(h)h.end()};return r}
 function voStart(){var SR=voSup();
   if(!SR)return voMsg(voNoTxt());
   if(VO.on){if(VO.fin)VO.fin();else{VO.h=null;try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render()}return}
   var vc=vClock();if(!vc)return voMsg('Sync the throw-in first, so stats can be timed from the video.');
   VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.live='';VO.on=true;
-  var r=voRec(),nl=String(navigator.language||'');r.lang=/^en/i.test(nl)?nl:'en-IE';
+  var r=voRec(),nl=String(navigator.language||'');VO.n=(VO.n||0)+1;VO.dbg=['#'+VO.n];r.continuous=!(/iphone|ipad|ipod/i.test(navigator.userAgent));r.lang=/^en/i.test(nl)?nl:'en-IE';
   var done=false,last=null,quiet=null,cap=null;
   var fin=function(){if(done)return;done=true;VO.fin=null;VO.h=null;clearTimeout(quiet);clearTimeout(cap);try{r.abort()}catch(e){}
     if(last&&last.length&&String(last[0]).trim())voHeard(last);else{VO.t=null;voMsg('Didn\'t hear anything. '+voHelp())}};
@@ -193,8 +193,8 @@ function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k+
   if(P.num==null||P.num<1||P.num>40){VO.t=null;return voMsg('Heard "'+heard+'" but no player number. Try e.g. "'+S.stats[P.stat].n.toLowerCase()+' number 10".')}
   var st=S.stats[P.stat];tab='live';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
   if(st.loc||st.po||isDl(st)){pend=P.stat;pc=null;fr=!!P.free;VO.pr=P.res;VO.msg='Heard "'+heard+'". Tap where it happened on the pitch, or Skip location.';render();return}
-  var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp)vPlay();render()}
-function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap when done':'🎤 Say a stat')+'</button><div class="mut" id="volive" style="margin-top:4px">'+(VO.on?(VO.live?'Hearing: "'+esc(VO.live)+'"':'Speak now…'):VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
+  var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp&&!(/iphone|ipad|ipod/i.test(navigator.userAgent)))vPlay();render()}
+function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap when done':'🎤 Say a stat')+'</button><div class="mut" id="volive" style="margin-top:4px">'+(VO.on?(VO.live?'Hearing: "'+esc(VO.live)+'"':'Speak now…'):VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div>'+(SY.role=='admin'&&VO.dbg.length>1?'<div class="mut" style="font-size:.75rem;margin-top:2px">Mic check: '+esc(VO.dbg.join(' '))+'</div>':'')+'</div>'}
 document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
