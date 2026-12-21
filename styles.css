@@ -127,3 +127,34 @@ html.shon,html.shon body{overflow:hidden}
  body:not(.wv) .tabs{max-width:680px;margin-left:auto;margin-right:auto}
  body:not(.wv) #vbox{max-width:680px}
 }
+/* ===== Look v2 (2026-12) ===== */
+:root{--bg:#eef2f0;--card:#fff;--tx:#10201a;--mut:#5d6b66;--bd:#dde4e1;--a:#1f6feb;--b:#e5484d;--sel:#e8f2ff;--g:#0f5132;--g2:#14804a;--sh:0 1px 2px rgba(16,32,26,.06),0 4px 14px rgba(16,32,26,.06)}
+:root[data-theme="dark"]{--bg:#0b1210;--card:#141d1a;--tx:#e7efeb;--mut:#8fa29a;--bd:#24312c;--sel:#16263b;--g:#0d3b26;--g2:#2fb171;--sh:0 1px 2px rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1210;--card:#141d1a;--tx:#e7efeb;--mut:#8fa29a;--bd:#24312c;--sel:#16263b;--g:#0d3b26;--g2:#2fb171;--sh:0 1px 2px rgba(0,0,0,.4)}}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em}
+.card{border:0;border-radius:18px;padding:14px;box-shadow:var(--sh)}
+h3{font-size:1.02rem;font-weight:700;letter-spacing:-.01em}
+button{border-radius:12px;border-color:var(--bd);font-weight:500;transition:background .12s,border-color .12s}
+button:hover{border-color:color-mix(in srgb,var(--a) 40%,var(--bd))}
+button.on{background:var(--sel);border-color:var(--a);color:var(--a);font-weight:650}
+/* tabs as a green bar */
+.tabs{background:var(--g);padding:5px;border-radius:16px;gap:4px;box-shadow:var(--sh)}
+.tabs button{background:transparent;border:0;color:rgba(255,255,255,.78);border-radius:12px;font-weight:600;padding:11px 2px}
+.tabs button.on{background:#fff;color:var(--g);border:0}
+.tabs .lv,.tabs .lv.on{border:0}
+.tabs .lv{color:#9ff0c2}.tabs .lv.on{background:#22c55e;color:#04210f}
+/* scoreboard */
+.board{background:linear-gradient(160deg,var(--g) 0%,#0b3d26 100%);color:#fff;border-radius:16px;padding:14px 8px;margin:-2px -2px 4px}
+.board .tn,.board .tot{color:rgba(255,255,255,.75)}
+.board .sc{font-size:2.6rem;font-weight:800;letter-spacing:-.02em}
+.board .t0{color:#8cc2ff}.board .t1{color:#ffa3a6}
+.board #clk{color:#fff;font-size:1.7rem;font-weight:700}
+/* team toggle + player buttons */
+.tt button{border-width:2px}
+.pb{background:color-mix(in srgb,var(--bg) 55%,var(--card));border-color:transparent;border-radius:14px}
+.pb:hover{border-color:var(--bd)}
+.pb.on{background:var(--sel);border-color:var(--a)}
+input,textarea,select{border-radius:12px}
+.sheet{border:0;box-shadow:0 -8px 30px rgba(0,0,0,.18);border-radius:22px 22px 0 0}
+.toast{border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.board .mut,.board div{color:inherit}.board .mut{color:rgba(255,255,255,.72)}
