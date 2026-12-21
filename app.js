@@ -162,14 +162,23 @@ function voParse(raw){var t=' '+String(raw).toLowerCase().replace(/puck[\s-]?out
 function voMsg(m){VO.msg=m;VO.on=false;render()}
 function voStart(){var SR=voSup();
   if(!SR)return voMsg(voNoTxt());
-  if(VO.on){try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render();return}
+  if(VO.on){if(VO.fin)VO.fin();else{try{VO.rec.abort()}catch(e){}VO.on=false;VO.t=null;render()}return}
   var vc=vClock();if(!vc)return voMsg('Sync the throw-in first, so stats can be timed from the video.');
-  VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.on=true;
-  var r=new SR();VO.rec=r;r.lang='en-IE';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;var done=false;
-  r.onresult=function(ev){done=true;var alts=[].slice.call(ev.results[0]).map(function(a){return a.transcript});voHeard(alts)};
-  r.onerror=function(ev){done=true;VO.t=null;voMsg(ev.error=='not-allowed'||ev.error=='service-not-allowed'?'Microphone access is blocked. Allow the microphone for this site in your browser settings'+(/iphone|ipad/i.test(navigator.userAgent)?', and turn on Dictation in Settings > General > Keyboard.':'.'):ev.error=='no-speech'?'Didn\'t hear anything. Tap the mic and try again.':'Voice stopped ('+ev.error+'). Tap the mic to try again.')};
-  r.onend=function(){if(!done){VO.t=null;voMsg('Didn\'t hear anything. Tap the mic and try again.')}};
-  try{r.start()}catch(e){VO.t=null;voMsg('Couldn\'t start the microphone.')}render()}
+  VO.t={sec:vc.sec,per:vc.per};VO.wp=!!vPlaying();vPause();VO.heard='';VO.msg='';VO.live='';VO.on=true;
+  // Interim + continuous results work on more browsers (iPhone Safari included); we stop ourselves after a short pause.
+  var r=new SR();VO.rec=r;var nl=String(navigator.language||'');r.lang=/^en/i.test(nl)?nl:'en-IE';r.interimResults=true;r.maxAlternatives=5;r.continuous=true;
+  var done=false,last=null,quiet=null,cap=setTimeout(function(){fin()},10000);
+  var fin=function(){if(done)return;done=true;VO.fin=null;clearTimeout(quiet);clearTimeout(cap);try{r.stop()}catch(e){}
+    if(last&&last.length&&String(last[0]).trim())voHeard(last);else{VO.t=null;voMsg('Didn\'t hear anything. '+voHelp())}};
+  VO.fin=fin;
+  r.onresult=function(ev){var pre='',fin1=false,R=ev.results;for(var k=0;k<R.length-1;k++)pre+=R[k][0].transcript+' ';var lr=R[R.length-1],alts=[];for(var j=0;j<lr.length;j++)alts.push((pre+lr[j].transcript).trim());fin1=!!lr.isFinal;last=alts;VO.live=alts[0]||'';
+    var el=document.getElementById('volive');if(el)el.textContent='Hearing: "'+VO.live+'"';
+    clearTimeout(quiet);var q=voParse(alts[0]||'');if(fin1&&q.stat!=null&&q.num!=null)return fin();quiet=setTimeout(fin,fin1?600:1500)};
+  r.onerror=function(ev){if(ev.error=='no-speech'||ev.error=='aborted'){if(!done&&last)return fin();if(done)return}done=true;VO.fin=null;clearTimeout(quiet);clearTimeout(cap);VO.t=null;
+    voMsg(ev.error=='not-allowed'||ev.error=='service-not-allowed'?'Microphone access is blocked. '+voHelp():ev.error=='no-speech'?'Didn\'t hear anything. '+voHelp():ev.error=='audio-capture'?'No microphone found. '+voHelp():'Voice stopped ('+ev.error+'). Tap the mic to try again.')};
+  r.onend=function(){if(!done)fin()};
+  try{r.start()}catch(e){done=true;VO.fin=null;clearTimeout(cap);VO.t=null;return voMsg('Couldn\'t start the microphone. '+voHelp())}render()}
+function voHelp(){return/iphone|ipad|ipod/i.test(navigator.userAgent)?'On iPhone check: Siri is on (Settings > Siri), Dictation is on (Settings > General > Keyboard), and Safari can use the microphone (Settings > Apps > Safari > Microphone). Then tap the mic and speak straight away.':'Check this site is allowed to use the microphone (the icon in the address bar), then tap the mic and try again.'}
 function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k++){var q=voParse(alts[k]);if(q.stat!=null&&q.num!=null){P=q;heard=alts[k];break}if(!P&&q.stat!=null)P=q}
   VO.on=false;VO.heard=heard;
   if(!P||P.stat==null){VO.t=null;return voMsg('Heard "'+heard+'" but no stat in it. Try e.g. "hook number 10".')}
@@ -177,7 +186,7 @@ function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k+
   var st=S.stats[P.stat];tab='live';S.team=P.team;sel=P.num;VO.t.i=P.stat;VO.t.num=P.num;VO.t.team=P.team;VO.msg='';
   if(st.loc||st.po||isDl(st)){pend=P.stat;pc=null;fr=!!P.free;VO.pr=P.res;VO.msg='Heard "'+heard+'". Tap where it happened on the pitch, or Skip location.';render();return}
   var sec=VO.t.sec,per=VO.t.per;logEv(P.stat);toast='🎤 '+toast+' at '+(per<2?'1st ':'2nd ')+fmt(sec);save();if(VO.wp)vPlay();render()}
-function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap to cancel':'🎤 Say a stat')+'</button><div class="mut" style="margin-top:4px">'+(VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
+function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap when done':'🎤 Say a stat')+'</button><div class="mut" id="volive" style="margin-top:4px">'+(VO.on?(VO.live?'Hearing: "'+esc(VO.live)+'"':'Speak now…'):VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div></div>'}
 document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
 // ---- Match video (optional): YouTube link or a file on this phone, synced to the match clock ----
 function VM(){return V.m||S}
