@@ -36,7 +36,8 @@ function plShot(m,e){var st=(m.stats||S.stats).filter(function(x){return x.n==e.
 function plScore(E){var g=0,p=0;E.forEach(function(e){if(isG(e.stat))g++;else p+=(+e.p||0)});return g+'-'+String(p).padStart(2,'0')}
 function plMins(m){var me=m.me||{};if(me.num==null)return 0;try{return Math.round((minsOf(m,me.team)[me.num]||0)/60)}catch(e){return 0}}
 var obK='';
-function onbView(){var c=function(k,l,d){return'<button data-a="obk" data-v="'+k+'" class="'+(obK==k?'on':'')+'" style="padding:16px 10px;text-align:left"><b>'+l+'</b><br><span class="mut" style="font-size:.9rem">'+d+'</span></button>'};
+function onbView(){if(SY.onb==2)return'<div class="card" style="margin-top:20px"><h3>Account created</h3><div class="mut">Linking you to your team…'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row"><button data-a="sync">Try again</button></div></div>';
+  var c=function(k,l,d){return'<button data-a="obk" data-v="'+k+'" class="'+(obK==k?'on':'')+'" style="padding:16px 10px;text-align:left"><b>'+l+'</b><br><span class="mut" style="font-size:.9rem">'+d+'</span></button>'};
   var h='<div class="card" style="margin-top:20px"><h3 style="font-size:1.3rem">Welcome to Stats tracker</h3><div class="mut" style="margin-bottom:12px">Signed in as <b>'+esc(AU.user.email)+'</b>. Enter the code you were given to link this account to your team.</div><div class="sg" style="grid-template-columns:1fr 1fr">'+c('coach','I\'m a coach','Log stats and see the team\'s matches')+c('player','I\'m a player','See your own stats and clips')+'</div>';
   if(obK=='coach')h+='<label for="tjc" style="margin-top:12px">Coach code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><div class="row"><button data-a="tjn" class="on"'+(tm.busy?' disabled':'')+'>'+(tm.busy?'Please wait…':'Join team as a coach')+'</button></div>'+(tm.msg?'<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(tm.msg)+'</div>':'')+'<div class="mut" style="margin-top:8px">The team owner finds the coach code in Teams.</div>';
   if(obK=='player')h+='<div style="margin-top:12px">'+plJoinForm()+'</div><div class="mut" style="margin-top:8px">Your coach finds the player code in Teams &gt; Players. A coach approves you before you see anything.</div>';
@@ -652,7 +653,9 @@ function renderX(){
   if((tab=='live'||tab=='tms')&&MD!='md'){MD='md';MS.md=null;saveMS()}
   V.tag=!!(MD=='pm'&&tab=='tag'&&S.vid&&vS()[1]!=null&&V.open);document.body.classList.toggle('anl',MD=='pm'&&!mq&&!isPlayer()&&tab!='login');
   var tabs=modeTabs();
+  if(locked())tab='login';
   if(tab=='login'){setApp(updBar()+loginView());return}
+  if(SY.onb==2&&((SY.teams||[]).length||SY.role||isPlayer())){SY.onb=1;saveSY()}
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){setApp(updBar()+onbView());return}
   if(isPlayer()){setApp(plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox());return}
   if(mq){setApp(updBar()+mqView());return}
@@ -698,7 +701,7 @@ function stPlayers(){var h=plControls();[0,1].forEach(function(t){if(plT<0||plT=
   return h}
 function stExport(){return'<div class="card"><h3>Match report</h3><div class="mut" style="margin-bottom:8px">Two pages with the score, shots, puckouts and players, ready to print or send.</div><button data-a="rep" data-v="cur" class="on" style="width:100%">Match report (PDF)</button></div><div class="card"><h3>Export</h3><textarea id="csv" readonly>'+esc(csv())+'</textarea><div class="row" style="margin-top:0"><button data-a="copy">Copy CSV</button></div><div class="mut" style="margin-top:6px">Paste into Excel or Sheets, or back into Claude for deeper analysis.</div></div>'}
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession,delivered_to_x,delivered_to_y'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),(e.res||'')+(e.how?' '+HOW[e.how]:''),e.src||'',e.ret||'',e.tx==null?'':e.tx,e.ty==null?'':e.ty].join(',')})).join('\n')}
-function setup(){return modeCard()+verCard()+acctCard()+adminCard()+(MD=='md'?alCard():'')+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card">'+(MD=='pm'?'<div class="mut" style="margin-bottom:10px">Changes here apply to the match open in Analysis ('+esc(S.teams[0].name)+' v '+esc(S.teams[1].name)+').</div>':'')+'<h3>Stat buttons</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Possession, Tackle, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div>'}
+function setup(){return modeCard()+verCard()+acctCard()+inviteCard()+adminCard()+(MD=='md'?alCard():'')+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card">'+(MD=='pm'?'<div class="mut" style="margin-bottom:10px">Changes here apply to the match open in Analysis ('+esc(S.teams[0].name)+' v '+esc(S.teams[1].name)+').</div>':'')+'<h3>Stat buttons</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Possession, Tackle, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -1071,7 +1074,7 @@ var AK='gaatracker.auth.v1',YK='gaatracker.sync.v1';
 var AU=lsGet(AK),SY=lsGet(YK)||newSY(0);
 (function(){var d=newSY(SY.intro);for(var k in d)if(SY[k]===undefined)SY[k]=d[k];if(SY.dels){for(var m in SY.dels)SY.pdel[m]=1;delete SY.dels}})();
 function newSY(intro){return{dirty:{},pdel:{},tdel:{},cursor:'',tc:{},teams:[],track:'',role:'',last:0,err:'',intro:intro?1:0}}
-var lg={step:1,email:'',pw:'',msg:'',busy:false},syncing=false,askUp=false,syncT=0;
+var lg={step:1,email:'',pw:'',code:'',name:'',kind:'',msg:'',busy:false},syncing=false,askUp=false,syncT=0;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function saveSY(){lsSet(YK,SY)}
@@ -1085,10 +1088,18 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
   if(pw.length<6){lg.msg='Passwords need at least 6 characters.';return render()}
   if(!navigator.onLine){lg.msg='You are offline. Sign in when you have signal.';return render()}
   lg.busy=true;lg.msg='';render();
-  var req=mode=='new'?sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}}):sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}});
+  var kind=null,cd=lg.code.toUpperCase().replace(/[^A-Z0-9]/g,''),nm=lg.name.trim(),stop=function(m){var e=new Error(m);e.own=1;throw e};
+  var req=mode!='new'?sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}}):
+    // Which kind of code is it? 404 means invites.sql has not been run yet: sign up as before and ask for the code afterwards.
+    sbFetch('/rest/v1/rpc/check_code',{method:'POST',body:{p_code:cd}}).catch(function(e){if(e.status==404)return null;throw e}).then(function(k){kind=k;
+      if(k===''){lg.kind='';stop(cd?'That code isn\'t valid. Check it, or ask for a new one.':'Enter the code you were sent.')}
+      if(k=='player'&&nm.length<2){var first=lg.kind!='player';lg.kind='player';stop(first?'That\'s a player code. Add your name, then tap Create account again.':'Enter your name as it is on the team sheet.')}
+      return sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw,data:k=='player'?{code:cd,name:nm}:{code:cd}}})});
   req.then(function(j){if(!j||!j.access_token){lg.msg='Account created, but Supabase wants the email confirmed first. Turn off "Confirm email" in Supabase, then sign in.';return}
-    setSession(j);SY=newSY(1);if(mode=='new')SY.onb=1;saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab=homeTab();if(H.length)askUp=true;else syncNow()})
-  .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
+    setSession(j);SY=newSY(1);if(mode=='new'){SY.onb=kind===null?1:kind=='invite'?0:2;if(kind===null){tm.code=cd;pj.code=cd}}
+    saveSY();lg={step:1,email:'',pw:'',code:'',name:'',kind:'',msg:'',busy:false};tab=homeTab();
+    if(kind=='player')syncNow();else if(H.length){askUp=true;if(SY.onb==2)syncNow()}else syncNow()})
+  .catch(function(e){var m=e.message||'';lg.msg=e.own?m:/invalid login/i.test(m)?'Wrong email or password.':/banned/i.test(m)?'This account has been blocked. Contact the person who runs the app.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':/saving new user/i.test(m)?'The account wasn\'t created. The code may have just been used, so ask for a new one.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
 function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();PL={teams:[],m:{}};savePL();plTab='me';render()}
 function markDirty(mid){if(AU){SY.dirty[mid]=1;saveSY();if(!syncT)syncT=setTimeout(function(){syncT=0;syncNow()},S.tid?2000:10000)}}
@@ -1157,15 +1168,20 @@ function syncTxt(){if(!AU)return'';var n=Object.keys(SY.dirty).length+Object.key
   if(syncing)return'Syncing…';if(!navigator.onLine)return'Offline. '+(n?n+' change'+(n==1?'':'s')+' will sync when you have signal.':'Everything is saved on this phone.');
   if(SY.err)return'<span style="color:var(--b)">Sync problem: '+esc(SY.err)+'</span>';return SY.last?'Synced '+ago(SY.last)+(n?', '+n+' waiting':''):'Not synced yet'}
 function acctCard(){
-  if(!AU)return'<div class="card"><h3>Account</h3><div class="mut" style="margin-bottom:8px">Sign in to keep your matches safe and see them on any device. Without an account, matches live only on this phone.'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>';
-  return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this phone.</div><div class="row"><button data-a="dla" style="color:var(--b);border-color:var(--b)">Delete account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+  if(!AU)return'<div class="card"><h3>Account</h3><div class="mut" style="margin-bottom:8px">Sign in to keep your matches safe and see them on any device. You can finish this match first.'+(SY.err?'<br><span style="color:var(--b)">'+esc(SY.err)+'</span>':'')+'</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>';
+  return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this device, but you need to sign in again to use the app.</div><div class="row"><button data-a="dla" style="color:var(--b);border-color:var(--b)">Delete account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+// The app needs an account. Someone whose sign-in runs out in the middle of a match can finish it first.
+function midMatch(){if(MD!='md'||S.ft)return false;if(S.run)return true;var m=H.filter(function(x){return x.mid==S.mid})[0];return!!(m&&S.ev.length&&Date.now()-(m.u||0)<2*36e5)}
+function locked(){return!AU&&!midMatch()}
 function loginView(){
-  var nw=lg.step==2,h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Stats tracker</h2><div class="mut">Sign in to keep your matches safe and see them on any device.</div></div>';
+  var nw=lg.step==2,h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Stats tracker</h2><div class="mut">'+(nw?'You need a code to create an account.':'Sign in to use the app.')+'</div></div>';
+  if(SY.err&&!nw)h+='<div class="mut" style="margin-bottom:10px;color:var(--b)">You have been signed out. Please sign in again.</div>';
   h+='<div class="row" style="margin:0 0 12px"><button data-a="lgm" data-v="1" class="'+(nw?'':'on')+'">Sign in</button><button data-a="lgm" data-v="2" class="'+(nw?'on':'')+'">Create account</button></div>';
   h+='<label for="em">Email</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="'+esc(lg.email)+'"><label for="pw">Password'+(nw?' (at least 6 characters)':'')+'</label><input id="pw" type="password" autocomplete="'+(nw?'new-password':'current-password')+'" value="'+esc(lg.pw)+'">';
+  if(nw)h+='<label for="lgc">Code</label><input id="lgc" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="K7Q-4FM" value="'+esc(lg.code)+'">'+(lg.kind=='player'?'<label for="lgn">Your name, as on the team sheet</label><input id="lgn" maxlength="60" autocomplete="name" placeholder="e.g. Sean Dunne" value="'+esc(lg.name)+'">':'')+'<div class="mut" style="margin:-4px 0 12px">The coach, player or invite code you were sent. No code? Ask your coach.</div>';
   h+='<button data-a="lgs" class="on" style="width:100%"'+(lg.busy?' disabled':'')+'>'+(lg.busy?'Please wait…':nw?'Create account':'Sign in')+'</button>';
   if(lg.msg)h+='<div class="mut" style="margin-top:10px">'+esc(lg.msg)+'</div>';
-  return h+'<div class="row" style="margin-top:16px"><button data-a="lgx">Use without an account</button></div><div class="mut" style="margin-top:12px;text-align:center"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+  return h+''+(H.length?'<div class="mut" style="margin-top:12px">The '+(H.length==1?'match':H.length+' matches')+' saved on this device '+(H.length==1?'is':'are')+' safe. You can add '+(H.length==1?'it':'them')+' to your account after you sign in.</div>':'')+(locked()?'':'<div class="row" style="margin-top:16px"><button data-a="lgx">Back to the match</button></div>')+'<div class="mut" style="margin-top:12px;text-align:center"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
 var dla=null;
 function dlaBox(){if(!dla||!AU)return'';var hd='<div class="bd" data-a="dlx"></div><div class="sheet"><h3>Delete your account?</h3>';
   if(dla.step!=2)return hd+'<div class="mut" style="margin-bottom:8px">This permanently deletes <b>'+esc(AU.user.email)+'</b> and everything saved to it online:</div><ul class="mut" style="margin:0 0 8px;padding-left:20px"><li>your personal matches and saved squads</li><li>teams you own with no other coaches, and their matches</li><li>your place on any other team</li></ul><div class="mut" style="margin-bottom:8px">Teams you own that have other coaches are handed to the coach who joined first, so they keep their matches. This can\'t be undone.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="dlclr"'+(dla.clr?' checked':'')+' style="width:auto"> Also clear all matches from this phone</label><div class="row"><button data-a="dlx">Cancel</button><button data-a="dl2" style="color:var(--b);border-color:var(--b)">Continue</button></div></div>';
@@ -1181,7 +1197,7 @@ function acctAct(a,v){
   if(a=='lgo'){tab='login';lg.step=1;lg.msg=''}
   else if(a=='lgs')lgGo(lg.step==2?'new':'in');
   else if(a=='lgm'){lg.step=+v;lg.msg=''}
-  else if(a=='lgx'){SY.intro=1;saveSY();tab=homeTab()}
+  else if(a=='lgx')tab=homeTab()
   else if(a=='so')signOut();
   else if(a=='dla')dla={step:1,clr:1};
   else if(a=='dlx'){if(!dla||!dla.busy)dla=null}
@@ -1192,19 +1208,19 @@ function acctAct(a,v){
   else if(a=='up0'){askUp=false;syncNow()}
   else return false;
   return true}
-app.addEventListener('input',function(ev){if(ev.target.id=='em')lg.email=ev.target.value;else if(ev.target.id=='pw')lg.pw=ev.target.value});
-app.addEventListener('keydown',function(ev){if(ev.key=='Enter'&&(ev.target.id=='em'||ev.target.id=='pw')){ev.preventDefault();lgGo(lg.step==2?'new':'in')}});
+app.addEventListener('input',function(ev){if(ev.target.id=='em')lg.email=ev.target.value;else if(ev.target.id=='pw')lg.pw=ev.target.value;else if(ev.target.id=='lgc'){lg.code=ev.target.value;lg.msg=''}else if(ev.target.id=='lgn')lg.name=ev.target.value});
+app.addEventListener('keydown',function(ev){if(ev.key=='Enter'&&/^(em|pw|lgc|lgn)$/.test(ev.target.id)){ev.preventDefault();lgGo(lg.step==2?'new':'in')}});
 window.addEventListener('online',function(){syncNow()});window.addEventListener('offline',rSync);
 setInterval(function(){if(document.visibilityState==='visible')syncNow()},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')syncNow()});
-if(!AU&&!SY.intro)tab='login';
+if(locked())tab='login';
 
 // ---- Teams ----
 var tm={name:'',code:'',msg:'',busy:false,sheet:null,typed:'',copy:true};
-function inviteTxt(k,team,code){var pl=k=='player';return(pl?'You\'re invited to see your stats for '+team+' on Stats tracker.':'You\'re invited to coach '+team+' on Stats tracker.')+'\n\n'+(pl?'PLAYER CODE':'COACH CODE')+':\n'+String(code||'').toUpperCase()+'\n\n1. Open https://cathalholl.github.io/Stats-app/\n2. Create an account\n3. Tap "'+(pl?'I\'m a player':'I\'m a coach')+'" and enter the code above'+(pl?'\n4. Type your name exactly as it is on the team sheet':'')}
+function inviteTxt(k,team,code){var pl=k=='player',iv=k=='invite';return(iv?'You\'re invited to use Stats tracker.':pl?'You\'re invited to see your stats for '+team+' on Stats tracker.':'You\'re invited to coach '+team+' on Stats tracker.')+'\n\n'+(iv?'INVITE CODE':pl?'PLAYER CODE':'COACH CODE')+':\n'+String(code||'').toUpperCase()+'\n\n1. Open https://cathalholl.github.io/Stats-app/\n2. Tap "Create account"\n3. Enter your email, a password and the code above'+(pl?'\n4. Type your name exactly as it is on the team sheet':'')+(iv?'\n\nThe code works once and lasts 7 days.':'')+(!pl&&!iv?'\n\nAlready have an account? Sign in and enter the code in Teams.':'')}
 function codeBox(code,lab,a,v){return'<div class="codebx"><div class="mut">'+lab+'</div><div class="codev">'+fmtCode(code)+'</div><button data-a="ccp" data-v="'+esc(String(code))+'">Copy code</button></div>'}
 function copyCode(c){var done=function(){toast='§Code '+fmtCode(c)+' copied';render()};try{navigator.clipboard.writeText(String(c)).then(done,function(){toast='§Code: '+fmtCode(c);render()})}catch(e){toast='§Code: '+fmtCode(c);render()}}
-function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c}
+function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c.length==8?c.slice(0,4)+'-'+c.slice(4):c}
 function teamCall(fn,body,ok){if(!navigator.onLine){tm.msg='You need signal to change teams.';return render()}
   tm.busy=true;tm.msg='';render();
   return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(function(j){if(ok)ok(j);return syncNow()})
@@ -1367,16 +1383,30 @@ app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if
 setInterval(function(){if(AU&&S.tid&&navigator.onLine&&document.visibilityState==='visible'&&!syncing)syncNow()},5000);
 
 // ---- Admin: who can create teams ----
-var AD={users:[],teams:[],at:0};
+var AD={users:[],teams:[],at:0},IV={list:undefined,note:'',cr:false,last:'',block:''};
+app.addEventListener('input',function(ev){if(ev.target.id=='ivn')IV.note=ev.target.value});
+app.addEventListener('change',function(ev){if(ev.target.id=='ivt')IV.cr=ev.target.checked});
 function loadRole(){
   return sbFetch('/rest/v1/rpc/my_role',{method:'POST',auth:1,body:{}}).then(function(r){SY.role=r||'';saveSY();
     if(SY.role!='admin')return;
-    return Promise.all([sbFetch('/rest/v1/rpc/admin_users',{method:'POST',auth:1,body:{}}),sbFetch('/rest/v1/rpc/admin_teams',{method:'POST',auth:1,body:{}})]).then(function(x){AD={users:x[0]||[],teams:x[1]||[],at:Date.now()}})
+    return Promise.all([sbFetch('/rest/v1/rpc/admin_users',{method:'POST',auth:1,body:{}}),sbFetch('/rest/v1/rpc/admin_teams',{method:'POST',auth:1,body:{}})]).then(function(x){AD={users:x[0]||[],teams:x[1]||[],at:Date.now()};
+      return sbFetch('/rest/v1/rpc/admin_invites',{method:'POST',auth:1,body:{}}).then(function(r){IV.list=r||[]}).catch(function(e){if(e.status==404)IV.list=null})})
   }).catch(function(){})}
+function inviteCard(){
+  if(!AU||SY.role!='admin')return'';
+  var h='<div class="card"><h3>Invites</h3>';
+  if(IV.list===undefined)return h+'<div class="mut">Loading…</div></div>';
+  if(!IV.list)return h+'<div class="mut">Sign-up is still open to anyone with the link. Run invites.sql in Supabase to turn on invite codes.</div></div>';
+  h+='<div class="mut" style="margin-bottom:8px">For someone who isn\'t on a team yet. Coaches and players on a team can sign up with that team\'s code instead. Each invite works once and lasts 7 days.</div><label for="ivn">Who is it for? (optional)</label><input id="ivn" maxlength="60" placeholder="e.g. Tom, minor coach" value="'+esc(IV.note)+'"><label class="mut" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="ivt"'+(IV.cr?' checked':'')+' style="width:auto;margin:0"> Let them create teams</label><div class="row" style="margin-top:0"><button data-a="ivg" class="on">Create invite</button></div>';
+  if(IV.last)h+='<div style="margin-top:10px">'+codeBox(IV.last,'New invite code')+'</div><div class="row"><button data-a="ivs" data-v="'+esc(IV.last)+'">Send invite</button><button data-a="ivc" data-v="'+esc(IV.last)+'">Cancel invite</button></div>';
+  var L=IV.list.filter(function(x){return x.code!=IV.last||x.used_at});
+  if(L.length)h+='<div class="mut" style="margin-top:12px">Recent invites</div>'+L.map(function(x){var ex=!x.used_at&&Date.parse(x.expires_at)<Date.now(),d=Math.max(1,Math.ceil((Date.parse(x.expires_at)-Date.now())/864e5));
+    return'<div class="ev"><span><b>'+fmtCode(esc(x.code))+'</b>'+(x.note?' · '+esc(x.note):'')+'<br><span class="mut">'+(x.used_at?'Used by '+esc(x.used_email||'a deleted account'):ex?'Expired':d+' day'+(d==1?'':'s')+' left')+(x.creator?' · can create teams':'')+'</span></span>'+(x.used_at?'':(ex?'':'<button data-a="ivs" data-v="'+esc(x.code)+'">Send</button>')+'<button data-a="ivc" data-v="'+esc(x.code)+'" style="color:var(--b)">'+(ex?'Remove':'Cancel')+'</button>')+'</div>'}).join('');
+  return h+(IV.msg?'<div class="mut" style="margin-top:8px">'+esc(IV.msg)+'</div>':'')+'</div>'}
 function adminCard(){
   if(!AU||SY.role!='admin')return'';
   var h='<div class="card"><h3>Admin</h3><div class="mut" style="margin-bottom:6px">You decide who can create teams. People you allow can create teams and delete only their own. Only you can delete any team.</div>';
-  h+='<div class="mut" style="margin-top:8px">People ('+AD.users.length+'), most recently online first</div>'+AD.users.slice().sort(function(a,b){return(b.last_seen?Date.parse(b.last_seen):0)-(a.last_seen?Date.parse(a.last_seen):0)}).map(function(u){var me2=u.user_id==AU.user.id;return'<div class="ev"><span>'+esc(u.email||'(no email)')+(me2?' (you)':'')+'<br><span class="mut">'+(u.role=='admin'?'Admin':u.role=='creator'?'Can create teams':'Can join teams')+(u.last_seen!==undefined?' · '+(u.last_seen?'online '+ago(Date.parse(u.last_seen)):'not seen yet'):'')+'</span></span>'+(u.role=='admin'?'':u.role=='creator'?'<button data-a="arv" data-v="'+u.user_id+'">Remove right</button>':'<button data-a="agr" data-v="'+u.user_id+'">Allow teams</button>')+'</div>'}).join('');
+  h+='<div class="mut" style="margin-top:8px">People ('+AD.users.length+'), most recently online first</div>'+AD.users.slice().sort(function(a,b){return(b.last_seen?Date.parse(b.last_seen):0)-(a.last_seen?Date.parse(a.last_seen):0)}).map(function(u){var me2=u.user_id==AU.user.id;return'<div class="ev"><span>'+esc(u.email||'(no email)')+(me2?' (you)':'')+'<br><span class="mut">'+(u.blocked?'<b style="color:var(--b)">Blocked</b>':u.role=='admin'?'Admin':u.role=='creator'?'Can create teams':'Can join teams')+(u.last_seen!==undefined?' · '+(u.last_seen?'online '+ago(Date.parse(u.last_seen)):'not seen yet'):'')+'</span></span>'+(u.role=='admin'?'':u.role=='creator'?'<button data-a="arv" data-v="'+u.user_id+'">Remove right</button>':u.blocked?'':'<button data-a="agr" data-v="'+u.user_id+'">Allow teams</button>')+(u.role=='admin'||u.blocked===undefined?'':u.blocked?'<button data-a="bl0" data-v="'+u.user_id+'">Unblock</button>':'<button data-a="bla" data-v="'+u.user_id+'" style="color:var(--b)">Block</button>')+'</div>'+(IV.block==u.user_id?'<div class="mut" style="padding:8px 0">Block '+esc(u.email||'this account')+'? They are signed out and lose access to all team data. A player also needs approving again if you unblock them.<div class="row"><button data-a="blx">Cancel</button><button data-a="bl1" data-v="'+u.user_id+'" style="color:var(--b);border-color:var(--b)">Block account</button></div></div>':'')}).join('');
   h+='<div class="mut" style="margin-top:12px">All teams ('+AD.teams.length+')</div>'+AD.teams.map(function(t){return'<div class="ev"><span><b>'+esc(t.name)+'</b><br><span class="mut">'+esc(t.owner_email||'?')+' · '+t.members+' member'+(t.members==1?'':'s')+'</span></span><button data-a="adl" data-v="'+t.id+'" style="color:var(--b)">Delete</button></div>'}).join('');
   if(AD.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(AD.msg)+'</div>';
   return h+'<div class="row"><button data-a="arf">Refresh</button></div></div>'}
@@ -1389,6 +1419,15 @@ function adminAct(a,v){
   if(a=='agr')adminCall('set_creator',{p_user:v,p_allow:true});
   else if(a=='arv')adminCall('set_creator',{p_user:v,p_allow:false});
   else if(a=='arf')adminCall('my_role',{});
+  else if(a=='bla')IV.block=v;
+  else if(a=='blx')IV.block='';
+  else if(a=='bl1'){IV.block='';adminCall('set_blocked',{p_user:v,p_block:true})}
+  else if(a=='bl0')adminCall('set_blocked',{p_user:v,p_block:false})
+  else if(a=='ivc'){if(IV.last==v)IV.last='';adminCall('cancel_invite',{p_code:v})}
+  else if(a=='ivg'){if(!navigator.onLine){IV.msg='You need signal for this.';return true}IV.msg='';
+    fresh().then(function(){return sbFetch('/rest/v1/rpc/create_invite',{method:'POST',auth:1,body:{p_note:IV.note,p_creator:IV.cr}})}).then(function(c){IV.last=c;IV.note='';IV.cr=false;return loadRole()}).catch(function(e){IV.msg=e.message}).then(render)}
+  else if(a=='ivs'){var tx=inviteTxt('invite','',v),ok=function(){IV.msg='Invite copied. Paste it into WhatsApp or a text.';render()};
+    if(navigator.share)navigator.share({text:tx}).catch(function(){});else try{navigator.clipboard.writeText(tx).then(ok,function(){IV.msg=tx;render()})}catch(e){IV.msg=tx}}
   else if(a=='adl'){tm.sheet={k:'adel',team:v};tm.typed=''}
   else if(a=='ady'){var id=tm.sheet&&tm.sheet.team;tm.sheet=null;if(id)adminCall('delete_team',{p_team:id})}
   else return false;
