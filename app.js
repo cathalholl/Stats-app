@@ -288,7 +288,21 @@ function pickMatch(mid){pkMsg='';
     var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;if(!MS.md)stashMd();openMatch(m)}
   tab='vid';if(S.vid&&(S.vid.src=='yt'||V.fileURL))vOpen();window.scrollTo(0,0)}
 var GEAR='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-function modeBar(){var st=tab=='set',pm=MD=='pm';return'<div class="mbar"><'+(st?'button data-a="gear" title="Back to '+(pm?'Analysis':'Match day')+'"':'div')+' class="mname">'+(st?'‹ ':'')+(pm?'Analysis':'Match day')+(pm&&S.run?'<span><i class="rdot"></i>Match clock running</span>':'')+'</'+(st?'button':'div')+'><button data-a="gear" class="gear'+(st?' on':'')+'" aria-label="Setup" title="Setup" aria-pressed="'+st+'">'+GEAR+'</button></div>'}
+function modeBar(){var st=tab=='set',pm=MD=='pm',nm=pm?'Analysis':'Match day';
+  return'<div class="mbar"><div class="msl'+(pm?' an':'')+'" role="switch" tabindex="0" aria-checked="'+pm+'" aria-label="Analysis mode"'+(st?' data-a="gear" title="Tap to go back to '+nm+', or slide to switch"':' title="Slide to switch to '+(pm?'Match day':'Analysis')+'"')+'><div class="mslh" aria-hidden="true">'+(pm?(S.run?'<i class="rdot"></i>Clock running':'‹ ‹ ‹'):'› › ›')+'</div><div class="mslk"><span>'+(st?'‹ ':'')+nm+'</span></div></div><button data-a="gear" class="gear'+(st?' on':'')+'" aria-label="Setup" title="Setup" aria-pressed="'+st+'">'+GEAR+'</button></div>'}
+// Mode slider: drag the handle across to switch. A tap never switches, so a stray touch during a match does nothing.
+var msl=null,mslAt=0;
+function mslGo(k){setMode(k);save();render()}
+app.addEventListener('pointerdown',function(ev){var k=ev.target.closest('.mslk');if(!k||ev.button)return;var w=k.parentNode,t=w.clientWidth-k.offsetWidth-6;
+  msl={k:k,w:w,x:ev.clientX,id:ev.pointerId,t:t,o:MD=='pm'?t:0,p:MD=='pm'?t:0,mv:false};scrAt=Infinity;try{k.setPointerCapture(ev.pointerId)}catch(e){}});
+app.addEventListener('pointermove',function(ev){if(!msl||ev.pointerId!=msl.id)return;var d=ev.clientX-msl.x;if(!msl.mv){if(Math.abs(d)<6)return;msl.mv=true;msl.w.classList.add('drag')}
+  msl.p=Math.max(0,Math.min(msl.t,msl.o+d));msl.k.style.left=msl.p+3+'px';var pm=msl.p>msl.t/2;msl.w.classList.toggle('an',pm);msl.k.firstChild.textContent=pm?'Analysis':'Match day'});
+function mslEnd(ev){if(!msl||ev.pointerId!=msl.id)return;var m=msl;msl=null;scrAt=Date.now();if(!m.mv)return;mslAt=Date.now();
+  var to=ev.type=='pointercancel'?MD:m.p>m.t/2?'pm':'md';m.w.classList.remove('drag');m.w.classList.toggle('an',to=='pm');m.k.style.left='';if(to==MD){m.k.firstChild.textContent=MD=='pm'?'Analysis':'Match day';return}
+  setTimeout(function(){mslGo(to)},160)}
+app.addEventListener('pointerup',mslEnd);app.addEventListener('pointercancel',mslEnd);
+app.addEventListener('click',function(ev){if(Date.now()-mslAt<350&&ev.target.closest('.msl')){ev.stopImmediatePropagation();ev.preventDefault()}},true);
+app.addEventListener('keydown',function(ev){if(!ev.target.classList||!ev.target.classList.contains('msl'))return;var to=ev.key=='ArrowRight'?'pm':ev.key=='ArrowLeft'?'md':'';if(!to)return;ev.preventDefault();ev.stopPropagation();if(to!=MD){mslGo(to);var e=document.querySelector('.msl');if(e)e.focus()}});
 // Opening screen: choose a mode. Skipped while a match clock is running and when the page only reloads (such as after an update).
 var MQK='gaatracker.chosen',mq=!mqSeen();
 function mqSeen(){try{return!!sessionStorage.getItem(MQK)}catch(e){return false}}
