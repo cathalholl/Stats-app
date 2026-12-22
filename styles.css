@@ -189,3 +189,4 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 6px;border:1px solid var(--
 .kbg{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:10px;font-size:.92rem}.kbg.one{grid-template-columns:1fr;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--tx) 14%,transparent)}
 body.wv .kbx{left:calc((100vw - var(--rw))/2)}
 body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
+.kbk,.vpanel{overscroll-behavior:contain}
