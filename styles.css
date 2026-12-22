@@ -28,6 +28,7 @@ button.on{background:var(--sel);border-color:var(--a);font-weight:600}
 .pb em{font-style:normal;font-size:.72rem;font-weight:600}
 h3{margin:0 0 8px;font-size:1rem}.mut{color:var(--mut);font-size:.85rem}
 .ev{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);gap:8px}
+.card{overflow-wrap:anywhere}.ev>span:first-child{min-width:0}.evu{flex-wrap:wrap}.evu>span:first-child{flex:1 1 230px}/* long emails must not push the page wider than a phone */
 .ev:last-child{border:0}.ev button{padding:4px 10px;flex:none}
 .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bd);margin-top:3px}.bar i{display:block}
 .srow{margin-bottom:10px}.srow .l{display:flex;justify-content:space-between}
