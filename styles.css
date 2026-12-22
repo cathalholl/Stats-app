@@ -190,3 +190,64 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 6px;border:1px solid var(--
 body.wv .kbx{left:calc((100vw - var(--rw))/2)}
 body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 .kbk,.vpanel{overscroll-behavior:contain}
+
+/* Add tags on a laptop: everything on one screen, no page scrolling */
+@media (min-width:900px) and (orientation:landscape){
+ body.fit{--ph:128px;--vh:calc(100vh - var(--ph) - 40px);--rw:clamp(380px,34vw,560px);overflow:hidden}
+ body.fit .vstrip{height:40px}
+ body.fit .vpanel{top:calc(var(--vh) + 40px);display:flex;flex-wrap:wrap;gap:6px 10px;align-content:center;align-items:center;padding:6px 14px}
+ body.fit .vpanel .row{margin:0;gap:6px}
+ body.fit .vpanel .vomic{display:contents}
+ body.fit .vpanel .vomic button{order:1;flex:1 1 30%;width:auto;padding:8px 6px;font-size:1rem}
+ body.fit .vpanel .vrow{order:2;flex:1 1 50%}
+ body.fit .vpanel .vctl{order:3;flex:1 1 50%}
+ body.fit .vpanel .vctl~.row{order:4;flex:1 1 36%}
+ body.fit .vpanel .vctl~.row button{font-size:.85rem;white-space:nowrap;padding:8px 4px}
+ body.fit .vpanel .vomic .mut{order:5;flex:1 0 100%;margin:0!important}
+ body.fit .vpanel .vomic .mut~.mut,body.fit .vpanel .vclip{display:none}
+ body.fit #app{height:100vh;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column}
+ body.fit .mbar{margin-bottom:6px}
+ body.fit .mode{padding:3px}body.fit .mode button{padding:6px}
+ body.fit .tabs{margin-bottom:6px;padding:3px}body.fit .tabs button{padding:7px 2px}
+ body.fit .pmh{margin:0 4px 6px;font-size:.92rem}
+ body.fit .tc-tag{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+ body.fit .tc-tag>.card{margin:0;padding:8px 10px;flex:none}
+ body.fit #vnear{height:clamp(42px,11vh,110px)}
+ body.fit .tc-tag>.tpick{flex:1 0 auto;display:flex;flex-direction:column;gap:6px}
+ body.fit .tpick .row,body.fit .tpick .vlab{margin:0}
+ body.fit .tpick .tt button{padding:7px 6px;font-size:1rem}
+ body.fit .tpick>.row:last-child button{padding:6px}
+ body.fit .tpick .pitch{flex:1;margin:0;padding:0;gap:4px;display:flex;flex-direction:column}
+ body.fit .tpick .pr{flex:1 1 26px;gap:6px}
+ body.fit .tpick .pb{min-height:26px;max-width:none;width:32%;padding:0 4px}
+ body.fit .tpick .chp button{padding:3px 9px;font-size:.85rem;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.fit .tnew{height:40px;box-sizing:content-box;overflow:hidden}
+ body.fit .tnew h3,body.fit .tnew .ev~.ev{display:none}
+ body.fit .tnew .ev>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;min-width:0}
+ body.fit .tnew .ev{padding:0;border:0;height:40px;font-size:.92rem}
+ body.fit .toast{left:14px;right:auto;bottom:calc(var(--ph) + 52px);min-width:280px}
+ body.fit .kbk{bottom:10px;max-height:calc(100vh - 20px);padding:10px 14px}
+ body.fit .kbg{gap:4px 10px;margin-top:6px;font-size:.88rem}body.fit .kbg.one{padding-top:6px}
+ body.fit .sheet{max-height:100%;padding:12px}
+ body.fit .sheet .sg{gap:6px}body.fit .sheet .sg button{padding:10px 4px!important}
+ body.fit .sheet .sg:has([data-a="st"]){grid-template-columns:1fr 1fr 1fr}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:800px){
+ body.fit .tpick .pb{flex-direction:row;gap:6px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:700px){
+ body.fit #app{padding:6px 10px}
+ body.fit .mbar,body.fit .tabs{margin-bottom:4px}
+ body.fit .tabs button{padding:4px 2px}body.fit .mode button{padding:4px}
+ body.fit .pmh{margin-bottom:3px;font-size:.85rem}
+ body.fit .tc-tag{gap:4px}body.fit .tc-tag>.card{padding:5px 8px}
+ body.fit .tc-tag>.tpick{gap:4px}
+ body.fit .tnear{display:flex;gap:8px}body.fit .tnear .vlab{flex:0 0 58px;font-size:.62rem;line-height:1.2}
+ body.fit #vnear{height:42px;flex:1;font-size:.8rem;line-height:1.6}
+ body.fit .tpick .tt button{padding:4px 6px;font-size:.95rem}
+ body.fit .tpick .chp{gap:4px}body.fit .tpick .chp button{padding:1px 8px;font-size:.8rem}
+ body.fit .tpick .vlab{display:none}
+ body.fit .tpick>.tev button{padding:3px}
+ body.fit .tnew,body.fit .tnew .ev{height:32px}body.fit .tnew .ev{font-size:.8rem;line-height:1.2}body.fit .tnew .ev button{padding:3px 9px}
+ body.fit .kbg{gap:2px 10px;font-size:.84rem}
+}
