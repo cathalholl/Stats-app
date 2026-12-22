@@ -251,3 +251,19 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
  body.fit .tnew,body.fit .tnew .ev{height:32px}body.fit .tnew .ev{font-size:.8rem;line-height:1.2}body.fit .tnew .ev button{padding:3px 9px}
  body.fit .kbg{gap:2px 10px;font-size:.84rem}
 }
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.stabs button{padding:9px 4px;font-size:.92rem;font-weight:600;min-width:0}
+.stabs button.on{background:var(--g);border-color:var(--g);color:#fff}
+@media (min-width:600px){.stabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}}
+@media (min-width:900px) and (orientation:landscape){
+ body:not(.wv) .tc-an:not(:has(.card~.card)){columns:auto}
+ body:not(.wv) .tc-an>.row button{padding:9px 8px}
+ body:not(.wv) .tc-an .stabs{margin-bottom:10px}
+}
+/* Laptop: map on the left, its breakdown on the right */
+@media (min-width:900px) and (orientation:landscape){
+ body:not(.wv) .tc-an:has(.stabs):has(.card svg.pm){columns:auto;max-width:none}
+ body:not(.wv) .tc-an .card:has(svg.pm){columns:2;column-gap:28px}
+ body:not(.wv) .tc-an .card:has(svg.pm) svg.pm,body:not(.wv) .tc-an .card:has(svg.pm) .srow{break-inside:avoid}
+ body:not(.wv) .tc-an .card:has(svg.pm) h3{break-after:avoid}
+}
