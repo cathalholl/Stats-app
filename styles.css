@@ -204,7 +204,7 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
  body.fit .vpanel .vctl~.row{order:4;flex:1 1 36%}
  body.fit .vpanel .vctl~.row button{font-size:.85rem;white-space:nowrap;padding:8px 4px}
  body.fit .vpanel .vomic .mut{order:5;flex:1 0 100%;margin:0!important}
- body.fit .vpanel .vomic .mut~.mut,body.fit .vpanel .vclip{display:none}
+ body.fit .vpanel .vomic .mut~.mut,body.fit:not(.fitv) .vpanel .vclip{display:none}
  body.fit #app{height:100vh;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column}
  body.fit .mbar{margin-bottom:6px}
  body.fit .mode{padding:3px}body.fit .mode button{padding:6px}
@@ -267,3 +267,51 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
  body:not(.wv) .tc-an .card:has(svg.pm) svg.pm,body:not(.wv) .tc-an .card:has(svg.pm) .srow{break-inside:avoid}
  body:not(.wv) .tc-an .card:has(svg.pm) h3{break-after:avoid}
 }
+
+/* Review: compact filters, one line per clip, editing under the video */
+.vsum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;font-size:.92rem;line-height:1.35}
+.vsum b{font-size:1rem}.vsum>div{min-width:0}.vsum button{flex:none;padding:9px 14px}
+.vclips .seg button{padding:9px 6px;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vfl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.vfl label{font-size:.78rem;font-weight:600;color:var(--mut);margin:0;min-width:0}.vfl select{margin-top:3px;width:100%;font-size:.95rem;text-overflow:ellipsis}
+.vgh{position:sticky;top:0;z-index:1;background:var(--card);border:0;margin:0;padding:8px 0 4px;font-size:.88rem}
+.vcl{gap:4px}.vci{padding:9px 10px;font-size:.92rem;gap:8px;justify-content:flex-start}
+.vci .vcw{flex:1;min-width:0;white-space:nowrap}.vci .mut{font-size:.8rem;font-weight:400}.vci .vct{white-space:nowrap}.vci .vrs{flex:none;font-size:.78rem}
+.vset{margin-top:8px;font-size:.85rem}.vrmv{margin-top:6px}
+.vcw{white-space:nowrap}
+.vcac,.vtr,.vtr>div{display:flex;gap:6px;align-items:center}.vcac{margin-top:8px}.vcac>*,.vtr>div{flex:1}.vcac button,.vtr button{padding:9px 4px;font-size:.88rem;white-space:nowrap}
+.vtr{flex-direction:column;align-items:stretch;margin-top:8px}.vtr>div button{flex:0 0 52px}.vtr>div button[data-a="vcs"],.vtr>div button[data-a="vce"]{flex:1}
+.vhint{padding:8px 2px}.vqr{margin-top:8px}.vqr .row{flex:none}
+@media (min-width:900px) and (orientation:landscape){
+ body.fitv{--ph:154px}
+ body.fitv .vpanel{align-content:flex-start;padding-top:10px}
+ body.fitv .vpanel .vrow{order:1;flex:0 0 auto}
+ body.fitv .vpanel .vrow>.mut{display:none}
+ body.fitv .vpanel>.vrow:first-child{min-width:116px}
+ body.fitv .vpanel .vctl{order:2;flex:1 1 300px}
+ body.fitv .vpanel .vsyn{order:3;flex:0 1 290px}
+ body.fitv .vpanel .vqr{order:3;flex:0 1 290px;margin:0;font-size:.88rem}
+ body.fitv .vpanel .vqr~.vsyn{display:none}
+ body.fitv .vpanel>.mut{order:5;flex:1 0 100%;margin:0!important}
+ body.fitv .vced{order:4;flex:1 0 100%;margin:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;box-sizing:border-box;min-height:82px}
+ body.fitv .vclip.vced{padding:7px 10px}
+ body.fitv .vhint{justify-content:center;border:1px dashed var(--bd);border-radius:12px}
+ body.fitv .vpanel .vced>.vrow{order:0;flex:1 1 200px;min-width:0;font-size:.92rem}body.fitv .vced .vrow .mut{display:inline;font-size:.8rem}
+ body.fitv .vced .vcac{flex:0 0 auto;margin:0}body.fitv .vced .vcac>*{flex:none}
+ body.fitv .vced .vtr{flex:1 0 100%;flex-direction:row;margin:0;gap:16px}
+ body.fitv .vced button{padding:6px 10px;font-size:.82rem}
+ body.fitv .tc-vid{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+ body.fitv .tc-vid>.card{margin:0;padding:10px;flex:none}
+ body.fitv .tc-vid>.dupc{max-height:46%;overflow-y:auto;padding:5px 10px;font-size:.88rem}
+ body.fitv .dupc .vrow button{padding:4px 12px!important;font-size:.85rem}
+ body.fitv .tc-vid>.vclips:has(.vcl){flex:1 0 260px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ body.fitv .vcl{flex:1;min-height:60px;margin-top:4px!important}
+ body.fitv .vclips .seg button{padding:6px;font-size:.88rem}
+ body.fitv .vfl{margin-top:6px}.fitv .vfl select{padding:6px 8px;font-size:.88rem;min-height:0;height:34px}
+ body.fitv .vsum{margin-top:8px;padding:5px 6px 5px 10px;font-size:.85rem}body.fitv .vsum b{font-size:.92rem}body.fitv .vsum button{padding:7px 12px;font-size:.88rem}
+ body.fitv .vci{padding:6px 9px;font-size:.86rem;border-radius:9px;flex:none}body.fitv .vci .mut{font-size:.76rem}
+ body.fitv .vset{margin-top:6px;font-size:.8rem}body.fitv .vrmv{margin-top:2px;font-size:.8rem}
+}
+body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
+.anl .vpanel:has(.vclip) .vsyn{display:none}
+@media (max-width:899px),(orientation:portrait){.vhint{display:none}.vcac{flex-wrap:wrap}.vcac button{flex:1 1 auto;padding:9px 10px}}
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fitv{--ph:200px}body.fitv .vpanel .vctl{flex-basis:240px}body.fitv .vpanel .vsyn{flex-basis:230px}body.fitv .vsyn button{font-size:.76rem;padding:9px 3px}body.fitv .vced button{padding:6px 7px;font-size:.78rem}}
