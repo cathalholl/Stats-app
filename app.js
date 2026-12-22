@@ -6,8 +6,15 @@ function def(){return{teams:[{name:'Home',players:blank()},{name:'Away',players:
 var REN={'Possession won':'Turnover for','Possession lost':'Turnover against','Block':'Block/hook'};
 function ren(m){if(!m)return m;(m.stats||[]).forEach(function(x){if(REN[x.n])x.n=REN[x.n]});(m.ev||[]).forEach(function(e){if(REN[e.stat])e.stat=REN[e.stat]});return m}
 function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.teams&&s.teams.length==2){s.teams.forEach(function(t){while(t.players.length<30)t.players.push('')});if(!s.mode)s.mode='detailed';if(!s.mid)s.mid=(s.ev&&s.ev.length?s.ev[0].id:Date.now());if(!s.subs)s.subs=[];if(!s.pitch)s.pitch=[start(),start()];s.stats.forEach(function(x){if(x.loc===undefined)x.loc=/^(goal|point|wide)$/i.test(x.n)});ren(s);if(!s.noBlack){var used=(s.ev||[]).some(function(e){return e.stat=='Black card'});if(!used)s.stats=s.stats.filter(function(x){return x.n!='Black card'});s.noBlack=1}if(!s.poMig){if(!s.stats.some(function(x){return/^(puckout|kickout)$/i.test(x.n)})){var wi=s.stats.findIndex(function(x){return x.n=='Wide'});s.stats.splice(wi<0?s.stats.length:wi+1,0,{n:'Puckout',p:0,loc:1,po:1})}s.poMig=1}s.stats.forEach(function(x){if(/^(puckout|kickout)$/i.test(x.n)){x.po=1;x.loc=1}});if(!s.dlMig){if(!s.stats.some(isDl)){var pi=s.stats.findIndex(function(x){return/^(puckout|kickout)$/i.test(x.n)});s.stats.splice(pi<0?s.stats.length:pi+1,0,{n:'Delivery',p:0,loc:1})}s.dlMig=1}if(!s.posMig){if(!s.stats.some(function(x){return/^possession$/i.test(x.n)})){var ti=s.stats.findIndex(function(x){return/^tackle$/i.test(x.n)});s.stats.splice(ti<0?s.stats.length:ti,0,{n:'Possession',p:0})}s.posMig=1}return s}}catch(e){}return null}
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{archive()}catch(e){}}
+function save(){vidStamp();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{archive()}catch(e){}}
 var S=load()||def();
+// S.vu = when this phone last changed the video, its sync points or trims. Team merges use it so a save by another coach can't undo them.
+var vidWas=vidSig();
+function vidSig(){return S.mid+'|'+(S.vid?JSON.stringify(S.vid):'')}
+function vidStamp(){var n=vidSig(),same=vidWas.split('|')[0]==String(S.mid);if(n!==vidWas&&same)S.vu=Date.now();vidWas=n}
+function mergeVid(B,L,R){var lv=L.vu||0,rv=R.vu||0,W=lv==rv?(B.vid?B:(L.vid?L:R)):(rv>lv?R:L),O=W===R?L:R,v=W.vid?JSON.parse(JSON.stringify(W.vid)):null;
+  if(v&&O.vid&&O.vid.src==v.src&&O.vid.id==v.id&&O.vid.cl)v.cl=Object.assign({},O.vid.cl,v.cl); // keep both coaches' trims
+  if(v)B.vid=v;else delete B.vid;if(lv||rv)B.vu=Math.max(lv,rv)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
 var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plCur=null,plOpen={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
@@ -418,7 +425,7 @@ function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   else if(a=='vln'){var k=v[0],d=+v.slice(1),L=vLen();VM().vid.b=L[0];VM().vid.a=L[1];VM().vid[k]=Math.max(k=='b'?0:1,Math.min(60,VM().vid[k]+d))}
   else if(a=='vcs'||a=='vce'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null||!V.ready)return true;var r=vTrim(e)||vLen(),now=vT();var st=t-r[0],en=t+r[1];if(a=='vcs'){st=now;if(en<=st+1)en=st+5}else{en=now;if(st>=en-1)st=en-5}st=Math.max(0,st);VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=[Math.round((t-st)*10)/10,Math.round((en-t)*10)/10];V.end=en;toast='§'+'Clip '+(a=='vcs'?'start':'end')+' set · '+Math.round(en-st)+'s long'}
   else if(a=='vcn'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null)return true;var r=(vTrim(e)||vLen()).slice(),d=+v.slice(1);if(v[0]=='s'){r[0]=Math.min(t,Math.max(-(r[1]-1),r[0]-d))}else{r[1]=Math.max(-(r[0]-1),r[1]+d)}r=[Math.round(r[0]*10)/10,Math.round(r[1]*10)/10];VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=r;var st=t-r[0],en=t+r[1];V.end=en;if(V.ready){vSeek(v[0]=='s'?st:Math.max(st,en-3));vPlay()}}
-  else if(a=='vcr'){if(VM().vid.cl)delete S.vid.cl[String(V.cur)]}
+  else if(a=='vcr'){if(VM().vid.cl)S.vid.cl[String(V.cur)]=null}
   else if(a=='vft'){V.f.t=+v;V.f.s='';V.f.p=''}
   else if(a=='vcx'){V.cur=null;V.q=null;V.dq=null}else if(a=='vfs')V.f.s=v;
   else if(a=='vqa'){var cl=vClips();if(!cl.length)return true;vOpen();V.q=cl.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
@@ -902,9 +909,9 @@ function rowsMerge(list,tid,curKey){
     if(r.deleted){if(i>=0){H.splice(i,1);ch=true}if(r.mid==S.mid){S.noHist=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}return}
     var d=ren(r.data);if(!d||!d.teams)return;d.tid=tid||null;
     if(tid){
-      if(d.mid==S.mid){var before=JSON.stringify(S.ev.length)+S.subs.length+(S.cu||0);S=mergeMatch(S,d);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(i>=0)H[i]=d;else H.push(d);archive();ch=true;return}
+      if(d.mid==S.mid){var before=JSON.stringify(S.ev.length)+S.subs.length+(S.cu||0);S=mergeMatch(S,d);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}vidWas=vidSig();if(i>=0)H[i]=d;else H.push(d);archive();ch=true;return}
       if(i<0){H.push(d);ch=true;return}var mg=mergeMatch(H[i],d);if(JSON.stringify(mg)!==JSON.stringify(H[i])){H[i]=mg;ch=true}
-      if(mg.ev.length!=d.ev.length||(mg.subs||[]).length!=(d.subs||[]).length||(mg.del||[]).length!=(d.del||[]).length){mg.u=Date.now();SY.dirty[mg.mid]=1}return}
+      if(mg.ev.length!=d.ev.length||(mg.subs||[]).length!=(d.subs||[]).length||(mg.del||[]).length!=(d.del||[]).length||stab(mg.vid||null)!==stab(d.vid||null)){mg.u=Date.now();SY.dirty[mg.mid]=1}return}
     if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
     if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}
   });
@@ -1103,7 +1110,7 @@ function mergeMatch(L,R){
   B.subs=Object.keys(sb).map(function(k){return sb[k]}).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});B.sdel=sdel;B.pitch=pitchFrom(B.subs);
   var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per','ft'].forEach(function(k){if(C[k]===undefined)delete B[k];else B[k]=C[k]});
   B.sec=C===L?L.sec:clockNow(C);
-  B.u=Math.max(L.u||0,R.u||0);B.team=L.team;B.noHist=L.noHist;
+  mergeVid(B,L,R);B.u=Math.max(L.u||0,R.u||0);B.team=L.team;B.noHist=L.noHist;
   return B}
 function stampClock(){if(!S.tid||!AU)return;S.host=AU.user.id;S.hostEmail=AU.user.email;S.cs=S.sec;S.cu=Date.now()}
 // ---- Set clock, full time, edit events ----
