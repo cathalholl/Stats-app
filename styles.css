@@ -359,3 +359,15 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
  body.fitp .vqr:has(.ylnow){margin:0;flex:1 1 240px}
 }
 @media (max-width:480px){body.anl .tabs{gap:1px;padding:4px}body.anl .tabs button{font-size:13px;white-space:nowrap;padding:12px 0}}
+/* Mode name at the top, and the opening screen */
+.mname{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 6px;font-size:1.25rem;font-weight:800;color:var(--g);min-height:44px}
+.mname span{font-size:.82rem;font-weight:600;color:var(--mut)}
+:root[data-theme="dark"] .mname{color:var(--tx)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mname{color:var(--tx)}}
+.mq{max-width:760px;margin:0 auto;padding:9vh 4px 0;display:grid;gap:14px}
+.mq h1{font-size:1.6rem;margin:0 4px 6px}.mq .mut{text-align:center;margin-top:4px}
+.mqb{display:flex;align-items:center;gap:18px;text-align:left;padding:26px 22px;border:0;border-radius:22px;color:#fff;box-shadow:var(--sh);width:100%}
+.mq-md{background:linear-gradient(135deg,#14532d,#1f7a44)}.mq-pm{background:linear-gradient(135deg,#1d2b53,#3550a8)}
+.mqb svg{flex:none}.mqb>span{min-width:0;display:flex;flex-direction:column;gap:4px}.mqb b{font-size:1.4rem}.mqb span span{font-weight:500;opacity:.92}.mqb em{font-style:normal;font-size:.86rem;opacity:.85;margin-top:4px}
+@media (min-width:700px){.mq{grid-template-columns:1fr 1fr}.mq h1,.mq .mut{grid-column:1/-1}.mqb{flex-direction:column;align-items:flex-start;padding:34px 28px;min-height:230px}}
+@media (min-width:900px) and (orientation:landscape){body.fit .mname{min-height:34px;font-size:1.05rem}}
+@media (min-width:900px) and (max-height:700px) and (orientation:landscape){body.fit .mname{min-height:27px}}
