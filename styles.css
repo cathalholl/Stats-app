@@ -313,7 +313,7 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 .anl .vpanel:has(.vclip) .vsyn{display:none}
 @media (max-width:899px),(orientation:portrait){.vhint{display:none}.vcac{flex-wrap:wrap}.vcac button{flex:1 1 auto;padding:9px 10px}}
-@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fit{--ph:200px}body.fitv .vpanel .vctl{flex-basis:240px}body.fitv .vpanel .vsyn{flex-basis:230px}body.fitv .vsyn button{font-size:.76rem;padding:9px 3px}body.fitv .vced button{padding:6px 7px;font-size:.78rem}}
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fit{--ph:218px}body.fitv .vpanel .vctl{flex-basis:240px}body.fitv .vpanel .vsyn{flex-basis:230px}body.fitv .vsyn button{font-size:.76rem;padding:9px 3px}body.fitv .vced button{padding:6px 7px;font-size:.78rem}}
 /* Same first row of controls (time, skip/play, sync) in Review and Add tags */
 @media (min-width:900px) and (orientation:landscape){
  body.fit .vpanel.vpan{align-content:flex-start;padding:10px 10px 6px}
@@ -343,3 +343,19 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
  body:not(.wv) .plml .plm:nth-child(2){border-top:0}
 }
 @media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fitp{--ph:108px!important}}
+/* Playlists and pattern alerts */
+.ylh{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ylr{display:flex;gap:6px;align-items:center;flex:none}body .vcl .ylr .vci{flex:1 1 0;min-width:0;width:auto}
+.ylr .vcw{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ylr .vrs,.ylr .vct{flex:none}.ylm{display:flex;gap:4px;flex:none}.ylm button{padding:8px 9px;font-size:.8rem;width:auto}
+.ylnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vqr:has(.ylnow){display:flex;align-items:center;gap:8px;margin-top:8px}.vqr:has(.ylnow) .row{flex:none}.vqr:has(.ylnow) button{padding:8px 12px}
+.tc-yl .vfl input,.ylh+label{margin-top:0}
+#albn{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;max-width:560px;margin:0 auto;z-index:30;background:#7a4a00;color:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:12px 14px;display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer}
+#albn .alt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#albn button{flex:none;width:auto;background:transparent;border:0;color:#fff;padding:6px 8px;font-size:1rem}
+@media (min-width:900px) and (orientation:landscape){
+ body.fitv .tc-yl>.vclips{overflow-y:auto}
+ body.fitv .tc-yl .vcl{flex:1 0 150px}
+ body.fitp .vqr:has(.ylnow){margin:0;flex:1 1 240px}
+}
+@media (max-width:480px){body.anl .tabs{gap:1px;padding:4px}body.anl .tabs button{font-size:13px;white-space:nowrap;padding:12px 0}}
