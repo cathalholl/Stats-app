@@ -25,8 +25,10 @@ function loadPlayerSide(){
   var b=sbFetch('/rest/v1/rpc/player_teams',{method:'POST',auth:1,body:{}}).then(function(r){PL.teams=r||[];var ids=PL.teams.map(function(t){return t.team_id});Object.keys(PL.m||{}).forEach(function(k){if(ids.indexOf(k)<0)delete PL.m[k]});PL.m=PL.m||{};Object.keys(PL.yl||{}).forEach(function(k){if(ids.indexOf(k)<0)delete PL.yl[k]});
     return Promise.all(PL.teams.filter(function(t){return t.status=='approved'}).map(function(t){return sbFetch('/rest/v1/rpc/player_matches',{method:'POST',auth:1,body:{p_team:t.team_id}}).then(function(rows){PL.m[t.team_id]=(rows||[]).map(function(x){return x.data}).filter(Boolean)},function(){}).then(function(){return sbFetch('/rest/v1/rpc/player_playlists',{method:'POST',auth:1,body:{p_team:t.team_id}})}).then(function(r){PL.yl=PL.yl||{};PL.yl[t.team_id]=Array.isArray(r)?r:[]},function(){})}))}).then(savePL,function(){});
   // Playlists for players need supabase/playlists.sql; until it is run, coaches don't see the option.
-  var c=!SY.ylp&&(SY.teams||[]).length?sbFetch('/rest/v1/rpc/player_playlists',{method:'POST',auth:1,body:{p_team:SY.teams[0].id}}).then(function(r){if(Array.isArray(r)){SY.ylp=1;saveSY()}},function(){}):null;
-  return Promise.all([a,b,c])}
+  var c=!SY.ylp&&(SY.teams||[]).length?sbFetch('/rest/v1/rpc/player_playlists',{method:'POST',auth:1,body:{p_team:SY.teams[0].id}}).then(function(r){if(Array.isArray(r)){SY.ylp=Math.max(SY.ylp||0,1);saveSY()}},function(){}):null;
+  // Playlists for chosen players need supabase/playerplaylists.sql.
+  var d=!(SY.ylp>1)&&(SY.teams||[]).length?sbFetch('/rest/v1/rpc/playlists_version',{method:'POST',auth:1,body:{}}).then(function(r){if(r>1){SY.ylp=r;saveSY()}},function(){}):null;
+  return Promise.all([a,b,c,d])}
 function plCall(fn,body,ok){if(!navigator.onLine){pj.msg='You need signal for that.';return render()}pj.busy=true;pj.msg='';render();
   return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(function(j){if(ok)ok(j);return syncNow()})
   .catch(function(e){pj.msg=/function|schema cache|404/i.test(e.message||'')?'Player access isn\'t switched on yet. Ask the app admin.':e.message}).then(function(){pj.busy=false;render()})}
@@ -52,7 +54,7 @@ function plView(){
   if(T.length>1)h+='<div class="chp" style="margin:0 0 10px">'+T.map(function(x){return'<button data-a="plc" data-v="'+x.team_id+'" class="'+(x.team_id==plCur?'on':'')+'">'+esc(x.team_name)+'</button>'}).join('')+'</div>';
   if(t.status!='approved')return h+'<div class="card"><h3>'+esc(t.team_name)+'</h3><div class="mut" style="margin-bottom:8px">Waiting for a coach to approve you as <b>'+esc(t.name)+'</b>. Your stats appear here once they do.</div><div class="row" style="margin-top:0"><button data-a="sync">Check again</button></div></div>';
   if(plTab=='yl')return h+'<div class="tc tc-vid tc-yl">'+ylView()+'</div>';
-  if(plTab=='cl')return h+'<div class="tc tc-vid">'+plClips(t)+'</div>';
+  if(plTab=='cl'){var pc=plClips(t);return h+'<div class="tc tc-vid'+(plAll?' tc-yl':'')+'">'+pc+'</div>'}
   return h+subTabs('pvs',[['ov','Overview'],['mp','Maps'],['gm','Matches']],plSub)+'<div class="tc plg plg-'+plSub+'">'+(plSub=='gm'?plMatches(t):plMe(t))+'</div>'}
 function plMe(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid}),P=M.filter(function(m){var e=plMine(m);return e&&(e.length||plMins(m)>0)});
@@ -80,8 +82,8 @@ function plMaps(E){
   if(po.length){var d=pl.map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
     h+='<div class="card"><h3>Your puckout map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
   var dl=E.filter(function(e){return e.ret}),dll=dl.filter(function(e){return e.x!=null}),dr=dl.filter(function(e){return e.ret=='retained'}).length;
-  if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/><circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Retained','Lost')+'<br>'+dr+' retained of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+pitch(d2)+'</div>'}
+  if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Retained','Lost')+'<br>'+dr+' retained of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
   return h}
 function plMatches(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
@@ -111,7 +113,7 @@ function plAct(a,v){
   else if(a=='pvs')plSub=v
   else if(a=='obk'){obK=v;tm.msg='';pj.msg=''}
   else if(a=='obs'){SY.onb=0;saveSY();tab='live'}
-  else if(a=='plc')plCur=v;
+  else if(a=='plc'){if(PP.on)ylClose();plCur=v;plAll=false;ylSel=null}
   else if(a=='plo')plOpen[v]=!plOpen[v];
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
     plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';pj.name='';if(x){plCur=x.team_id;plTab='me'}})}
@@ -131,28 +133,43 @@ function plAct(a,v){
   return true}
 app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='pjc')pj.code=ev.target.value;else if(id=='pjn')pj.name=ev.target.value});
 function plVidMatches(t){return(PL.m[t.team_id]||[]).filter(function(m){return m.vid&&m.vid.src=='yt'&&m.vid.s&&m.vid.s[1]!=null}).sort(function(a,b){return b.mid-a.mid})}
-var plCF='me',plSF='';
+var plCF='me',plSF='',plAll=false,plAC={};
+// Every match's clips as one list, played with the playlist player. Kept until the matches or filters change.
+function plAllP(){var M=PL.m[plCur]||[],k=plCur+'|'+plCF+'|'+plSF;if(plAC.k==k&&plAC.m===M)return plAC.p;
+  var o=[],c={};plVidMatches({team_id:plCur}).forEach(function(m){plClipList(m).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)}).forEach(function(e){c[e.stat]=(c[e.stat]||0)+1;if(plSF&&e.stat!=plSF)return;var x=ylSnap(m,e);if(x)o.push(x)})});
+  var on=PP.on&&PP.id=='_all'&&plAC.p&&plAC.p.items[PP.i];plAC={k:k,m:M,p:{id:'_all',name:'All matches',items:o},c:c};
+  if(on){var i=o.findIndex(function(x){return x.k==on.k});if(i>=0)PP.i=i;else setTimeout(function(){if(PP.id=='_all'){ylClose();render()}},0)}
+  return plAC.p}
 function plClipList(m){var me=m.me||{};return(m.ev||[]).filter(function(e){if(vAtM(m,e)==null)return false;var mine=me.num!=null&&e.team==me.team&&e.num==me.num;return plCF=='all'&&m.clips=='team'?true:mine})}
 function plClipShown(m){var L=plClipList(m);return vSo(m,plSF?L.filter(function(e){return e.stat==plSF}):L)}
 function vAtM(m,e){var s=(m.vid&&m.vid.s)||{};if(e.per<2)return s[1]!=null?s[1]+e.sec:null;return s[2]!=null?s[2]+(e.sec-1800):null}
 function plClips(t){
-  var L=plVidMatches(t);
+  var L=plVidMatches(t);if(L.length<2)plAll=false;
   if(!L.length){if(V.m){V.m=null;vReset()}return'<div class="card"><h3>Clips</h3><div class="mut">No match videos yet. When your coach adds a YouTube video to a match and shares clips, they appear here.</div></div>'}
   var cur=V.m&&L.filter(function(m){return m.mid==V.m.mid})[0];if(!cur){cur=L[0];V.m=cur;vReset();V.m=cur}else V.m=cur;
   var h='',opp=function(m){var o=m.teams[1-((m.me&&m.me.team)||0)]||{};return'v '+esc(o.name||'?')+' · '+plDate(m.mid)};
+  var mSel=function(){return'<label for="plm">Match<select id="plm">'+(L.length>1?'<option value="all"'+(plAll?' selected':'')+'>All matches ('+L.length+')</option>':'')+L.map(function(m){return'<option value="'+m.mid+'"'+(!plAll&&m.mid==cur.mid?' selected':'')+'>'+opp(m)+'</option>'}).join('')+'</select></label>'};
+  if(plAll)return plAllView(L,mSel());
   if(V.open)h+='<div class="card vpan vpanel">'+(V.err?'<div class="mut" style="color:var(--b)">'+esc(V.err)+'</div>':'')+'<div class="vrow"><b id="vtm">'+vTimeTxt()+'</b></div>'+vCtl()+''+(V.q?'<div class="vrow vqr"><span>Playing clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span><span class="row" style="margin:0"><button data-a="vqn">Next</button><button data-a="vqs">Stop</button></span></div>':'')+'</div>';
   h+='<div class="card vclips">'+(V.open?'':'<button data-a="vshow" class="on" style="width:100%;margin-bottom:10px">Show video</button>');
   var team=cur.clips=='team'&&plCF=='all',me=cur.me||{},nm=(cur.teams[me.team]&&cur.teams[me.team].players||[])[me.num-1]||'You';
   if(cur.clips=='team')h+='<div class="seg" role="group" aria-label="Whose clips"><button data-a="pcf" data-v="me" class="'+(team?'':'on')+'">My clips</button><button data-a="pcf" data-v="all" class="'+(team?'on':'')+'">Whole team</button></div>';
   var A=plClipList(cur),pc={};A.forEach(function(e){pc[e.stat]=(pc[e.stat]||0)+1});if(plSF&&!pc[plSF])plSF='';
   var ord=(cur.stats||S.stats).map(function(x){return x.n});Object.keys(pc).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
-  h+='<div class="vfl"><label for="plm">Match<select id="plm">'+L.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==cur.mid?' selected':'')+'>'+opp(m)+'</option>'}).join('')+'</select></label><label for="plst">Stat<select id="plst"><option value="">All stats ('+A.length+')</option>'+ord.filter(function(k){return pc[k]}).map(function(k){return'<option value="'+esc(k)+'"'+(plSF==k?' selected':'')+'>'+esc(k)+' ('+pc[k]+')</option>'}).join('')+'</select></label></div>';
+  h+='<div class="vfl">'+mSel()+'<label for="plst">Stat<select id="plst"><option value="">All stats ('+A.length+')</option>'+ord.filter(function(k){return pc[k]}).map(function(k){return'<option value="'+esc(k)+'"'+(plSF==k?' selected':'')+'>'+esc(k)+' ('+pc[k]+')</option>'}).join('')+'</select></label></div>';
   var C=plClipShown(cur),pn=function(e){return(cur.teams[e.team].players||[])[e.num-1]||(e.num?'#'+e.num:'')};
   h+=vSum(team?esc(cur.teams[me.team].name)+' · whole team':'Your clips <span class="mut">('+esc(nm)+')</span>',plSF?esc(plSF):'All stats',C.length,'<button data-a="pvq" class="on"'+(C.length?'':' disabled')+'>'+ppIco(0,1)+'Play all</button>');
   h+='<div class="vcl" style="margin-top:8px">'+(C.length?vRows(cur,C,false,pn):'<div class="mut">'+(team?'No clips in this match.':'No clips of you in this match.')+'</div>')+'</div></div>';
   return h}
+function plAllView(L,ms){var p=plAllP(),n=p.items.length,anyT=L.some(function(m){return m.clips=='team'}),team=anyT&&plCF=='all',c=plAC.c,tot=0,ord=Object.keys(c).sort();ord.forEach(function(k){tot+=c[k]});if(plSF&&!c[plSF]){plSF='';return plAllView(L,ms)}
+  var h=(PP.on&&PP.id=='_all'?ylPanel(p):'')+'<div class="card vclips">'+(anyT?'<div class="seg" role="group" aria-label="Whose clips"><button data-a="pcf" data-v="me" class="'+(team?'':'on')+'">My clips</button><button data-a="pcf" data-v="all" class="'+(team?'on':'')+'">Whole team</button></div>':'');
+  h+='<div class="vfl">'+ms+'<label for="plst">Stat<select id="plst"><option value="">All stats ('+tot+')</option>'+ord.map(function(k){return'<option value="'+esc(k)+'"'+(plSF==k?' selected':'')+'>'+esc(k)+' ('+c[k]+')</option>'}).join('')+'</select></label></div>';
+  h+=vSum(team?'Whole team':'Your clips',(plSF?esc(plSF):'All stats')+' · '+ylLen(p.items),n,'<button data-a="yl-play" data-v="0" class="on"'+(n?'':' disabled')+'>'+ppIco(0,1)+'Play all</button>');
+  return h+'<div class="vcl" style="margin-top:8px">'+(n?p.items.map(function(it,i){return ylRow(p,it,i)}).join(''):'<div class="mut">No clips to show.</div>')+'</div></div>'}
 function plClipAct(a,v){
-  if(a=='pvm'){var t=PL.teams.filter(function(x){return x.team_id==plCur})[0],m=t&&plVidMatches(t).filter(function(x){return String(x.mid)==v})[0];if(m){vReset();V.m=m}}
+  if((a=='pvm'||a=='pcf')&&PP.on)ylClose();
+  if(a=='pvm'&&v=='all'){vReset();plAll=true;plSF=''}
+  else if(a=='pvm'){plAll=false;var t=PL.teams.filter(function(x){return x.team_id==plCur})[0],m=t&&plVidMatches(t).filter(function(x){return String(x.mid)==v})[0];if(m){vReset();V.m=m}}
   else if(a=='pcf'){plCF=v;plSF=''}
   else if(a=='pcs')plSF=v;
   else if(a=='pvq'){if(!V.m)return true;var C=plClipShown(V.m);if(!C.length)return true;vOpen();V.q=C.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
@@ -390,11 +407,11 @@ setInterval(vRate,150);
 // ---- Playlists: clips saved from any match with a YouTube video ----
 // Each clip carries what it needs to play (video, start, end, names), so players and other coaches don't need the match itself.
 // Stored like squads: one row per account or team, with mid -2.
-var YK2='gaatracker.playlists.v1',YL=lsGet(YK2)||[],PP={on:false,run:false,id:null,i:0,was:false,wt:0},ylSel=null,ylEd=false,ylAdd=null,ylNm='',ylF={t:'',p:'',s:'',m:''},ylFo=false,ylDq=false;
+var YK2='gaatracker.playlists.v1',YL=lsGet(YK2)||[],PP={on:false,run:false,id:null,i:0,was:false,wt:0},ylSel=null,ylEd=false,ylAdd=null,ylNm='',ylF={t:'',p:'',s:'',m:''},ylFo=false,ylDq=false,ylW='',ylWs='';
 function saveYL(){lsSet(YK2,YL)}
 function ylDirty(tid){SY.yld=SY.yld||{};SY.yld[tid||'_']=newId();saveSY();if(AU)setTimeout(syncNow,1500)}
 function ylLive(){return isPlayer()?((PL.yl||{})[plCur]||[]):YL.filter(function(p){return!p.del&&(!p.tid||myTeam(p.tid))}).sort(function(a,b){return(b.u||0)-(a.u||0)})}
-function ylGet(id){return ylLive().filter(function(p){return p.id==id})[0]}
+function ylGet(id){return id=='_all'?plAllP():ylLive().filter(function(p){return p.id==id})[0]}
 function ylTouch(p){p.u=Date.now();saveYL();ylDirty(p.tid)}
 function ylIn(d,tid){var L=(d&&d.pls)||[],ch=false,push=false;
   L.forEach(function(r){r.tid=tid||null;var i=YL.findIndex(function(q){return q.id==r.id});if(i<0){YL.push(r);ch=true}else if((r.u||0)>(YL[i].u||0)){YL[i]=r;ch=true}else if((YL[i].u||0)>(r.u||0))push=true});
@@ -414,7 +431,7 @@ function ylPut(p,items){var had={},n=0;p.items.forEach(function(i){had[i.k]=1});
 function ylNew(name){var p={id:'p'+newId(),name:name,tid:null,pl:0,items:[],u:Date.now()};YL.push(p);saveYL();ylDirty(null);return p}
 function ylSay(t){toast='§'+t;clearTimeout(tt);tt=setTimeout(function(){toast='';softRender()},3500)}
 // The playlist borrows the video box; Review and Add tags get their own video back afterwards.
-function ylTab(){return isPlayer()?plTab=='yl':MD=='pm'&&tab=='yl'}
+function ylTab(){return isPlayer()?plTab=='yl'&&PP.id!='_all'||plTab=='cl'&&plAll:MD=='pm'&&tab=='yl'}
 function curVid(){var p=PP.on&&ylGet(PP.id),it=p&&p.items[PP.i];return it?{src:'yt',id:it.v}:VM().vid}
 function ylGo(){var p=ylGet(PP.id),it=p&&p.items[PP.i];if(!it){PP.run=false;vPause();return}
   if(!PP.on){PP.was=V.open;PP.wt=vT();PP.on=true}
@@ -431,19 +448,28 @@ function ylRow(p,it,i){var on=PP.on&&PP.id==p.id&&PP.i==i;return'<div class="ylr
 function ylView(){var ro=isPlayer(),p=ylSel&&ylGet(ylSel);if(!p){ylSel=null;return ylListView(ro)}
   var n=p.items.length,h=(PP.on&&PP.id==p.id?ylPanel(p):'')+'<div class="card vclips"><div class="ylh"><button data-a="yl-back" class="lnk">← All playlists</button>'+(ro?'':'<button data-a="yl-ed" class="lnk">'+(ylEd?'Done editing':'Edit')+'</button>')+'</div>';
   h+=ylEd?'<label for="ylrn">Name</label><input id="ylrn" maxlength="60" value="'+esc(p.name)+'">':'';
-  h+=vSum(esc(p.name),(p.tid&&!ro?esc((myTeam(p.tid)||{}).name||'Team')+(p.pl?' and players':''):ro?'From your coach':'Only you')+' · '+ylLen(p.items),n,'<button data-a="yl-play" data-v="0" class="on"'+(n?'':' disabled')+'>'+ppIco(0,1)+'Play all</button>');
+  h+=vSum(esc(p.name),(ro?(p.pl==2?'For you, from your coach':'From your coach'):ylWho(p))+' · '+ylLen(p.items),n,'<button data-a="yl-play" data-v="0" class="on"'+(n?'':' disabled')+'>'+ppIco(0,1)+'Play all</button>');
   if(!ro&&!ylEd)h+='<div class="row" style="margin-top:8px"><button data-a="yl-fo">'+(ylFo?'Close':'+ Add clips from any match')+'</button></div>'+(ylFo?ylForm(p):'');
+  if(!ro&&!ylEd&&p.tid&&!p.pl&&ylNames(p).length&&SY.ylp>1)h+='<div class="vclip" style="margin-top:8px"><div class="mut" style="margin-bottom:6px">Not shared yet. Tap <b>Edit</b> to remove clips first if you want to.</div><button data-a="yl-sh" class="on" style="width:100%">Share with '+esc(ylNames(p).join(', '))+'</button></div>';
   if(ylEd)h+=ylShare(p);
   h+='<div class="vcl" style="margin-top:8px">'+(n?p.items.map(function(it,i){return ylRow(p,it,i)}).join(''):'<div class="mut">'+(ro?'No clips in this playlist.':'No clips yet. Add them from any match above, or open a clip in Review and tap <b>+ Playlist</b>.')+'</div>')+'</div>';
   return h+'</div>'}
 function ylListView(ro){var L=ylLive(),h='<div class="card">';
   if(!ro)h+='<h3>Playlists</h3><div class="mut">Collect clips from any match with a YouTube video, such as every lost puckout this season, and play them one after another.</div><label for="ylnm">New playlist</label><div class="row" style="margin-top:0"><input id="ylnm" maxlength="60" placeholder="e.g. Lost puckouts" value="'+esc(ylNm)+'" style="flex:2"><button data-a="yl-new" class="on">Create</button></div>';
   else h+='<h3>Playlists from your coach</h3>';
-  h+=L.map(function(p){return'<div class="ev"><span><b>'+esc(p.name)+'</b><br><span class="mut">'+ylN(p.items.length)+' · '+ylLen(p.items)+(ro?'':' · '+(p.tid?esc((myTeam(p.tid)||{}).name||'Team')+(p.pl?' and players':''):'Only you'))+'</span></span><button data-a="yl-open" data-v="'+esc(p.id)+'">Open</button></div>'}).join('');
-  if(!L.length)h+='<div class="mut" style="margin-top:10px">No playlists yet.</div>';return h+'</div>'}
+  h+=L.map(function(p){return'<div class="ev"><span><b>'+esc(p.name)+'</b><br><span class="mut">'+ylN(p.items.length)+' · '+ylLen(p.items)+(ro?(p.pl==2?' · <b>For you</b>':''):' · '+ylWho(p))+'</span></span><button data-a="yl-open" data-v="'+esc(p.id)+'">Open</button></div>'}).join('');
+  if(!L.length)h+='<div class="mut" style="margin-top:10px">No playlists yet.</div>';return h+'</div>'+(ro?'':ylForCard())}
+// Who gets a team playlist: pl 0 = coaches only, 1 = all players, 2 = the players in p.to.
+function ylPl(tid){return(((SY.cp||{})[tid]||{}).players||[]).filter(function(x){return x.status=='approved'}).sort(function(a,b){return a.name.localeCompare(b.name)})}
+function ylNames(p){var to=p.to||[];return ylPl(p.tid).filter(function(x){return to.indexOf(x.user_id)>=0}).map(function(x){return x.name})}
+function ylWho(p){if(!p.tid)return'Only you';var n=p.pl==2?ylNames(p):[];return esc((myTeam(p.tid)||{}).name||'Team')+(p.pl==1?' and all players':n.length>2?' and '+n.length+' players':n.length?' and '+esc(n.join(', ')):' coaches')}
+function ylForWho(){var o=[];(AU&&SY.ylp>1?SY.teams||[]:[]).forEach(function(t){ylPl(t.id).forEach(function(x){o.push([t.id+'|'+x.user_id,x.name+((SY.teams||[]).length>1?' ('+t.name+')':'')])})});return o}
+function ylForClips(){var q=ylW.split('|'),pl=ylPl(q[0]).filter(function(x){return x.user_id==q[1]})[0],o=[];if(!pl)return o;ylMatches().forEach(function(m){if(m.tid!=q[0])return;m.ev.slice().sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)}).forEach(function(e){if(nk((m.teams[e.team].players||[])[e.num-1])==nk(pl.name)){var x=ylSnap(m,e);if(x)o.push(x)}})});return o}
+function ylForCard(){var W=ylForWho();if(!W.length)return'';if(!W.some(function(x){return x[0]==ylW})){ylW='';ylWs=''}var C=ylW?ylForClips():[],Q={};C.forEach(function(i){Q[i.st]=(Q[i.st]||0)+1});if(ylWs&&!Q[ylWs])ylWs='';var n=ylWs?Q[ylWs]:C.length;
+  return'<div class="card"><h3>Playlist for one player</h3><div class="mut">Gathers their clips from every team match. They see it only when you share it.</div><div class="vfl"><label for="ylw">Player<select id="ylw"><option value="">Choose a player</option>'+W.map(function(x){return'<option value="'+esc(x[0])+'"'+(x[0]==ylW?' selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label><label for="ylws">Stat<select id="ylws"'+(ylW?'':' disabled')+'><option value="">All stats'+(ylW?' ('+C.length+')':'')+'</option>'+Object.keys(Q).sort().map(function(k){return'<option value="'+esc(k)+'"'+(k==ylWs?' selected':'')+'>'+esc(k)+' ('+Q[k]+')</option>'}).join('')+'</select></label></div><div class="row" style="margin-top:8px"><button data-a="yl-for" class="on"'+(n?'':' disabled')+'>'+(!ylW||n?'Make a playlist for this player':'No clips of them yet')+'</button></div></div>'}
 function ylShare(p){var T=AU?(SY.teams||[]):[],h='<div class="vlab">Who can see it</div>';
   if(!T.length)h+='<div class="mut">Only you. Join or create a team to share playlists with other coaches.</div>';
-  else h+='<div class="chp" style="margin-top:0"><button data-a="yl-tid" data-v="" class="'+(p.tid?'':'on')+'">Only me</button>'+T.map(function(t){return'<button data-a="yl-tid" data-v="'+t.id+'" class="'+(p.tid==t.id?'on':'')+'">'+esc(t.name)+' coaches</button>'}).join('')+(p.tid&&SY.ylp?'<button data-a="yl-pl" class="'+(p.pl?'on':'')+'" aria-pressed="'+!!p.pl+'">Players too</button>':'')+'</div>'+(p.pl&&p.tid?'<div class="mut">Every approved player on the team sees all of these clips and the names on them, whatever your other clip settings are.</div>':'');
+  else h+='<div class="chp" style="margin-top:0"><button data-a="yl-tid" data-v="" class="'+(p.tid?'':'on')+'">Only me</button>'+T.map(function(t){return'<button data-a="yl-tid" data-v="'+t.id+'" class="'+(p.tid==t.id?'on':'')+'">'+esc(t.name)+' coaches</button>'}).join('')+'</div>'+(p.tid&&SY.ylp?'<div class="vlab">Players</div><div class="chp" style="margin-top:0">'+[[0,'No players'],[1,'All players']].concat(SY.ylp>1?[[2,'Chosen players']]:[]).map(function(x){return'<button data-a="yl-pl" data-v="'+x[0]+'" class="'+((p.pl||0)==x[0]?'on':'')+'" aria-pressed="'+((p.pl||0)==x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+(p.pl==2?(ylPl(p.tid).length?'<div class="vlab">Tap who should get it</div><div class="chp" style="margin-top:0">'+ylPl(p.tid).map(function(x){var on=(p.to||[]).indexOf(x.user_id)>=0;return'<button data-a="yl-to" data-v="'+x.user_id+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(x.name)+'</button>'}).join('')+'</div><div class="mut">'+(ylNames(p).length?'Only they see it, and they see every clip in it.':'Nobody gets it until you choose someone.')+'</div>':'<div class="mut">No players have joined this team yet. Share the player code in Teams.</div>'):''):'')+(p.pl==1&&p.tid?'<div class="mut">Every approved player on the team sees all of these clips and the names on them, whatever your other clip settings are.</div>':'');
   return h+(ylDq?'<div class="vclip" style="border-color:var(--b);margin-top:8px"><div style="margin-bottom:6px">Delete this playlist'+(p.tid?' for every coach':'')+'? The tags and videos stay.</div><div class="row" style="margin-top:0"><button data-a="yl-dn0">Keep it</button><button data-a="yl-dy" style="color:var(--b);border-color:var(--b)">Delete playlist</button></div></div>':'<div style="margin-top:8px"><button data-a="yl-dq" class="lnk" style="color:var(--b)">Delete playlist</button></div>')}
 function ylFind(){var f=ylF,o=[],q=f.s.split('|');ylMatches().forEach(function(m){if(f.m&&String(m.mid)!=f.m)return;vSo(m,m.ev).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)}).forEach(function(e){
   if(f.t&&nk(m.teams[e.team].name)!=f.t)return;if(f.p&&nk((m.teams[e.team].players||[])[e.num-1])!=f.p)return;if(f.s&&(e.stat!=q[0]||q[1]&&vRes(e)!=q[1]))return;var s=ylSnap(m,e);if(s)o.push(s)})});return o}
@@ -454,7 +480,7 @@ function ylForm(p){var M=ylMatches();if(!M.length)return'<div class="mut" style=
   var had={};p.items.forEach(function(i){had[i.k]=1});var F=ylFind(),N=F.filter(function(i){return!had[i.k]});
   return'<div class="vfl">'+sel('ylf_s','Stat','All stats',Q,ylF.s)+sel('ylf_t','Team','Both teams',T,ylF.t)+sel('ylf_p','Player','All players',P,ylF.p)+mo+'</div><div class="row" style="margin-top:8px"><button data-a="yl-fa" class="on"'+(N.length?'':' disabled')+'>'+(N.length?'Add '+ylN(N.length):F.length?'All '+F.length+' already added':'No clips match')+'</button></div>'}
 function ylBox(){if(!ylAdd||!(MD=='pm'&&tab=='vid'))return'';var L=ylLive();return'<div class="bd" data-a="yl-ax"></div><div class="sheet"><h3>Add '+ylN(ylAdd.length)+' to a playlist</h3>'+(L.length?'<div class="sg" style="grid-template-columns:1fr">'+L.map(function(p){return'<button data-a="yl-at" data-v="'+esc(p.id)+'">'+esc(p.name)+' <span class="mut">'+ylN(p.items.length)+'</span></button>'}).join('')+'</div>':'')+'<label for="ylnm">New playlist</label><input id="ylnm" maxlength="60" placeholder="e.g. Lost puckouts" value="'+esc(ylNm)+'"><div class="row"><button data-a="yl-ax">Cancel</button><button data-a="yl-an" class="on">Create and add</button></div></div>'}
-function ylAct(a,v){if(a.slice(0,3)!='yl-')return false;var p=ylSel&&ylGet(ylSel),ro=isPlayer();
+function ylAct(a,v){if(a.slice(0,3)!='yl-')return false;var ro=isPlayer(),p=ro&&plTab=='cl'?ylGet('_all'):ylSel&&ylGet(ylSel);
   if(a=='yl-rate'){vRateTap();return true}
   if(a=='yl-open'){ylSel=v;ylEd=false;ylFo=false;ylDq=false;ylRefresh(ylGet(v));window.scrollTo(0,0);return true}
   if(a=='yl-back'){ylClose();ylSel=null;ylEd=false;ylFo=false;return true}
@@ -464,6 +490,8 @@ function ylAct(a,v){if(a.slice(0,3)!='yl-')return false;var p=ylSel&&ylGet(ylSel
   if(ro)return true;
   var nm=ylNm.trim();
   if(a=='yl-new'){if(!nm){ylSay('Give the playlist a name first');return true}ylNm='';ylSel=ylNew(nm).id;ylEd=false;ylFo=true;ylDq=false}
+  else if(a=='yl-for'){var fc=ylForClips().filter(function(i){return!ylWs||i.st==ylWs}),fq=ylW.split('|'),fp=ylPl(fq[0]).filter(function(x){return x.user_id==fq[1]})[0];if(!fp||!fc.length)return true;
+    var fn={id:'p'+newId(),name:(fp.name+': '+(ylWs||'all clips')).slice(0,60),tid:fq[0],pl:0,to:[fq[1]],items:fc,u:Date.now()};YL.push(fn);ylTouch(fn);ylSel=fn.id;ylEd=false;ylFo=false;ylDq=false;ylW='';ylWs='';window.scrollTo(0,0)}
   else if(a=='yl-one'){var e=vEv(V.cur),s=e&&ylSnap(S,e);if(s){ylAdd=[s];ylNm=''}}
   else if(a=='yl-all'){ylAdd=vClips().map(function(e){return ylSnap(S,e)}).filter(Boolean);ylNm='';if(!ylAdd.length)ylAdd=null}
   else if(a=='yl-ax')ylAdd=null;
@@ -477,12 +505,14 @@ function ylAct(a,v){if(a.slice(0,3)!='yl-')return false;var p=ylSel&&ylGet(ylSel
   else if(a=='yl-dq')ylDq=true;
   else if(a=='yl-dn0')ylDq=false;
   else if(a=='yl-dy'){ylClose();p.del=1;p.items=[];ylTouch(p);ylSel=null;ylEd=false;ylDq=false}
-  else if(a=='yl-pl'){p.pl=p.pl?0:1;ylTouch(p)}
+  else if(a=='yl-pl'){p.pl=+v;ylTouch(p)}
+  else if(a=='yl-to'){var to=(p.to||[]).slice(),ti=to.indexOf(v);if(ti>=0)to.splice(ti,1);else to.push(v);p.to=to;ylTouch(p)}
+  else if(a=='yl-sh'){p.pl=2;ylTouch(p);ylSay('Shared with '+ylNames(p).join(', '))}
   else if(a=='yl-tid'){if((p.tid||'')==v)return true;ylClose(); // a copy moves to the new group; the old one is marked deleted for everyone who had it
-    var c=JSON.parse(JSON.stringify(p));c.id='p'+newId();c.tid=v||null;c.pl=0;c.u=Date.now();p.del=1;p.items=[];ylTouch(p);YL.push(c);ylTouch(c);ylSel=c.id}
+    var c=JSON.parse(JSON.stringify(p));c.id='p'+newId();c.tid=v||null;c.pl=0;delete c.to;c.u=Date.now();p.del=1;p.items=[];ylTouch(p);YL.push(c);ylTouch(c);ylSel=c.id}
   return true}
 app.addEventListener('input',function(ev){if(ev.target.id=='ylnm')ylNm=ev.target.value});
-app.addEventListener('change',function(ev){var id=ev.target.id||'';if(/^ylf_/.test(id)){ylF[id.slice(4)]=ev.target.value;render()}
+app.addEventListener('change',function(ev){var id=ev.target.id||'';if(id=='ylw'){ylW=ev.target.value;ylWs='';return render()}if(id=='ylws'){ylWs=ev.target.value;return render()}if(/^ylf_/.test(id)){ylF[id.slice(4)]=ev.target.value;render()}
   if(id=='ylrn'){var p=ylGet(ylSel),n=ev.target.value.trim();if(p&&n&&n!=p.name){p.name=n;ylTouch(p)}}});
 
 
@@ -844,7 +874,8 @@ function warn2Box(){if(!warn2)return'';return'<div class="bd" data-a="h2n"></div
 function gapInfo(t){var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},z=S.ev.filter(function(e){return e.team==t&&e.p>0}),best=null;for(var i=1;i<z.length;i++){var d=Math.max(0,T(z[i])-T(z[i-1]));if(!best||d>best.d)best={d:d,a:z[i-1].sec,b:z[i].sec}}return best}
 function gapRows(){var T=S.teams;return'<div style="margin-top:10px"><div class="mut" style="margin-bottom:4px">Longest time between scores</div>'+[0,1].map(function(t){var g=gapInfo(t);return'<div style="display:flex;justify-content:space-between;gap:8px"><span class="t'+t+'" style="font-weight:600">'+esc(T[t].name)+'</span><span>'+(g?'<b>'+fmt(g.d)+'</b> <span class="mut">('+fmt(g.a)+' to '+fmt(g.b)+')</span>':'<span class="mut">Needs 2 scores</span>')+'</span></div>'}).join('')+'</div>'}
 function isDl(s){return /^delivery$/i.test(s.n)}
-var dlT=0,dlH=0,dlOff={};
+var dlT=0,dlH=0,dlOff={},dlNoLn=!!lsGet('gaatracker.dlnolines');
+function dlLnBtn(){return'<button data-a="dln" class="'+(dlNoLn?'':'on')+'" aria-pressed="'+!dlNoLn+'">Lines</button>'}
 function dlSheet(ps){
   var hd='<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>'+dirBan();
   if(!pc)return hd+'<div class="mut">Tap where the delivery was taken from.</div>'+pitch(dirArrow(),1)+'<div class="row"><button data-a="back">Back</button><button data-a="skip">Skip location</button></div></div>';
@@ -856,13 +887,13 @@ function drow(l,z){var n=z.length,w=z.filter(function(e){return e.ret=='retained
 function dlCard(){
   if(!S.ev.some(function(e){return e.ret}))return'';
   var ev=S.ev.filter(function(e){return e.ret&&(dlT<0||e.team==dlT)&&(!dlH||e.per==dlH)}),w=ev.filter(function(e){return e.ret=='retained'}).length,loc=ev.filter(function(e){return e.x!=null}),
-  dots=loc.filter(function(e){return!dlOff[e.ret]}).map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',f=e.team==1,ax=(f?1-e.x:e.x)*145,ay=(f?1-e.y:e.y)*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=(f?1-e.tx:e.tx)*145,by=(f?1-e.ty:e.ty)*90;return'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/><circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.8" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join(''),
+  dots=loc.filter(function(e){return!dlOff[e.ret]}).map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',f=e.team==1,ax=(f?1-e.x:e.x)*145,ay=(f?1-e.y:e.y)*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=(f?1-e.tx:e.tx)*145,by=(f?1-e.ty:e.ty)*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.8" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join(''),
   lnd=loc.filter(function(e){return e.tx!=null}),
   chip=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+v+'" class="'+(on?'on':'')+'">'+l+'</button>'},
   mc=function(l,v){return'<div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">'+l+'</div><b style="font-size:1.5rem">'+v+'</b></div>'},
   bands=[['0 to 45m',0,45],['45 to 65m',45,65],['65 to 80m',65,80],['80m and beyond',80,999]],
   lane=function(e){return e.y<.33?0:e.y>.67?2:1};
-  return'<div class="card"><h3>Deliveries</h3><div class="chp">'+S.teams.map(function(t,i){return chip('dt',i,dlT==i,esc(t.name))}).join('')+'</div><div class="chp">'+[['Full game',0],['1st half',1],['2nd half',2]].map(function(x){return chip('dh',x[1],dlH==x[1],x[0])}).join('')+'</div><div class="chp">'+['retained','lost'].map(function(r){return chip('dr',r,!dlOff[r],'<span style="color:'+(r=='retained'?'#1f6feb':'#e5484d')+'">●</span> '+(r=='retained'?'Retained':'Lost'))}).join('')+'</div><div class="row" style="margin-top:0">'+mc('Retained',ev.length?Math.round(w/ev.length*100)+'%':'–')+mc('Deliveries',ev.length)+'</div>'+pitch(LG+dots)+dirKey()+'<div class="mut">'+loc.length+' of '+ev.length+' have a location'+(lnd.length?'. A line runs from where it was taken (ring) to where it landed (dot).':'')+'</div>'+(lnd.length?'<h3 style="margin-top:12px">Where it landed</h3>'+[['Inside their 20m',125,999],['20 to 45m out',100,125],['45 to 65m out',80,100],['Further out',0,80]].map(function(b){return drow(b[0],lnd.filter(function(e){var d=e.tx*145;return d>=b[1]&&d<b[2]}))}).join('')+['Left','Centre','Right'].map(function(l,i){return drow(l,lnd.filter(function(e){return(e.ty<.33?0:e.ty>.67?2:1)==i}))}).join(''):'')+'<h3 style="margin-top:12px">'+(lnd.length?'Where it was taken from':'By distance from own goal')+'</h3>'+bands.map(function(b){return drow(b[0],loc.filter(function(e){var d=e.x*145;return d>=b[1]&&d<b[2]}))}).join('')+'<h3 style="margin-top:12px">By side</h3>'+['Left','Centre','Right'].map(function(l,i){return drow(l,loc.filter(function(e){return lane(e)==i}))}).join('')+'</div>';
+  return'<div class="card"><h3>Deliveries</h3><div class="chp">'+S.teams.map(function(t,i){return chip('dt',i,dlT==i,esc(t.name))}).join('')+'</div><div class="chp">'+[['Full game',0],['1st half',1],['2nd half',2]].map(function(x){return chip('dh',x[1],dlH==x[1],x[0])}).join('')+'</div><div class="chp">'+['retained','lost'].map(function(r){return chip('dr',r,!dlOff[r],'<span style="color:'+(r=='retained'?'#1f6feb':'#e5484d')+'">●</span> '+(r=='retained'?'Retained':'Lost'))}).join('')+(lnd.length?dlLnBtn():'')+'</div><div class="row" style="margin-top:0">'+mc('Retained',ev.length?Math.round(w/ev.length*100)+'%':'–')+mc('Deliveries',ev.length)+'</div>'+pitch(LG+dots)+dirKey()+'<div class="mut">'+loc.length+' of '+ev.length+' have a location'+(lnd.length?(dlNoLn?'. Ring: where it was taken. Dot: where it landed.':'. A line runs from where it was taken (ring) to where it landed (dot).'):'')+'</div>'+(lnd.length?'<h3 style="margin-top:12px">Where it landed</h3>'+[['Inside their 20m',125,999],['20 to 45m out',100,125],['45 to 65m out',80,100],['Further out',0,80]].map(function(b){return drow(b[0],lnd.filter(function(e){var d=e.tx*145;return d>=b[1]&&d<b[2]}))}).join('')+['Left','Centre','Right'].map(function(l,i){return drow(l,lnd.filter(function(e){return(e.ty<.33?0:e.ty>.67?2:1)==i}))}).join(''):'')+'<h3 style="margin-top:12px">'+(lnd.length?'Where it was taken from':'By distance from own goal')+'</h3>'+bands.map(function(b){return drow(b[0],loc.filter(function(e){var d=e.x*145;return d>=b[1]&&d<b[2]}))}).join('')+'<h3 style="margin-top:12px">By side</h3>'+['Left','Centre','Right'].map(function(l,i){return drow(l,loc.filter(function(e){return lane(e)==i}))}).join('')+'</div>';
 }
 function hn(p){return p==1?'1st half':p==2?'2nd half':'Half '+p}
 var PAL=['#ffe600','#1f6feb','#e5484d','#ff8c00','#8250df'],PAL2=['#1f6feb','#ff8c00','#8250df','#14b8a6','#ec4899'];
@@ -930,6 +961,7 @@ app.addEventListener('click',function(ev){
   else if(a=='h2n')warn2=false
   else if(a=='dt')dlT=+v
   else if(a=='dh')dlH=+v
+  else if(a=='dln'){dlNoLn=!dlNoLn;lsSet('gaatracker.dlnolines',dlNoLn?1:null)}
   else if(a=='dr')dlOff[v]=!dlOff[v]
   else if(a=='mo')mapOff[v]=!mapOff[v]
   else if(a=='undo'&&V.ud&&V.ud.mid==S.mid){var ub=V.ud;V.ud=null;var un=JSON.parse(JSON.stringify(ub.e));un.id=newId();S.ev.push(un);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});if(ub.cl&&S.vid){S.vid.cl=S.vid.cl||{};S.vid.cl[String(un.id)]=ub.cl}toast=''}
@@ -1686,7 +1718,7 @@ app.addEventListener('change',function(ev){var id=ev.target.id||'';
   if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
 app.addEventListener('change',function(ev){var id=ev.target.id||'';
   if(id=='plm'){plClipAct('pvm',ev.target.value);render()}
-  if(id=='plst'){plSF=ev.target.value;render()}
+  if(id=='plst'){if(PP.on)ylClose();plSF=ev.target.value;render()}
   if(id=='vfs'){V.f.s=ev.target.value;render()}
   if(id=='vfp'){V.f.p=ev.target.value;render()}
   else if(id=='vfile'){var f=ev.target.files&&ev.target.files[0];if(!f)return;if(V.fileURL)try{URL.revokeObjectURL(V.fileURL)}catch(e){}V.fileURL=URL.createObjectURL(f);V.files=V.files||{};V.files[S.mid]=V.fileURL;var keep=S.vid&&S.vid.src=='file'&&S.vid.name==f.name;S.vid={src:'file',name:f.name,s:keep?S.vid.s||{}:{}};V.add=false;save();vOpen();render()}});
