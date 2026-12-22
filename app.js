@@ -200,11 +200,15 @@ document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Spa
 var MDK='gaatracker.appmode.v1',MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
 function loadMS(){try{var m=JSON.parse(localStorage.getItem(MDK));return m&&typeof m=='object'?m:{}}catch(e){return{}}}
 function saveMS(){MS.on=MD;try{localStorage.setItem(MDK,JSON.stringify(MS))}catch(e){}}
-function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['an','Stats']]:[['live','Live'],['an','Stats'],['tms','Teams'],['set','Setup']]}
+function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['an','Stats']]:[['live','Live'],['an','Stats'],['tms','Teams']]}
 function openMatch(m){save();try{localStorage.setItem(K,JSON.stringify(m))}catch(e){}S=load()||def();newMatchUI()}
 // Keep the match day match safe while another one is open in Analysis.
 function stashMd(){MS.md={mid:S.mid,s:S.ev.length&&!S.noHist?null:JSON.parse(JSON.stringify(S))};saveMS()}
-function setMode(k){if(k==MD)return;sel=null;pend=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false;edE=null;pkMsg='';V.tag=false;V.q=null;V.dq=null;vPause();
+// Setup sits outside both modes; leaving it returns to the tab it was opened from.
+var setBk='';
+function homeTab(){return MD=='pm'?'pick':'live'}
+function closeSetup(){tab=setBk||homeTab();setBk='';window.scrollTo(0,0)}
+function setMode(k){if(k==MD){if(tab=='set')closeSetup();return}setBk='';sel=null;pend=null;warn=false;warn2=false;nm=false;subSt=null;showLog=false;edE=null;pkMsg='';V.tag=false;V.q=null;V.dq=null;vPause();
   if(k=='pm'){MS.md=null;MD='pm';tab='pick'}
   else{var o=MS.md;MD='md';tab='live';
     if(o&&o.mid!=S.mid){var m=H.filter(function(x){return x.mid==o.mid})[0]||o.s;if(m)openMatch(m);else{S.run=false;newMatch(true)}}
@@ -215,7 +219,7 @@ function pickMatch(mid){pkMsg='';
     if(S.run&&!follower()){pkMsg='The clock is still running on '+S.teams[0].name+' v '+S.teams[1].name+'. Pause it or tap Full time in Match day, then open another match here.';return}
     var m=H.filter(function(x){return x.mid==mid})[0];if(!m)return;if(!MS.md)stashMd();openMatch(m)}
   tab='vid';if(S.vid&&(S.vid.src=='yt'||V.fileURL))vOpen();window.scrollTo(0,0)}
-function modeBar(){return'<div class="mode" role="group" aria-label="Mode"><button data-a="appm" data-v="md" class="'+(MD=='md'?'on':'')+'" aria-pressed="'+(MD=='md')+'">'+(S.run&&MD=='pm'?'<i class="rdot"></i>':'')+'Match day</button><button data-a="appm" data-v="pm" class="'+(MD=='pm'?'on':'')+'" aria-pressed="'+(MD=='pm')+'">Analysis</button></div>'}
+function modeBar(){var st=tab=='set';return'<div class="mbar"><div class="mode" role="group" aria-label="Mode"><button data-a="appm" data-v="md" class="'+(!st&&MD=='md'?'on':'')+'" aria-pressed="'+(!st&&MD=='md')+'">'+(S.run&&MD=='pm'?'<i class="rdot"></i>':'')+'Match day</button><button data-a="appm" data-v="pm" class="'+(!st&&MD=='pm'?'on':'')+'" aria-pressed="'+(!st&&MD=='pm')+'">Analysis</button></div><button data-a="gear" class="gear'+(st?' on':'')+'" aria-label="Setup" title="Setup" aria-pressed="'+st+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>'}
 function pickTab(){var L=H.slice();if(S.ev.length&&!L.some(function(x){return x.mid==S.mid}))L.unshift(S);
   var st=function(m){var v=m.vid;return!v?'<span class="vst">No video yet</span>':v.s&&v.s[1]!=null?'<span class="vst ok">Video synced</span>':'<span class="vst mid">Video needs syncing</span>'};
   return'<div class="card"><h3>Pick a match to analyse</h3><div class="mut">Add its video, check the tags from the day, fix any that are wrong and add ones you missed.</div>'+(pkMsg?'<div class="vclip" style="border-color:var(--b)">'+esc(pkMsg)+'</div>':'')+'</div><div class="card">'+(L.length?L.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date||mDate(m)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' tags</span><br>'+st(cur?S:m)+'</span><button data-a="pmo" data-v="'+m.mid+'" class="'+(cur?'on':'')+'">'+(cur?'Continue':'Open')+'</button></div>'}).join(''):'<div class="mut">No matches yet. Log one in Match day and it will be listed here.</div>')+'</div>'}
@@ -386,13 +390,13 @@ app.addEventListener('focusout',function(){setTimeout(function(){if(pendR&&!typi
 function render(){
   var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),vcE=q('.vcl'),vcY=vcE?vcE.scrollTop:0,rpE=q('.rep'),rpY=rpE?rpE.querySelector('.repin').scrollTop:0,shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var vc2=q('.vcl');if(vc2&&vcY)vc2.scrollTop=vcY;vVis();var r2=q('.rep');if(rpE&&r2&&r2.getAttribute('data-k')==rpE.getAttribute('data-k'))r2.parentNode.replaceChild(rpE,r2);var r3=q('.rep');if(r3&&rpY&&rpE&&(r3.getAttribute('data-k')||'').split('|').slice(0,2).join()==(rpE.getAttribute('data-k')||'').split('|').slice(0,2).join())r3.querySelector('.repin').scrollTop=rpY;var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!(s2||q('.rep')));if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
 function renderX(){
-  if((tab=='live'||tab=='tms'||tab=='set')&&MD!='md'){MD='md';MS.md=null;saveMS()}
+  if((tab=='live'||tab=='tms')&&MD!='md'){MD='md';MS.md=null;saveMS()}
   V.tag=!!(MD=='pm'&&tab=='tag'&&S.vid&&vS()[1]!=null&&V.open);document.body.classList.toggle('anl',MD=='pm'&&!isPlayer()&&tab!='login');
   var tabs=modeTabs();
   if(tab=='login'){app.innerHTML=updBar()+loginView();return}
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){app.innerHTML=updBar()+onbView();return}
   if(isPlayer()){app.innerHTML=plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox();return}
-  app.innerHTML=updBar()+modeBar()+'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div><div class="tc tc-'+tab+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
+  app.innerHTML=updBar()+modeBar()+(tab=='set'?'<div class="seth"><h2>Setup</h2><button data-a="gear">Done</button></div>':'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>')+'<div class="tc tc-'+tab+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'');
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
@@ -430,7 +434,7 @@ function analyze(){
   return h;
 }
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession,delivered_to_x,delivered_to_y'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),(e.res||'')+(e.how?' '+HOW[e.how]:''),e.src||'',e.ret||'',e.tx==null?'':e.tx,e.ty==null?'':e.ty].join(',')})).join('\n')}
-function setup(){return verCard()+acctCard()+adminCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card"><h3>Mode</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Possession, Tackle, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div><div class="card"><h3>Match</h3><label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function setup(){return verCard()+acctCard()+adminCard()+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card">'+(MD=='pm'?'<div class="mut" style="margin-bottom:10px">Changes here apply to the match open in Analysis ('+esc(S.teams[0].name)+' v '+esc(S.teams[1].name)+').</div>':'')+'<h3>Stat buttons</h3><div class="row" style="margin-top:0"><button data-a="mode" data-v="simple" class="'+(S.mode=='simple'?'on':'')+'">Simple</button><button data-a="mode" data-v="detailed" class="'+(S.mode=='simple'?'':'on')+'">Detailed</button></div><div class="mut" style="margin:6px 0 14px">Simple shows only Goal, Point, Wide, Puckout, Possession, Tackle, Yellow card and Red card. Detailed shows every stat. The stats list further down always shows all your stats, so nothing is lost when you switch.</div><h3>Stats</h3><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -612,6 +616,7 @@ app.addEventListener('click',function(ev){
   else if(a=='pp'){sel=+v?S.pitch[S.team][+v-1]:0;pend=null;pc=null}
   else if(a=='ppn'){sel=+v;pend=null;pc=null}
   else if(a=='appm')setMode(v);
+  else if(a=='gear'){if(tab=='set')closeSetup();else{setBk=tab;tab='set';sel=null;edE=null;showLog=false;V.dup=null;window.scrollTo(0,0)}}
   else if(a=='pmo')pickMatch(+v);
   else if(a=='close'){sel=null;pend=null;pc=null}
   else if(a=='st'){if(S.stats[+v].loc||S.stats[+v].po||isDl(S.stats[+v])){pend=+v;pc=null;fr=false}else logEv(+v)}
@@ -647,7 +652,7 @@ app.addEventListener('click',function(ev){
   else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value).catch(function(){document.execCommand('copy')})}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
   else if(a=='saveset'){
     readTeamInputs();var st=parseStats();
-    if(st)S.stats=st;tab='live';setTimeout(function(){window.scrollTo(0,0)},0)}
+    if(st)S.stats=st;if(tab=='set')closeSetup();else tab='live';setTimeout(function(){window.scrollTo(0,0)},0)}
   else if(plClipAct(a,v)){}
   else if(plAct(a,v)){}
   else if(dupAct(a,v)){}
@@ -812,7 +817,7 @@ function lgGo(mode){var em=lg.email.trim(),pw=lg.pw;
   lg.busy=true;lg.msg='';render();
   var req=mode=='new'?sbFetch('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}}):sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}});
   req.then(function(j){if(!j||!j.access_token){lg.msg='Account created, but Supabase wants the email confirmed first. Turn off "Confirm email" in Supabase, then sign in.';return}
-    setSession(j);SY=newSY(1);if(mode=='new')SY.onb=1;saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab='live';if(H.length)askUp=true;else syncNow()})
+    setSession(j);SY=newSY(1);if(mode=='new')SY.onb=1;saveSY();lg={step:1,email:'',pw:'',msg:'',busy:false};tab=homeTab();if(H.length)askUp=true;else syncNow()})
   .catch(function(e){var m=e.message||'';lg.msg=/invalid login/i.test(m)?'Wrong email or password.':/already registered|already been registered/i.test(m)?'There is already an account with that email. Use Sign in.':'Could not '+(mode=='new'?'create the account':'sign in')+': '+m})
   .then(function(){lg.busy=false;render()})}
 function signOut(){var t=AU&&AU.access_token;if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(function(){});AU=null;lsSet(AK,null);SY=newSY(1);saveSY();PL={teams:[],m:{}};savePL();plTab='me';render()}
@@ -904,7 +909,7 @@ function acctAct(a,v){
   if(a=='lgo'){tab='login';lg.step=1;lg.msg=''}
   else if(a=='lgs')lgGo(lg.step==2?'new':'in');
   else if(a=='lgm'){lg.step=+v;lg.msg=''}
-  else if(a=='lgx'){SY.intro=1;saveSY();tab='live'}
+  else if(a=='lgx'){SY.intro=1;saveSY();tab=homeTab()}
   else if(a=='so')signOut();
   else if(a=='dla')dla={step:1,clr:1};
   else if(a=='dlx'){if(!dla||!dla.busy)dla=null}
@@ -995,7 +1000,8 @@ function liveCard(){
     return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(m.per==2?'2nd':'1st')+' half '+cl+'\''+(m.run?'':' (clock paused)')+(m.hostEmail?' · clock: '+esc(m.hostEmail):'')+'</span></span><button data-a="tgo" data-v="'+m.mid+'" class="on" style="flex:none">'+(cur?'Go to it':'Join')+'</button></div>'}).join('')+'<div class="mut" style="margin-top:6px">Join opens the game on your Live tab. Anything you log is added to the same match for everyone.</div></div>'}
 var tmSub=null;
 function teamsTab(){var k=tmSub||(AU?'t':'l'),b=function(v,l){return'<button data-a="tsb" data-v="'+v+'" class="'+(k==v?'on':'')+'">'+l+'</button>'};
-  return'<div class="row" style="margin:0 0 12px">'+b('t','Your teams')+b('l','Match line-ups')+'</div>'+(k=='l'?lineupsCard()+squadsCard():yourTeams())}
+  return'<div class="row" style="margin:0 0 12px">'+b('t','Your teams')+b('l','Match line-ups')+'</div>'+(k=='l'?matchCard()+lineupsCard()+squadsCard():yourTeams())}
+function matchCard(){return'<div class="card"><h3>Match</h3><label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function lineupsCard(){return'<div class="card"><h3>This match\'s line-ups</h3><div class="mut" style="margin-bottom:8px">Names and players for the match you have open now'+(S.tid&&myTeam(S.tid)?', shared with every coach on '+esc(myTeam(S.tid).name):'')+'.</div>'+setupTeams()+'<div class="row"><button data-a="saveset" class="on">Save line-ups</button></div></div>'}
 function yourTeams(){
   if(!AU)return'<div class="card"><h3>Teams</h3><div class="mut" style="margin-bottom:8px">Sign in to share matches with other coaches, see your teams and join live games.</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div></div>';
