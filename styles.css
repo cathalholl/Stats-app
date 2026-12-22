@@ -65,7 +65,8 @@ select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--
 .prow select.psel{padding:9px 6px}
 
 .tl .tls{max-height:340px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:0 2px}
-.flip{perspective:1200px}.flin{display:grid;transition:transform .55s ease;transform-style:preserve-3d}.flip.on .flin{transform:rotateY(180deg)}.ff,.fb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}.fb{transform:rotateY(180deg)}
+/* break-inside matters: a flip box split across a laptop card's two columns took seconds to draw on season maps. */
+.flip{perspective:1200px;break-inside:avoid}.flin{display:grid;transition:transform .55s ease;transform-style:preserve-3d}.flip.on .flin{transform:rotateY(180deg)}.ff,.fb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}.fb{transform:rotateY(180deg)}
 html.shon,html.shon body{overflow:hidden}
 .mut a{color:var(--a)}
 #vbox{position:sticky;top:0;z-index:15;background:#000;max-width:560px;margin:0 auto}
