@@ -193,7 +193,7 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 
 /* Add tags on a laptop: everything on one screen, no page scrolling */
 @media (min-width:900px) and (orientation:landscape){
- body.fit{--ph:128px;--vh:calc(100vh - var(--ph) - 40px);--rw:clamp(380px,34vw,560px);overflow:hidden}
+ body.fit{--ph:154px;--vh:calc(100vh - var(--ph) - 40px);--rw:clamp(380px,34vw,560px);overflow:hidden}
  body.fit .vstrip{height:40px}
  body.fit .vpanel{top:calc(var(--vh) + 40px);display:flex;flex-wrap:wrap;gap:6px 10px;align-content:center;align-items:center;padding:6px 14px}
  body.fit .vpanel .row{margin:0;gap:6px}
@@ -282,7 +282,6 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 .vtr{flex-direction:column;align-items:stretch;margin-top:8px}.vtr>div button{flex:0 0 52px}.vtr>div button[data-a="vcs"],.vtr>div button[data-a="vce"]{flex:1}
 .vhint{padding:8px 2px}.vqr{margin-top:8px}.vqr .row{flex:none}
 @media (min-width:900px) and (orientation:landscape){
- body.fitv{--ph:154px}
  body.fitv .vpanel{align-content:flex-start;padding-top:10px}
  body.fitv .vpanel .vrow{order:1;flex:0 0 auto}
  body.fitv .vpanel .vrow>.mut{display:none}
@@ -314,4 +313,18 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 .anl .vpanel:has(.vclip) .vsyn{display:none}
 @media (max-width:899px),(orientation:portrait){.vhint{display:none}.vcac{flex-wrap:wrap}.vcac button{flex:1 1 auto;padding:9px 10px}}
-@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fitv{--ph:200px}body.fitv .vpanel .vctl{flex-basis:240px}body.fitv .vpanel .vsyn{flex-basis:230px}body.fitv .vsyn button{font-size:.76rem;padding:9px 3px}body.fitv .vced button{padding:6px 7px;font-size:.78rem}}
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fit{--ph:200px}body.fitv .vpanel .vctl{flex-basis:240px}body.fitv .vpanel .vsyn{flex-basis:230px}body.fitv .vsyn button{font-size:.76rem;padding:9px 3px}body.fitv .vced button{padding:6px 7px;font-size:.78rem}}
+/* Same first row of controls (time, skip/play, sync) in Review and Add tags */
+@media (min-width:900px) and (orientation:landscape){
+ body.fit .vpanel.vpan{align-content:flex-start;padding:10px 10px 6px}
+ body.fit:not(.fitv) .vpanel .vrow{display:contents}body.fit:not(.fitv) .vpanel .vrow>.mut{display:none}
+ body.fit #vtm{order:1;flex:0 0 auto;min-width:142px;white-space:nowrap}
+ body.fit .vpanel .vctl{order:2;flex:1 1 290px}
+ body.fit .vpanel .vctl~.vsyn{order:3;flex:0 1 290px}
+ body.fit .vpanel .vctl button,body.fit .vpanel .vsyn button{height:39px;padding-top:0;padding-bottom:0}
+ body.fit:not(.fitv) .vpanel .vomic button{order:4;flex:1 1 60%;height:42px;padding:0 6px}
+ body.fit:not(.fitv) .vpanel .kbb{order:5;flex:0 0 110px;height:42px;padding:0 6px}
+ body.fit:not(.fitv) .vpanel .vomic .mut{order:6}
+ body.fitv .vpanel>.vrow:first-child{min-width:142px}
+}
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fit .vpanel .vctl{flex-basis:240px}body.fit .vpanel .vctl~.vsyn{flex-basis:230px}body.fit .vsyn button{font-size:.76rem}}
