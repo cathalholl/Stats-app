@@ -305,7 +305,7 @@ function tagTab(){var h=pmHead();
   return h+'<div class="card tnew"><h3>Just added</h3>'+(nw.length?nw.map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Tap a player when you see something. The video pauses while you pick the stat.</div>')+'</div>'}
 // Change an event as a new copy, so a team match keeps the change when phones merge. Trims and lists follow it.
 function vMoved(o,n){ylMoved(S.mid,o,n);S.ev.forEach(function(x){if(x.nd!=null&&String(x.nd)==String(o))x.nd=String(n)});Object.keys(dupOk).forEach(function(k){var q=k.split('|'),i=q.indexOf(String(o));if(i>=0){q[i]=String(n);delete dupOk[k];dupOk[q.sort().join('|')]=1}});saveDup();if(S.vid&&S.vid.cl&&S.vid.cl[String(o)]){S.vid.cl[String(n)]=S.vid.cl[String(o)];delete S.vid.cl[String(o)]}if(String(V.cur)==String(o))V.cur=n;if(V.nw)V.nw=V.nw.map(function(x){return String(x)==String(o)?n:x});V.q=null}
-function vRetime(e){var c=vClock();if(!c)return;var n=JSON.parse(JSON.stringify(e));n.id=newId();n.dv=DV;n.by=me();n.sec=c.sec;n.per=c.per;S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});vMoved(e.id,n.id);V.end=vRange(n)[1];toast='§Tag moved to '+(n.per<2?'1st ':'2nd ')+fmt(n.sec)}
+function vRetime(e){var c=vClock();if(!c)return;var n=JSON.parse(JSON.stringify(e));n.id=newId();n.dv=DV;n.by=me();n.sec=c.sec;n.per=c.per;S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});if(vAt(e)!=null)vShift(e,vAt(n)-vAt(e));vMoved(e.id,n.id);V.end=vRange(n)[1];toast='§Tag moved to '+(n.per<2?'1st ':'2nd ')+fmt(n.sec)}
 
 // ---- Duplicate tags: same team, stat and half within 10s. Shots and puckouts match whoever the player is (one coach may
 // have picked the wrong number); other stats come close together, so they need the same player.
@@ -341,10 +341,27 @@ function dupAct(a,v){
 function addEv(e,txt){S.ev.push(e);V.ud=null;if(V.tag)V.nw=(V.nw||[]).concat(e.id);toast=txt||e.stat+' · '+pname(e.team,e.num);clearTimeout(tt);tt=setTimeout(function(){toast='';softRender()},4000)}
 
 // ---- Slow motion ----
-function vCtl(){var r=V.rate||1;return'<div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on" id="vppb" aria-label="Play or pause">'+ppIco(vPlaying())+'</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button><button data-a="yl-rate" class="'+(r<1?'on':'')+'" title="Slow motion: tap for half speed, quarter speed, then normal">'+(r==1?'Slow':r==.5?'½×':'¼×')+'</button></div>'}
+function vCtl(){var r=vRNow();return'<div class="row vctl"><button data-a="vsk" data-v="-10">−10s</button><button data-a="vsk" data-v="-2">−2s</button><button data-a="vpp" class="on" id="vppb" aria-label="Play or pause">'+ppIco(vPlaying())+'</button><button data-a="vsk" data-v="2">+2s</button><button data-a="vsk" data-v="10">+10s</button><button data-a="yl-rate" id="vslb" class="'+(r<1?'on':'')+'" title="Slow motion: tap for half speed, quarter speed, then normal">'+vRTxt(r)+'</button></div>'}
+function vRTxt(r){return r==1?'Slow':r==.5?'½×':'¼×'}
 // YouTube goes back to normal speed when a new video loads, so keep checking.
-function vRate(){var r=V.rate||1;try{if(!V.ready)return;if(V.yt){if(V.yt.getPlaybackRate&&V.yt.getPlaybackRate()!=r)V.yt.setPlaybackRate(r)}else if(V.el&&V.el.playbackRate!=r)V.el.playbackRate=r}catch(e){}}
-setInterval(vRate,400);
+// Speed saved with a clip: a list of [seconds from the tag, speed], each lasting until the next one or the end of the clip.
+// Kept as the third part of the clip's trim ([before, after, speeds, 1 if the length is still the default]).
+function vCl(m,e){var c=m.vid&&m.vid.cl;return c&&c[String(e.id)]||null}
+function vSetCl(e,r,p){var d=VM().vid,L=vLen();d.cl=d.cl||{};p=p&&p.length?p:null;d.cl[String(e.id)]=r?(p?[r[0],r[1],p]:[r[0],r[1]]):p?[L[0],L[1],p,1]:null}
+function vRAt(p,x){var r=1;(p||[]).forEach(function(q){if(q[0]<=x+.01)r=q[1]});return r}
+function vRNow(){if(V.rate)return V.rate;var t=vT();if(PP.on){var p=ylGet(PP.id),i=p&&p.items[PP.i];return i&&i.s&&t<=i.b?vRAt(i.s,t):1}
+  var e=V.cur!=null&&vEv(V.cur),c=e&&vCl(VM(),e),r=c&&c[2]&&vRange(e);return r&&t>=r[0]-.3&&t<=r[1]?vRAt(c[2],t-vAt(e)):1}
+function vSlow(e){var c=vCl(VM(),e),p=c&&c[2],r=p&&vRange(e),t=vAt(e),o=[];if(!r)return'';p.forEach(function(q,i){var a=Math.max(r[0],t+q[0]),b=Math.min(r[1],p[i+1]?t+p[i+1][0]:r[1]);if(q[1]<1&&b>a)o.push(vRTxt(q[1])+' from '+Math.round(a-r[0])+'s to '+Math.round(b-r[0])+'s')});return o.join(', ')}
+// Moving a tag in time keeps the slow motion on the same moment of the video.
+function vShift(e,d){var c=vCl(S,e);if(d&&c&&c[2])c[2]=c[2].map(function(q){return[Math.round((q[0]-d)*10)/10,q[1]]})}
+function vRateTap(){var now=vRNow(),r=now==1?.5:now==.5?.25:1,e=!PP.on&&!V.m&&tab=='vid'&&V.ready&&V.cur!=null&&vEv(V.cur),g=e&&vRange(e),t=vT();
+  if(!g||t<g[0]-.3||t>=g[1]){V.rate=r;return vRate()} // watching only: lasts until the next clip
+  var c=vCl(S,e),p=(c&&c[2]||[]).slice(),x=Math.round((t-vAt(e))*10)/10,L=V.slT;
+  if(L&&L.id==e.id&&Date.now()-L.at<2000&&x>=L.x)x=L.x; // tapping through the speeds counts as one change
+  p=p.filter(function(q){return q[0]<x});if(vRAt(p,x)!=r)p.push([x,r]);
+  V.slT={id:e.id,at:Date.now(),x:x};V.rate=null;vSetCl(e,vTrim(e),p);vRate()}
+function vRate(){var r=vRNow(),b=document.getElementById('vslb');if(b&&b.textContent!=vRTxt(r)){b.textContent=vRTxt(r);b.classList.toggle('on',r<1)}try{if(!V.ready)return;if(V.yt){if(V.yt.getPlaybackRate&&V.yt.getPlaybackRate()!=r)V.yt.setPlaybackRate(r)}else if(V.el&&V.el.playbackRate!=r)V.el.playbackRate=r}catch(e){}}
+setInterval(vRate,150);
 
 // ---- Playlists: clips saved from any match with a YouTube video ----
 // Each clip carries what it needs to play (video, start, end, names), so players and other coaches don't need the match itself.
@@ -362,8 +379,8 @@ function ylIn(d,tid){var L=(d&&d.pls)||[],ch=false,push=false;
 function ylRows(sent,mine,byTeam){Object.keys(sent).forEach(function(k){var tid=k=='_'?null:k,data;if(tid&&!myTeam(tid))return;data={pls:YL.filter(function(q){return(q.tid||null)===tid})};
   if(tid)(byTeam[tid]=byTeam[tid]||[]).push({team_id:tid,mid:-2,data:data,deleted:false});else mine.push({user_id:AU.user.id,mid:-2,data:data,deleted:false})})}
 function ylMatches(){var L=H.filter(function(m){return m.mid!=S.mid});L.push(S);return L.filter(function(m){return m.ev&&m.vid&&m.vid.src=='yt'&&m.vid.s&&m.vid.s[1]!=null}).sort(function(a,b){return a.mid-b.mid})}
-function ylSnap(m,e){var t=m.vid&&m.vid.src=='yt'?vAtM(m,e):null;if(t==null)return null;var d=m.vid,c=d.cl&&d.cl[String(e.id)]||[d.b!=null?d.b:VB,d.a!=null?d.a:VA],n=(m.teams[e.team].players||[])[e.num-1];
-  return{k:m.mid+'|'+e.id,v:d.id,a:Math.round(Math.max(0,t-c[0])*10)/10,b:Math.round((t+c[1])*10)/10,st:e.stat,r:vRes(e),fr:e.src?1:0,w:e.num?(n?'#'+e.num+' '+n:'#'+e.num):'Team',t:e.team,tn:m.teams[e.team].name,vs:m.teams[1-e.team].name,d:mDate(m)}}
+function ylSnap(m,e){var t=m.vid&&m.vid.src=='yt'?vAtM(m,e):null;if(t==null)return null;var d=m.vid,w=vCl(m,e),c=w&&!w[3]?w:[d.b!=null?d.b:VB,d.a!=null?d.a:VA],n=(m.teams[e.team].players||[])[e.num-1];
+  var o={k:m.mid+'|'+e.id,v:d.id,a:Math.round(Math.max(0,t-c[0])*10)/10,b:Math.round((t+c[1])*10)/10,st:e.stat,r:vRes(e),fr:e.src?1:0,w:e.num?(n?'#'+e.num+' '+n:'#'+e.num):'Team',t:e.team,tn:m.teams[e.team].name,vs:m.teams[1-e.team].name,d:mDate(m)};if(w&&w[2])o.s=w[2].map(function(q){return[Math.round((t+q[0])*10)/10,q[1]]});return o}
 function ylFresh(it){var q=it.k.split('|'),m=String(S.mid)==q[0]?S:H.filter(function(x){return String(x.mid)==q[0]})[0],e=m&&(m.ev||[]).filter(function(x){return String(x.id)==q[1]})[0];return e&&ylSnap(m,e)||it}
 function ylRefresh(p){if(isPlayer()||!p)return;var n=p.items.map(ylFresh);if(stab(n)!==stab(p.items)){p.items=n;ylTouch(p)}}
 function ylMoved(mid,o,n){var a=mid+'|'+o;YL.forEach(function(p){if(!p.del&&p.items.some(function(i){return i.k==a})){p.items.forEach(function(i){if(i.k==a)i.k=mid+'|'+n});ylTouch(p)}})}
@@ -377,10 +394,10 @@ function ylTab(){return isPlayer()?plTab=='yl':MD=='pm'&&tab=='yl'}
 function curVid(){var p=PP.on&&ylGet(PP.id),it=p&&p.items[PP.i];return it?{src:'yt',id:it.v}:VM().vid}
 function ylGo(){var p=ylGet(PP.id),it=p&&p.items[PP.i];if(!it){PP.run=false;vPause();return}
   if(!PP.on){PP.was=V.open;PP.wt=vT();PP.on=true}
-  V.q=null;V.err='';PP.run=true;V.end=it.b;V.qt=Date.now();var b=vBox(),k='yt:'+it.v,at=PP.i,id=PP.id;
+  V.q=null;V.err='';V.rate=null;PP.run=true;V.end=it.b;V.qt=Date.now();var b=vBox(),k='yt:'+it.v,at=PP.i,id=PP.id;
   if(V.yt&&V.ready&&/^yt:/.test(b.getAttribute('data-k')||'')){V.open=true;if(b.getAttribute('data-k')!=k){b.setAttribute('data-k',k);V.yt.loadVideoById({videoId:it.v,startSeconds:it.a});return}vSeek(it.a);vPlay();return}
   vOpen();vWhenReady(function(){if(!PP.on||PP.i!=at||PP.id!=id)return;V.qt=Date.now();vSeek(it.a);vPlay()})}
-function ylClose(){if(!PP.on)return;var was=PP.was,t=PP.wt;PP.on=false;PP.run=false;V.open=false;var b=vBox();vPause();b.innerHTML='';b.setAttribute('data-k','');V.ready=false;V.yt=null;V.el=null;V.err='';
+function ylClose(){if(!PP.on)return;V.rate=null;var was=PP.was,t=PP.wt;PP.on=false;PP.run=false;V.open=false;var b=vBox();vPause();b.innerHTML='';b.setAttribute('data-k','');V.ready=false;V.yt=null;V.el=null;V.err='';
   if(was&&VM().vid&&(MD=='pm'||isPlayer())){vOpen();vWhenReady(function(){if(!PP.on)vSeek(t)})}}
 function ylVidOk(){var p=ylGet(PP.id),it=p&&p.items[PP.i];try{return!!it&&(!V.yt.getVideoUrl||V.yt.getVideoUrl().indexOf(it.v)>=0)}catch(e){return true}}
 function ylNext(){var p=ylGet(PP.id);if(p&&PP.i<p.items.length-1){PP.i++;ylGo()}else{PP.run=false;vPause()}}
@@ -414,7 +431,7 @@ function ylForm(p){var M=ylMatches();if(!M.length)return'<div class="mut" style=
   return'<div class="vfl">'+sel('ylf_s','Stat','All stats',Q,ylF.s)+sel('ylf_t','Team','Both teams',T,ylF.t)+sel('ylf_p','Player','All players',P,ylF.p)+mo+'</div><div class="row" style="margin-top:8px"><button data-a="yl-fa" class="on"'+(N.length?'':' disabled')+'>'+(N.length?'Add '+ylN(N.length):F.length?'All '+F.length+' already added':'No clips match')+'</button></div>'}
 function ylBox(){if(!ylAdd||!(MD=='pm'&&tab=='vid'))return'';var L=ylLive();return'<div class="bd" data-a="yl-ax"></div><div class="sheet"><h3>Add '+ylN(ylAdd.length)+' to a playlist</h3>'+(L.length?'<div class="sg" style="grid-template-columns:1fr">'+L.map(function(p){return'<button data-a="yl-at" data-v="'+esc(p.id)+'">'+esc(p.name)+' <span class="mut">'+ylN(p.items.length)+'</span></button>'}).join('')+'</div>':'')+'<label for="ylnm">New playlist</label><input id="ylnm" maxlength="60" placeholder="e.g. Lost puckouts" value="'+esc(ylNm)+'"><div class="row"><button data-a="yl-ax">Cancel</button><button data-a="yl-an" class="on">Create and add</button></div></div>'}
 function ylAct(a,v){if(a.slice(0,3)!='yl-')return false;var p=ylSel&&ylGet(ylSel),ro=isPlayer();
-  if(a=='yl-rate'){V.rate=(V.rate||1)==1?.5:V.rate==.5?.25:1;vRate();return true}
+  if(a=='yl-rate'){vRateTap();return true}
   if(a=='yl-open'){ylSel=v;ylEd=false;ylFo=false;ylDq=false;ylRefresh(ylGet(v));window.scrollTo(0,0);return true}
   if(a=='yl-back'){ylClose();ylSel=null;ylEd=false;ylFo=false;return true}
   if(a=='yl-play'){if(p&&p.items[+v]){PP.id=p.id;PP.i=+v;ylGo();if(!isWide())setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}return true}
@@ -502,7 +519,7 @@ function vOpen(){var d=curVid();if(!d)return;V.open=true;V.err='';var b=vBox(),k
   if(d.src=='yt'){b.innerHTML='<div class="vwrap"><div id="vyt"></div></div><div class="vstrip"><span>Match video</span><button data-a="vcl" class="vhide">✕ Hide video</button></div>';ytLoad(function(){if(!document.getElementById('vyt'))return;V.yt=new YT.Player('vyt',{videoId:d.id,playerVars:{playsinline:1,rel:0},events:{onReady:function(){V.ready=true;render()},onError:function(){V.err='YouTube wouldn\'t play this video. Check it is Unlisted or Public, not Private.';render()}}})})}
   else if(V.fileURL){b.innerHTML='<div class="vwrap"><video id="vfl" playsinline controls preload="metadata" src="'+V.fileURL+'"></video></div><div class="vstrip"><span>Match video</span><button data-a="vcl" class="vhide">✕ Hide video</button></div>';V.el=document.getElementById('vfl');V.el.addEventListener('loadedmetadata',function(){V.ready=true;render()})}
   else b.innerHTML=''}
-function vReset(){PP.on=false;PP.run=false;V.dup=null;V.ud=null;V.m=null;V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
+function vReset(){V.rate=null;PP.on=false;PP.run=false;V.dup=null;V.ud=null;V.m=null;V.cur=null;V.open=false;V.tag=false;V.q=null;V.add=false;V.ready=false;V.yt=null;V.el=null;V.f={t:-1,s:'',p:''};var b=document.getElementById('vbox');if(b){b.innerHTML='';b.setAttribute('data-k','');b.style.display='none'}}
 function vShown(){if(PP.on)return!!(V.open&&ylTab());if(!V.m&&MD!='pm')return false;if(V.m)return!!(V.open&&V.m.vid&&isPlayer()&&plTab=='cl');return!!(V.open&&S.vid&&!isPlayer()&&(tab=='tag'||tab=='vid'))}
 function isWide(){return innerWidth>=900&&innerWidth>innerHeight}
 window.addEventListener('resize',function(){vVis()});
@@ -516,7 +533,7 @@ setInterval(function(){var b=document.getElementById('vppb');if(!b)return;var on
 function vPlaying(){try{if(V.yt)return V.yt.getPlayerState()==1;if(V.el)return!V.el.paused}catch(e){}return false}
 function vS(){return(VM().vid&&VM().vid.s)||{}}
 function vLen(){var d=VM().vid||{};return[d.b!=null?d.b:VB,d.a!=null?d.a:VA]}
-function vTrim(e){var c=VM().vid&&VM().vid.cl;return c&&c[String(e.id)]||null}
+function vTrim(e){var c=vCl(VM(),e);return c&&!c[3]?c:null}
 function vRange(e){var t=vAt(e);if(t==null)return null;var r=vTrim(e)||vLen();return[Math.max(0,t-r[0]),t+r[1]]}
 function vEv(id){return VM().ev.filter(function(x){return String(x.id)==String(id)})[0]}
 function vAt(e){var s=vS();if(e.per<2)return s[1]!=null?s[1]+e.sec:null;return s[2]!=null?s[2]+(e.sec-1800):null}
@@ -532,7 +549,7 @@ function vPanel(){if(!VM().vid)return'';var d=VM().vid,s=vS(),h='<div class="car
   if(V.q)h+='<div class="vrow vqr"><span>Playing clip <b>'+(V.qi+1)+'</b> of '+V.q.length+'</span><span class="row" style="margin:0"><button data-a="vqn">Next</button><button data-a="vqs">Stop</button></span></div>';
   var ce=V.cur!=null&&vEv(V.cur),cr=ce&&vRange(ce);
   var nb=function(k,l){return'<button data-a="vcn" data-v="'+k+'">'+l+'</button>'};
-  if(cr)h+='<div class="vclip vced"><div class="vrow"><span class="vcw"><b class="t'+ce.team+'">'+esc(pname(ce.team,ce.num))+'</b> · '+esc(ce.stat)+' <span class="mut">'+fmt(cr[0])+' to '+fmt(cr[1])+' · '+Math.round(cr[1]-cr[0])+'s'+(vTrim(ce)?' ✂':'')+'</span></span></div>'+(!V.m&&canDel(ce)?(V.dq==ce.id?'<div class="vcac"><span>Delete this tag?</span><button data-a="vdn">Keep it</button><button data-a="vdy" style="color:var(--b);border-color:var(--b)">Delete tag</button></div>':'<div class="vcac"><button data-a="eed" data-v="'+ce.id+'">Edit tag</button><button data-a="vmv">Move to this moment</button>'+(S.vid&&S.vid.src=='yt'?'<button data-a="yl-one">+ Playlist</button>':'')+'<button data-a="vdq">Delete</button><button data-a="vcx">Done</button></div>'):'<div class="vcac"><button data-a="vcx">Done</button></div>')+'<div class="vtr"><div>'+nb('s-1','−1s')+'<button data-a="vcs">Clip starts here</button>'+nb('s1','+1s')+'</div><div>'+nb('e-1','−1s')+'<button data-a="vce">Clip ends here</button>'+nb('e1','+1s')+'</div>'+(vTrim(ce)?'<button data-a="vcr">Reset</button>':'')+'</div></div>';
+  if(cr)h+='<div class="vclip vced"><div class="vrow"><span class="vcw"><b class="t'+ce.team+'">'+esc(pname(ce.team,ce.num))+'</b> · '+esc(ce.stat)+' <span class="mut">'+fmt(cr[0])+' to '+fmt(cr[1])+' · '+Math.round(cr[1]-cr[0])+'s'+(vTrim(ce)?' ✂':'')+(vSlow(ce)?' · '+vSlow(ce):'')+'</span></span></div>'+(!V.m&&canDel(ce)?(V.dq==ce.id?'<div class="vcac"><span>Delete this tag?</span><button data-a="vdn">Keep it</button><button data-a="vdy" style="color:var(--b);border-color:var(--b)">Delete tag</button></div>':'<div class="vcac"><button data-a="eed" data-v="'+ce.id+'">Edit tag</button><button data-a="vmv">Move to this moment</button>'+(S.vid&&S.vid.src=='yt'?'<button data-a="yl-one">+ Playlist</button>':'')+'<button data-a="vdq">Delete</button><button data-a="vcx">Done</button></div>'):'<div class="vcac"><button data-a="vcx">Done</button></div>')+'<div class="vtr"><div>'+nb('s-1','−1s')+'<button data-a="vcs">Clip starts here</button>'+nb('s1','+1s')+'</div><div>'+nb('e-1','−1s')+'<button data-a="vce">Clip ends here</button>'+nb('e1','+1s')+'</div>'+(vTrim(ce)?'<button data-a="vcr">Reset</button>':'')+(vSlow(ce)?'<button data-a="vsc">Clear slow</button>':'')+'</div></div>';
   else if(tab=='vid'&&s[1]!=null)h+='<div class="vced vhint mut">Pick a clip from the list to watch, trim, edit or move it.</div>';
   h+='<div class="row vsyn"><button data-a="vs1"'+(s[1]!=null?' class="on"':'')+'>Throw-in is here'+(s[1]!=null?' ✓':'')+'</button><button data-a="vs2"'+(s[2]!=null?' class="on"':'')+'>2nd half starts here'+(s[2]!=null?' ✓':'')+'</button></div>';
   if(s[1]==null)h+='<div class="mut" style="margin-top:6px">Play the video to the throw-in and tap <b>Throw-in is here</b>, then do the same at the start of the 2nd half. That links every stat to its moment in the video.</div>';
@@ -543,7 +560,7 @@ function vSo(m,L){var st=(m.stats||S.stats).map(function(x){return x.n});return 
 function vRes(e){return e.res?(e.res=='won'?'won':'lost'):e.ret?(e.ret=='retained'?'retained':'lost'):''}
 function vCol(n){n=String(n).toLowerCase();return/^goal/.test(n)?'#8a7400':/^point/.test(n)?'#57606a':/^wide/.test(n)?'#e5484d':'#1f6feb'}
 function vRows(m,L,showTeam,pn){var out='',last=null;L.forEach(function(e){if(e.stat!==last){last=e.stat;var k=L.filter(function(x){return x.stat===e.stat}).length;out+='<div class="vgh"><span class="vbg" style="background:'+vCol(e.stat)+'">'+esc(e.stat)+'</span> <span class="mut">'+k+' clip'+(k==1?'':'s')+'</span></div>'}var r=vRange(e),q=vRes(e);
-  out+='<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="vcw"><b class="t'+e.team+'">'+esc(pn(e))+'</b>'+(showTeam?' <span class="mut">'+esc(m.teams[e.team].name)+'</span>':'')+'</span>'+(e.src?'<span class="vrs">free</span>':'')+(q?'<span class="vrs'+(q=='lost'?' bad':'')+'">'+q+'</span>':'')+'<span class="vct mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+' · '+(vTrim(e)?'✂ ':'')+Math.round(r[1]-r[0])+'s</span></button>'});return out}
+  out+='<button class="vci'+(String(V.cur)==String(e.id)?' on':'')+'" data-a="vcp" data-v="'+esc(String(e.id))+'"><span class="vcw"><b class="t'+e.team+'">'+esc(pn(e))+'</b>'+(showTeam?' <span class="mut">'+esc(m.teams[e.team].name)+'</span>':'')+'</span>'+(e.src?'<span class="vrs">free</span>':'')+(q?'<span class="vrs'+(q=='lost'?' bad':'')+'">'+q+'</span>':'')+'<span class="vct mut">'+(e.per<2?'1st ':'2nd ')+fmt(e.sec)+' · '+(vTrim(e)?'✂ ':'')+((vCl(m,e)||[])[2]?'slow ':'')+Math.round(r[1]-r[0])+'s</span></button>'});return out}
 function vSum(who,stat,n,btn){return'<div class="vsum"><div><b>'+who+'</b><div>'+stat+' · '+n+' clip'+(n==1?'':'s')+'</div></div>'+(btn||'')+'</div>'}
 
 function vCard(){
@@ -567,7 +584,7 @@ function vCard(){
   return h+vRm()+'</div>'}
 function vRm(){if(V.rmq)return'<div class="vclip" style="border-color:var(--b)"><div style="margin-bottom:6px">Remove this video from the match? Your stats stay. Sync points and clip trims are cleared.'+(VM().vid.src=='yt'?' The video stays on YouTube.':'')+'</div><div class="row" style="margin-top:0"><button data-a="vrn">Keep it</button><button data-a="vry" style="color:var(--b);border-color:var(--b)">Remove video</button></div></div>';return'<div class="mut vrmv">'+(VM().vid.src=='yt'?'YouTube video':'Video file '+esc(VM().vid.name||''))+' · <button class="lnk" data-a="vrm">Remove video</button></div>'}
 function vAddBox(){if(!V.add)return'';return'<div class="bd" data-a="vax"></div><div class="sheet"><h3>Add match video</h3><label for="vurl">YouTube link (Unlisted is fine)</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(V.url||'')+'">'+(V.msg?'<div class="mut" style="color:var(--b);margin-top:6px">'+esc(V.msg)+'</div>':'')+'<div class="row"><button data-a="vok" class="on">Use this link</button></div><div class="mut" style="margin:14px 0 6px">Or a video saved on this device. It opens straight from here and is never uploaded.</div><label class="fbtn">Choose video file<input type="file" id="vfile" accept="video/*"></label><div class="row"><button data-a="vax">Cancel</button></div></div>'}
-function vPlayClip(){var e=vEv(V.q[V.qi]),r=e&&vRange(e);if(!r){V.qi++;if(V.qi<V.q.length)return vPlayClip();V.q=null;return}V.cur=e.id;vSeek(r[0]);V.end=r[1];V.qt=Date.now();vPlay()}
+function vPlayClip(){var e=vEv(V.q[V.qi]),r=e&&vRange(e);if(!r){V.qi++;if(V.qi<V.q.length)return vPlayClip();V.q=null;return}V.cur=e.id;V.rate=null;vSeek(r[0]);V.end=r[1];V.qt=Date.now();vPlay()}
 function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   if(a=='vadd'){V.add=true;V.msg='';V.url=''}
   else if(a=='vax')V.add=false;
@@ -586,15 +603,15 @@ function vAct(a,v){if(a=='vso'){V.so=!V.so;return true}
   else if(a=='vdy'){var e=vEv(V.cur);if(e&&canDel(e)){S.ev=S.ev.filter(function(x){return x!==e});if(S.tid)S.del=(S.del||[]).concat(String(e.id));if(S.vid.cl)delete S.vid.cl[String(e.id)];toast='§Tag deleted'}V.dq=null;V.cur=null;V.q=null;vPause()}
   else if(a=='vmv'){var e=vEv(V.cur);if(!e||!V.ready||!canDel(e))return true;vRetime(e)}
   else if(a=='vln'){var k=v[0],d=+v.slice(1),L=vLen();VM().vid.b=L[0];VM().vid.a=L[1];VM().vid[k]=Math.max(k=='b'?0:1,Math.min(60,VM().vid[k]+d))}
-  else if(a=='vcs'||a=='vce'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null||!V.ready)return true;var r=vTrim(e)||vLen(),now=vT();var st=t-r[0],en=t+r[1];if(a=='vcs'){st=now;if(en<=st+1)en=st+5}else{en=now;if(st>=en-1)st=en-5}st=Math.max(0,st);VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=[Math.round((t-st)*10)/10,Math.round((en-t)*10)/10];V.end=en;toast='§'+'Clip '+(a=='vcs'?'start':'end')+' set · '+Math.round(en-st)+'s long'}
-  else if(a=='vcn'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null)return true;var r=(vTrim(e)||vLen()).slice(),d=+v.slice(1);if(v[0]=='s'){r[0]=Math.min(t,Math.max(-(r[1]-1),r[0]-d))}else{r[1]=Math.max(-(r[0]-1),r[1]+d)}r=[Math.round(r[0]*10)/10,Math.round(r[1]*10)/10];VM().vid.cl=VM().vid.cl||{};VM().vid.cl[String(e.id)]=r;var st=t-r[0],en=t+r[1];V.end=en;if(V.ready){vSeek(v[0]=='s'?st:Math.max(st,en-3));vPlay()}}
-  else if(a=='vcr'){if(VM().vid.cl)S.vid.cl[String(V.cur)]=null}
+  else if(a=='vcs'||a=='vce'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null||!V.ready)return true;var r=vTrim(e)||vLen(),now=vT();var st=t-r[0],en=t+r[1];if(a=='vcs'){st=now;if(en<=st+1)en=st+5}else{en=now;if(st>=en-1)st=en-5}st=Math.max(0,st);vSetCl(e,[Math.round((t-st)*10)/10,Math.round((en-t)*10)/10],(vCl(S,e)||[])[2]);V.end=en;toast='§'+'Clip '+(a=='vcs'?'start':'end')+' set · '+Math.round(en-st)+'s long'}
+  else if(a=='vcn'){var e=vEv(V.cur),t=e&&vAt(e);if(!e||t==null)return true;var r=(vTrim(e)||vLen()).slice(),d=+v.slice(1);if(v[0]=='s'){r[0]=Math.min(t,Math.max(-(r[1]-1),r[0]-d))}else{r[1]=Math.max(-(r[0]-1),r[1]+d)}r=[Math.round(r[0]*10)/10,Math.round(r[1]*10)/10];vSetCl(e,r,(vCl(S,e)||[])[2]);var st=t-r[0],en=t+r[1];V.end=en;if(V.ready){vSeek(v[0]=='s'?st:Math.max(st,en-3));vPlay()}}
+  else if(a=='vcr'||a=='vsc'){var e=vEv(V.cur);if(e){if(a=='vcr')vSetCl(e,null,(vCl(S,e)||[])[2]);else{vSetCl(e,vTrim(e),null);V.rate=null;V.slT=null}}}
   else if(a=='vft'){V.f.t=+v;V.f.s='';V.f.p=''}
-  else if(a=='vcx'){V.cur=null;V.q=null;V.dq=null}else if(a=='vfs')V.f.s=v;
+  else if(a=='vcx'){V.cur=null;V.rate=null;V.q=null;V.dq=null}else if(a=='vfs')V.f.s=v;
   else if(a=='vqa'){var cl=vClips();if(!cl.length)return true;vOpen();V.q=cl.map(function(e){return e.id});V.qi=0;vWhenReady(vPlayClip)}
   else if(a=='vqn'){if(V.q){V.qi++;if(V.qi<V.q.length)vPlayClip();else{V.q=null;vPause()}}}
   else if(a=='vqs'){V.q=null;vPause()}
-  else if(a=='vcp'){var e=VM().ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var r=vRange(e);vOpen();V.q=null;V.dq=null;V.cur=e.id;vWhenReady(function(){vSeek(r[0]);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
+  else if(a=='vcp'){var e=VM().ev.filter(function(x){return String(x.id)==v})[0];if(!e)return true;var r=vRange(e);vOpen();V.q=null;V.dq=null;V.cur=e.id;V.rate=null;vWhenReady(function(){vSeek(r[0]);vPlay()});setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},0)}
   else return false;
   if(toast&&toast[0]=='§'){clearTimeout(tt);tt=setTimeout(function(){toast='';softRender()},3000)}
   return true}
@@ -1312,7 +1329,7 @@ function edSave(){edRead();var e=edE,o=S.ev.filter(function(x){return String(x.i
   delete n.res;delete n.how;delete n.ret;delete n.src;
   if(sd.po){n.res=e.res||'won';if(e.how)n.how=e.how}else if(isDl(sd))n.ret=e.ret||'retained';else if(e.src&&sd.loc)n.src='free';if(!isDl(sd)){delete n.tx;delete n.ty}
   S.ev=S.ev.filter(function(x){return x!==o});if(S.tid)S.del=(S.del||[]).concat(String(o.id));
-  S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});vMoved(o.id,n.id);edE=null;toast='§Tag updated';clearTimeout(tt);tt=setTimeout(function(){toast='';softRender()},3000)}
+  S.ev.push(n);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});if(S.vid&&vAt(o)!=null&&vAt(n)!=null)vShift(o,vAt(n)-vAt(o));vMoved(o.id,n.id);edE=null;toast='§Tag updated';clearTimeout(tt);tt=setTimeout(function(){toast='';softRender()},3000)}
 function xAct(a,v){
   if(a=='cset'){clkE=true}
   else if(a=='cx')clkE=false;
