@@ -231,14 +231,17 @@ function voHeard(alts){var P=null,heard=alts[0]||'';for(var k=0;k<alts.length;k+
 function voBox(){if(!V.tag)return'';if(!voSup())return'<div class="vomic"><button data-a="vmic" disabled>🎤 Say a stat</button><div class="mut" style="margin-top:4px">'+voNoTxt()+'</div></div>';return'<div class="vomic"><button data-a="vmic" class="'+(VO.on?'on lis':'on')+'" aria-label="Say a stat">'+(VO.on?'● Listening… tap when done':'🎤 Say a stat')+'</button><div class="mut" id="volive" style="margin-top:4px">'+(VO.on?(VO.live?'Hearing: "'+esc(VO.live)+'"':'Speak now…'):VO.msg?esc(VO.msg):VO.heard?'Last heard: "'+esc(VO.heard)+'"':'e.g. "hook number 10", "their point number 14 from a free". Space bar on a laptop.')+'</div>'+(SY.role=='admin'&&VO.dbg.length>1?'<div class="mut" style="font-size:.75rem;margin-top:2px">Mic check: '+esc(VO.dbg.join(' '))+'</div>':'')+'</div>'}
 document.addEventListener('keydown',function(ev){if(ev.key!==' '&&ev.code!=='Space')return;if(!V.tag||!S.vid)return;var t=ev.target&&ev.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;ev.preventDefault();voStart()});
 // ---- Keyboard tagging (Add tags on a laptop): stat letter, player number, Enter. "P5F" = point, #5, from a free ----
-var KB={st:null,num:'',free:false,t:null,wp:false,msg:'',show:false},KBT=0,
+var KB={st:null,num:'',free:false,t:null,wp:false,msg:'',show:false,due:0},KBT=0,KBA=0,KBW=3000,
 KBM=[['G',/^goal$/i],['P',/^point$/i],['W',/^wide$/i],['K',/^(puckout|kickout)$/i],['D',/^delivery$/i],['A',/^assist$/i],['T',/^tackle$/i],['H',/^block\/hook$/i],['B',/^possession$/i],['F',/^free won$/i],['C',/^free conceded$/i],['V',/^turnover for$/i],['L',/^turnover against$/i],['Y',/^yellow card$/i],['R',/^red card$/i]];
 function kbHas(){return isWide()||!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)}
 function kbKey(n){var k=KBM.filter(function(x){return x[1].test(n)})[0];return k?k[0]:''}
 function kbStat(c){for(var i=0;i<S.stats.length;i++)if(kbKey(S.stats[i].n)==c&&vis().indexOf(S.stats[i])>=0)return i;return-1}
 function kbFree(i){var s=S.stats[i];return!!(s&&s.loc&&!s.po&&!isDl(s))}
 function kbBadge(n){var k=tab=='tag'&&kbHas()?kbKey(n):'';return k?' <kbd>'+k+'</kbd>':''}
-function kbReset(){KB.st=null;KB.num='';KB.free=false;KB.t=null}
+function kbReset(){KB.st=null;KB.num='';KB.free=false;KB.t=null;KB.due=0;clearTimeout(KBA)}
+// Saves by itself when no key is pressed for 3 seconds, once a stat and a player number are in.
+function kbAuto(){clearTimeout(KBA);KB.due=0;if(KB.st==null||!KB.num||+KB.num>40)return;KB.due=Date.now()+KBW;
+  KBA=setTimeout(function(){KB.due=0;if(KB.st==null||!KB.num)return;if(V.tag&&tab=='tag'&&S.vid&&!VO.on&&!document.querySelector('.bd')){kbSave();save()}render()},KBW)}
 function kbSay(m){KB.msg=m;clearTimeout(KBT);KBT=setTimeout(function(){KB.msg='';softRender()},3500)}
 function kbCancel(){var go=KB.wp;kbReset();KB.msg='';if(go)vPlay()}
 function kbSave(){if(!KB.num)return kbSay('Type the player number, then Enter. 0 is a team event.');
@@ -272,14 +275,15 @@ function kbDown(ev){
     if(i<0)kbSay(KBM.some(function(x){return x[0]==k})?'That stat isn\'t on your stat buttons. Check the stats list in Setup.':'No stat on '+k+'. Press ? to see the keys.');
     else{if(!on){var c=vClock();if(!c)return;KB.t={sec:c.sec,per:c.per};KB.wp=!!vPlaying();vPause()}KB.st=i;KB.msg=''}}
   else used=false;
+  if(KB.st!=null)kbAuto();
   if(used){ev.preventDefault();ev.stopPropagation();save();render()}}
 document.addEventListener('keydown',kbDown,true);
 // Clicking the YouTube player moves the keyboard into it, so bring it back while tagging.
 window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(V.tag&&kbHas()&&!document.fullscreenElement&&a&&a.tagName=='IFRAME'){a.blur();window.focus()}},150)});
 function kbBox(){if(!V.tag||tab!='tag')return'';var on=KB.st!=null,h='';
-  if(on)h='<div class="kbx" role="status"><div><b class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</b> · <b>'+esc(S.stats[KB.st].n)+'</b> · '+(KB.num?'<b>'+esc(pname(S.team,+KB.num))+'</b>':'<span class="mut">player number?</span>')+(KB.free?' · from a free':'')+' <span class="mut">at '+fmt(KB.t.sec)+'</span></div><div class="mut">'+(KB.msg?esc(KB.msg):'Enter to save'+(kbFree(KB.st)&&KB.num&&!KB.free?' · F if from a free':'')+' · Tab for the other team · Esc to cancel')+'</div></div>';
+  if(on)h='<div class="kbx" role="status"><div><b class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</b> · <b>'+esc(S.stats[KB.st].n)+'</b> · '+(KB.num?'<b>'+esc(pname(S.team,+KB.num))+'</b>':'<span class="mut">player number?</span>')+(KB.free?' · from a free':'')+' <span class="mut">at '+fmt(KB.t.sec)+'</span></div><div class="mut">'+(KB.msg?esc(KB.msg):(KB.due?'Saves in 3 seconds, or press Enter':'Enter to save')+(kbFree(KB.st)&&KB.num&&!KB.free?' · F if from a free':'')+' · Tab for the other team · Esc to cancel')+'</div>'+(KB.due&&!KB.msg?'<i class="kbp" style="animation-delay:-'+Math.max(0,KBW-(KB.due-Date.now()))+'ms"></i>':'')+'</div>';
   else if(KB.msg)h='<div class="kbx" role="status">'+esc(KB.msg)+'</div>';
-  if(KB.show)h+='<div class="kbk" role="dialog" aria-label="Keyboard keys"><div class="kbh"><h3>Keys</h3><button data-a="kbt">Close</button></div><div class="mut">Type a letter, the player number, then Enter. <b>P5</b> then Enter is a point by number 5.</div><div class="kbg">'+KBM.map(function(x){var i=kbStat(x[0]);return i<0?'':'<div><kbd>'+x[0]+'</kbd> '+esc(S.stats[i].n)+'</div>'}).join('')+'</div><div class="kbg one"><div><kbd>F</kbd> after the number: from a free (P5F)</div><div><kbd>0</kbd> as the number: team event</div><div><kbd>Tab</kbd> switch team</div><div><kbd>Enter</kbd> save, or skip the location</div><div><kbd>Esc</kbd> cancel</div><div><kbd>Space</kbd> microphone</div><div><kbd>W</kbd> <kbd>L</kbd> puckout won or lost, then <kbd>C</kbd> clean or <kbd>B</kbd> breaking ball</div><div><kbd>R</kbd> <kbd>L</kbd> delivery retained or lost</div><div><kbd>S</kbd> <kbd>A</kbd> duplicate warning: skip or add anyway</div></div></div>';
+  if(KB.show)h+='<div class="kbk" role="dialog" aria-label="Keyboard keys"><div class="kbh"><h3>Keys</h3><button data-a="kbt">Close</button></div><div class="mut">Type a letter, then the player number. <b>P5</b> is a point by number 5. It saves after 3 seconds, or press Enter to save straight away.</div><div class="kbg">'+KBM.map(function(x){var i=kbStat(x[0]);return i<0?'':'<div><kbd>'+x[0]+'</kbd> '+esc(S.stats[i].n)+'</div>'}).join('')+'</div><div class="kbg one"><div><kbd>F</kbd> after the number: from a free (P5F)</div><div><kbd>0</kbd> as the number: team event</div><div><kbd>Tab</kbd> switch team</div><div><kbd>Enter</kbd> save, or skip the location</div><div><kbd>Esc</kbd> cancel</div><div><kbd>Space</kbd> microphone</div><div><kbd>W</kbd> <kbd>L</kbd> puckout won or lost, then <kbd>C</kbd> clean or <kbd>B</kbd> breaking ball</div><div><kbd>R</kbd> <kbd>L</kbd> delivery retained or lost</div><div><kbd>S</kbd> <kbd>A</kbd> duplicate warning: skip or add anyway</div></div></div>';
   return h}
 // ---- Two modes: 'md' Match day (live logging) and 'pm' Analysis (video, review, add tags) ----
 var MDK='gaatracker.appmode.v1',MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
