@@ -17,7 +17,7 @@ function mergeVid(B,L,R){var lv=L.vu||0,rv=R.vu||0,W=lv==rv?(B.vid?B:(L.vid?L:R)
   if(v)B.vid=v;else delete B.vid;if(lv||rv)B.vu=Math.max(lv,rv)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
-var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
+var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',plMT=false,pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
 function savePL(){lsSet(PK,PL)}
 function isPlayer(){return!!(AU&&!(SY.teams||[]).length&&!SY.role&&(PL.teams||[]).length)}
 function loadPlayerSide(){
@@ -63,28 +63,30 @@ function plMe(t){
   var sh=E.filter(function(e,i){return plShot(EM[i],e)}),sc=sh.filter(function(e){return isG(e.stat)||(+e.p||0)>0}),c={};E.forEach(function(e){c[e.stat]=(c[e.stat]||0)+1});
   var tile=function(l,v){return'<div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">'+l+'</div><b style="font-size:1.5rem">'+v+'</b></div>'};
   if(plSub=='mp'){if(plMF&&!P.some(function(m){return m.mid==plMF}))plMF='';
-    var on=function(e){var i=E.indexOf(e);return!plMF||EM[i].mid==plMF},w=plMF?'This match':'All games';
-    return'<div class="plmf"><label for="plmf">Match<select id="plmf"><option value="">All games ('+P.length+')</option>'+P.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==plMF?' selected':'')+'>v '+esc(plOpp(m))+' · '+plDate(m.mid)+'</option>'}).join('')+'</select></label></div><div class="tc plg plg-mp">'+(plShotMap(sh.filter(on),w)+plMaps(E.filter(on),w)||none('Maps','No shots, puckouts or deliveries of yours have a spot on the pitch '+(plMF?'in this match.':'yet.')))+'</div>'}
+    var on=function(e){var i=E.indexOf(e);return!plMF||EM[i].mid==plMF},w=plMF?'This match':'All games',any=P.some(function(m){return m.maps}),tm=any&&plMT,who=tm?'Team':'Your';
+    // Team maps: the server has already taken out who did what.
+    if(tm){E=[];EM=[];P.forEach(function(m){if(m.maps)(m.ev||[]).forEach(function(e){if(e.team==m.me.team){E.push(e);EM.push(m)}})});sh=E.filter(function(e,i){return plShot(EM[i],e)})}
+    return(any?'<div class="seg plmt" role="group" aria-label="Whose maps"><button data-a="pmt" data-v="0" class="'+(tm?'':'on')+'" aria-pressed="'+!tm+'">Mine</button><button data-a="pmt" data-v="1" class="'+(tm?'on':'')+'" aria-pressed="'+tm+'">Team</button></div>':'')+'<div class="plmf"><label for="plmf">Match<select id="plmf"><option value="">All games ('+P.length+')</option>'+P.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==plMF?' selected':'')+'>v '+esc(plOpp(m))+' · '+plDate(m.mid)+'</option>'}).join('')+'</select></label></div><div class="tc plg plg-mp">'+(plShotMap(sh.filter(on),w,who)+plMaps(E.filter(on),w,who)||none('Maps','No shots, puckouts or deliveries'+(tm?'':' of yours')+' have a spot on the pitch '+(plMF?'in this match.':'yet.')))+'</div>'}
   var h='<div class="card"><h3>'+esc(t.name)+'</h3><div class="mut">'+esc(t.team_name)+'</div>';
   h+='<div class="sg" style="grid-template-columns:1fr 1fr;margin-top:10px">'+tile('Games',P.length)+tile('Minutes',mins)+tile('Score',plScore(E))+tile('Shot accuracy',sh.length?Math.round(sc.length/sh.length*100)+'%':'–')+'</div></div>';
   var ord=(S.stats||[]).map(function(x){return x.n});Object.keys(c).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
   h+='<div class="card"><h3>Your totals</h3><table><tr><th style="text-align:left">Stat</th><th>Total</th><th>Per game</th></tr>'+ord.filter(function(k){return c[k]}).map(function(k){return'<tr><td style="text-align:left">'+esc(k)+'</td><td>'+c[k]+'</td><td>'+(Math.round(c[k]/P.length*10)/10)+'</td></tr>'}).join('')+'</table></div>';
   return h}
-function plShotMap(sh,w){
+function plShotMap(sh,w,who){
   var col=function(e){return isG(e.stat)?'#ffe600':(+e.p||0)>0?'#ffffff':'#e5484d'},loc=sh.filter(function(e){return e.x!=null}),sc=loc.filter(function(e){return isG(e.stat)||(+e.p||0)>0}).length;
   if(!loc.length)return'';
   var dots=loc.map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
-  return'<div class="card"><h3>Your shot map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div>'+pitch(dots)+'</div>'}
-function plMaps(E,w){
+  return'<div class="card"><h3>'+who+' shot map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div>'+pitch(dots)+'</div>'}
+function plMaps(E,w,who){
   var P=function(e,k){var f=e.team==1;return(f?1-e[k]:e[k])},h='',
   key=function(a,b,la,lb){return'<span style="color:'+a+'">●</span> '+la+' · <span style="color:'+b+'">●</span> '+lb},
   pct=function(n,d){return d?Math.round(n/d*100)+'%':'–'};
   var po=E.filter(function(e){return e.res}),pl=po.filter(function(e){return e.x!=null}),pw=po.filter(function(e){return e.res=='won'}).length;
   if(po.length){var d=pl.map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>Your puckout map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
+    h+='<div class="card"><h3>'+who+' puckout map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
   var dl=E.filter(function(e){return e.ret}),dll=dl.filter(function(e){return e.x!=null}),dr=dl.filter(function(e){return e.ret=='retained'}).length;
   if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
+    h+='<div class="card"><h3>'+who+' delivery map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
   return h}
 function plMatches(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
@@ -117,7 +119,7 @@ function plCoach(t){var c=SY.cp&&SY.cp[t.id];if(!c)return'';var P=c.players||[],
   if(pend.length){var dl='cpdl_'+t.id;h+='<datalist id="'+dl+'">'+plNames(t.id).map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist><div style="margin-top:10px"><b>Waiting for approval</b></div><div class="mut">Check the name matches the team sheet exactly, so their stats line up.</div>'+pend.map(function(p){return'<div style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:6px"><div class="mut">'+esc(p.email||'')+'</div><input id="cpn_'+p.user_id+'" list="'+dl+'" maxlength="60" value="'+esc(p.name)+'"><div class="row"><button data-a="cpa" data-v="'+t.id+'|'+p.user_id+'" class="on">Approve</button><button data-a="cprm" data-v="'+t.id+'|'+p.user_id+'">Decline</button></div></div>'}).join('')}
   if(ok.length)h+='<div style="margin-top:10px"><b>Approved</b></div>'+ok.map(function(p){var k=t.id+'|'+p.user_id;return'<div class="ev"><span>'+esc(p.name)+'<br><span class="mut">'+esc(p.email||'')+'</span></span><button data-a="cprm" data-v="'+k+'">'+(cpx==k?'Tap again to remove':'Remove')+'</button></div>'}).join('');
   var ps=c.pset||{},hid=(ps.hidden||[]).map(String);
-  h+='<div style="margin-top:10px"><b>Players can see</b></div><div class="chp"><button data-a="cpst" data-v="'+t.id+'|0" class="'+(ps.team?'':'on')+'">Only their own stats</button><button data-a="cpst" data-v="'+t.id+'|1" class="'+(ps.team?'on':'')+'">Their own + team stats</button></div><div class="mut">Scores are always shown. Other players\' names and stats are only sent to players if you choose team stats.</div><div style="margin-top:10px"><b>Video clips players see</b></div><div class="chp">'+[['none','None'],['own','Only their own'],['team','Whole team']].map(function(x){var cur=ps.clips||'own';return'<button data-a="cpcl" data-v="'+t.id+'|'+x[0]+'" class="'+(cur==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><div class="mut">Only for matches with a YouTube video. A video file on your phone can\'t be shared.</div>';
+  h+='<div style="margin-top:10px"><b>Players can see</b></div><div class="chp"><button data-a="cpst" data-v="'+t.id+'|0" class="'+(ps.team?'':'on')+'">Only their own stats</button><button data-a="cpst" data-v="'+t.id+'|1" class="'+(ps.team?'on':'')+'">Their own + team stats</button></div><div class="mut">'+('maps' in ps?'Scores are always shown. Team stats are totals, without names.':'Scores are always shown. Other players\' names and stats are only sent to players if you choose team stats.')+'</div>'+('maps' in ps?'<div style="margin-top:10px"><b>Team maps</b></div><div class="chp"><button data-a="cpmp" data-v="'+t.id+'|0" class="'+(ps.maps?'':'on')+'">Off</button><button data-a="cpmp" data-v="'+t.id+'|1" class="'+(ps.maps?'on':'')+'">On, without names</button></div><div class="mut">Your team\'s shots, puckouts and deliveries as dots on the pitch, with no names or numbers.</div>':'')+'<div style="margin-top:10px"><b>Video clips players see</b></div><div class="chp">'+[['none','None'],['own','Only their own'],['team','Whole team']].map(function(x){var cur=ps.clips||'own';return'<button data-a="cpcl" data-v="'+t.id+'|'+x[0]+'" class="'+(cur==x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><div class="mut">Only for matches with a YouTube video. A video file on your phone can\'t be shared.'+('maps' in ps?' Whole team clips can show who is in each clip.':'')+'</div>';
   var TM=H.filter(function(m){return m.tid==t.id&&m.mid>=0&&!m.deleted}).sort(function(a,b){return b.mid-a.mid}),all=cpAll[t.id];
   if(TM.length)h+='<div style="margin-top:10px"><b>Matches players see</b></div>'+(all?TM:TM.slice(0,6)).map(function(m){var hd=hid.indexOf(String(m.mid))>=0;return'<div class="ev"><span>'+esc(m.teams[0].name)+' v '+esc(m.teams[1].name)+'<br><span class="mut">'+plDate(m.mid)+'</span></span><button data-a="cphd" data-v="'+t.id+'|'+m.mid+'"'+(hd?' style="color:var(--b);border-color:var(--b)"':'')+'>'+(hd?'Hidden':'Shown')+'</button></div>'}).join('')+(TM.length>6&&!all?'<div class="row"><button data-a="cpal" data-v="'+t.id+'">Show all '+TM.length+' matches</button></div>':'');
   return h+'</div>'}
@@ -130,6 +132,7 @@ function plAct(a,v){
   else if(a=='plc'){plMF='';if(PP.on)ylClose();plCur=v;plAll=false;ylSel=null}
   else if(a=='plo')plOpen[v]=!plOpen[v];
   else if(a=='plx'){var xv=v.split('|');plMX[xv[0]]=xv[1]=='1'}
+  else if(a=='pmt')plMT=v=='1';
   else if(a=='plg'){plMF=v;plSub='mp';window.scrollTo(0,0)}
   else if(a=='plk'){plCF='me';plSF='';plTab='cl';plClipAct('pvm',v);window.scrollTo(0,0)}
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
@@ -144,6 +147,7 @@ function plAct(a,v){
   else if(a=='cpa'){var q=v.split('|'),el=document.getElementById('cpn_'+q[1]),nm=el?el.value.trim():'';if(!nm){tm.msg='Enter the player\'s name.';return true}teamCall('approve_player',{p_team:q[0],p_user:q[1],p_name:nm})}
   else if(a=='cprm'){var q2=v.split('|'),c2=SY.cp[q2[0]],p2=c2&&(c2.players||[]).filter(function(p){return p.user_id==q2[1]})[0];if(p2&&p2.status=='approved'&&cpx!=v){cpx=v;return true}cpx=null;teamCall('remove_player',{p_team:q2[0],p_user:q2[1]})}
   else if(a=='cpst'){var q3=v.split('|'),c3=SY.cp[q3[0]],ps=Object.assign({team:false,hidden:[]},c3.pset||{});ps.team=q3[1]=='1';c3.pset=ps;teamCall('set_player_settings',{p_team:q3[0],p_set:ps})}
+  else if(a=='cpmp'){var q6=v.split('|'),c6=SY.cp[q6[0]],ps6=Object.assign({team:false,clips:'own',hidden:[]},c6.pset||{});ps6.maps=q6[1]=='1';c6.pset=ps6;teamCall('set_player_settings',{p_team:q6[0],p_set:ps6})}
   else if(a=='cpcl'){var q5=v.split('|'),c5=SY.cp[q5[0]],ps5=Object.assign({team:false,clips:'own',hidden:[]},c5.pset||{});ps5.clips=q5[1];c5.pset=ps5;teamCall('set_player_settings',{p_team:q5[0],p_set:ps5})}
   else if(a=='cphd'){var q4=v.split('|'),c4=SY.cp[q4[0]],ps4=Object.assign({team:false,hidden:[]},c4.pset||{}),hd=(ps4.hidden||[]).map(String),i=hd.indexOf(q4[1]);if(i>=0)hd.splice(i,1);else hd.push(q4[1]);ps4.hidden=hd;c4.pset=ps4;teamCall('set_player_settings',{p_team:q4[0],p_set:ps4})}
   else return false;

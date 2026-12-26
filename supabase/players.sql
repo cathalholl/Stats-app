@@ -1,4 +1,5 @@
 -- Stats tracker: player access (view only). Run once in Supabase > SQL Editor > New query > Run.
+-- teammaps.sql replaces player_matches, player_trim and set_player_settings: run it again after this file.
 --
 -- * Each team gets a separate PLAYER code. Players join with it, type their name, and wait.
 -- * A coach on the team approves them (and can correct the name to match the team sheet).
