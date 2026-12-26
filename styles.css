@@ -385,3 +385,6 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 @media (min-width:900px) and (orientation:landscape){body.fit .msl{min-height:34px}body.fit .mslk{font-size:1rem}}
 @media (min-width:900px) and (max-height:700px) and (orientation:landscape){body.fit .msl{min-height:27px}body.fit .mslk{top:2px;bottom:2px}}
 @media (max-width:359px){.mslh{font-size:.72rem;letter-spacing:-.02em}.mslh .rdot{margin-right:2px}.mslk{font-size:1rem}}
+/* Match rows in History: up to four buttons, so they go under the names on phones instead of squeezing them. */
+.evm>span:first-child{min-width:0;overflow-wrap:anywhere}.evb{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:699px){.evm{flex-direction:column;align-items:stretch}.evb{justify-content:flex-start}.evb button{flex:1 1 auto}}
