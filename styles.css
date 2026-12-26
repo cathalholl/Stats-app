@@ -284,7 +284,7 @@ body.wv .kbk{width:calc(var(--rw) - 24px);right:12px}
 .vcw{white-space:nowrap}
 .vcac,.vtr,.vtr>div{display:flex;gap:6px;align-items:center}.vcac{margin-top:8px}.vcac>*,.vtr>div{flex:1}.vcac button,.vtr button{padding:9px 4px;font-size:.88rem;white-space:nowrap}
 .vtr{flex-direction:column;align-items:stretch;margin-top:8px}.vtr>div button{flex:0 0 52px}.vtr>div button[data-a="vcs"],.vtr>div button[data-a="vce"]{flex:1}
-.vhint{padding:8px 2px}.vqr{margin-top:8px}.vqr .row{flex:none}
+.vhint{padding:8px 2px}.vqr{margin-top:8px}.vqr .row{flex:none}.vqr .row button{flex:none;white-space:nowrap}
 @media (min-width:900px) and (orientation:landscape){
  body.fitv .vpanel{align-content:flex-start;padding-top:10px}
  body.fitv .vpanel .vrow{order:1;flex:0 0 auto}
@@ -334,7 +334,15 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 @media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fit .vpanel .vctl{flex-basis:240px}body.fit .vpanel .vctl~.vsyn{flex-basis:230px}body.fit .vsyn button{font-size:.76rem}}
 
 /* Player view */
-.plm+.plm{border-top:1px solid var(--bd)}.plm .ev{border:0}.plme{font-size:.92rem}
+.plm{margin:0 0 10px}.plh{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;text-align:left;box-shadow:none}
+.pln{flex:1;min-width:0}.pln b{display:block;font-size:1.05rem;overflow-wrap:anywhere}.pln .mut,.plr .mut{font-size:.85rem;font-weight:400}
+.plr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.plc{flex:none;color:var(--mut)}
+.plw{padding:4px 10px;border-radius:99px;font-size:.84rem;font-weight:700;background:var(--bg);white-space:nowrap}
+.plw.won{background:color-mix(in srgb,#2fb171 22%,var(--card))}.plw.lost{background:color-mix(in srgb,var(--b) 18%,var(--card))}
+.plk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.plk div{padding:9px 12px;border-radius:12px;background:var(--g);color:#fff;font-size:.85rem}.plk b{display:block;font-size:1.45rem;line-height:1.2}
+.plq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.plq div{flex:1 1 78px;padding:7px 3px;border-radius:10px;background:var(--bg);text-align:center;font-size:.76rem;color:var(--mut);overflow-wrap:anywhere}.plq b{display:block;font-size:1.1rem;color:var(--tx)}
+.plb{flex-wrap:wrap;margin-top:10px}.plb button{flex:1 1 auto;padding:9px 8px;font-size:.88rem;white-space:nowrap}.plmf{margin:0 0 10px}
+@media (max-width:350px){.plh{gap:6px}.plw{padding:4px 7px;font-size:.74rem}.pln b{font-size:.95rem}}
 @media (min-width:900px) and (orientation:landscape){
  body.fitp{--ph:62px!important}
  body.fitp .vpanel .vrow:not(.vqr){flex:0 0 auto}
@@ -343,8 +351,7 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
  body:not(.wv) .plg>.card{margin:0}
  body:not(.wv) .plg-ov{grid-template-columns:1fr 1fr}body:not(.wv) .plg-ov>.card:only-child{grid-column:1/-1}
  body:not(.wv) .plg-mp{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
- body:not(.wv) .plml{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}
- body:not(.wv) .plml .plm:nth-child(2){border-top:0}
+ body:not(.wv) .plml{width:100%;max-width:720px;margin:0 auto}body:not(.wv) .plmf{max-width:360px}
 }
 @media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fitp{--ph:108px!important}}
 /* Playlists and pattern alerts */

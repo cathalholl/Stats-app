@@ -17,7 +17,7 @@ function mergeVid(B,L,R){var lv=L.vu||0,rv=R.vu||0,W=lv==rv?(B.vid?B:(L.vid?L:R)
   if(v)B.vid=v;else delete B.vid;if(lv||rv)B.vu=Math.max(lv,rv)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
-var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
+var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
 function savePL(){lsSet(PK,PL)}
 function isPlayer(){return!!(AU&&!(SY.teams||[]).length&&!SY.role&&(PL.teams||[]).length)}
 function loadPlayerSide(){
@@ -55,44 +55,58 @@ function plView(){
   if(t.status!='approved')return h+'<div class="card"><h3>'+esc(t.team_name)+'</h3><div class="mut" style="margin-bottom:8px">Waiting for a coach to approve you as <b>'+esc(t.name)+'</b>. Your stats appear here once they do.</div><div class="row" style="margin-top:0"><button data-a="sync">Check again</button></div></div>';
   if(plTab=='yl')return h+'<div class="tc tc-vid tc-yl">'+ylView()+'</div>';
   if(plTab=='cl'){var pc=plClips(t);return h+'<div class="tc tc-vid'+(plAll?' tc-yl':'')+'">'+pc+'</div>'}
-  return h+subTabs('pvs',[['ov','Overview'],['mp','Maps'],['gm','Matches']],plSub)+'<div class="tc plg plg-'+plSub+'">'+(plSub=='gm'?plMatches(t):plMe(t))+'</div>'}
+  return h+subTabs('pvs',[['ov','Overview'],['mp','Maps'],['gm','Matches']],plSub)+(plSub=='mp'?plMe(t):'<div class="tc plg plg-'+plSub+'">'+(plSub=='gm'?plMatches(t):plMe(t))+'</div>')}
 function plMe(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid}),P=M.filter(function(m){var e=plMine(m);return e&&(e.length||plMins(m)>0)});
   if(!P.length)return'<div class="card"><h3>'+esc(t.name)+'</h3><div class="mut">'+esc(t.team_name)+'</div><div class="mut" style="margin-top:8px">No stats for you yet. They appear here after a match where you are on the team sheet as <b>'+esc(t.name)+'</b>.</div></div>';
   var E=[],EM=[],mins=0;P.forEach(function(m){plMine(m).forEach(function(e){E.push(e);EM.push(m)});mins+=plMins(m)});
   var sh=E.filter(function(e,i){return plShot(EM[i],e)}),sc=sh.filter(function(e){return isG(e.stat)||(+e.p||0)>0}),c={};E.forEach(function(e){c[e.stat]=(c[e.stat]||0)+1});
   var tile=function(l,v){return'<div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">'+l+'</div><b style="font-size:1.5rem">'+v+'</b></div>'};
-  if(plSub=='mp')return plShotMap(sh)+plMaps(E)||none('Maps','No shots, puckouts or deliveries of yours have a spot on the pitch yet.');
+  if(plSub=='mp'){if(plMF&&!P.some(function(m){return m.mid==plMF}))plMF='';
+    var on=function(e){var i=E.indexOf(e);return!plMF||EM[i].mid==plMF},w=plMF?'This match':'All games';
+    return'<div class="plmf"><label for="plmf">Match<select id="plmf"><option value="">All games ('+P.length+')</option>'+P.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==plMF?' selected':'')+'>v '+esc(plOpp(m))+' · '+plDate(m.mid)+'</option>'}).join('')+'</select></label></div><div class="tc plg plg-mp">'+(plShotMap(sh.filter(on),w)+plMaps(E.filter(on),w)||none('Maps','No shots, puckouts or deliveries of yours have a spot on the pitch '+(plMF?'in this match.':'yet.')))+'</div>'}
   var h='<div class="card"><h3>'+esc(t.name)+'</h3><div class="mut">'+esc(t.team_name)+'</div>';
   h+='<div class="sg" style="grid-template-columns:1fr 1fr;margin-top:10px">'+tile('Games',P.length)+tile('Minutes',mins)+tile('Score',plScore(E))+tile('Shot accuracy',sh.length?Math.round(sc.length/sh.length*100)+'%':'–')+'</div></div>';
   var ord=(S.stats||[]).map(function(x){return x.n});Object.keys(c).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
   h+='<div class="card"><h3>Your totals</h3><table><tr><th style="text-align:left">Stat</th><th>Total</th><th>Per game</th></tr>'+ord.filter(function(k){return c[k]}).map(function(k){return'<tr><td style="text-align:left">'+esc(k)+'</td><td>'+c[k]+'</td><td>'+(Math.round(c[k]/P.length*10)/10)+'</td></tr>'}).join('')+'</table></div>';
   return h}
-function plShotMap(sh){
+function plShotMap(sh,w){
   var col=function(e){return isG(e.stat)?'#ffe600':(+e.p||0)>0?'#ffffff':'#e5484d'},loc=sh.filter(function(e){return e.x!=null}),sc=loc.filter(function(e){return isG(e.stat)||(+e.p||0)>0}).length;
   if(!loc.length)return'';
   var dots=loc.map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
-  return'<div class="card"><h3>Your shot map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div>'+pitch(dots)+'</div>'}
-function plRest(E){var cc={};E.forEach(function(x){if(!isG(x.stat)&&!(+x.p>0))cc[x.stat]=(cc[x.stat]||0)+1});return Object.keys(cc).map(function(k){return cc[k]+' '+esc(k.toLowerCase())}).join(', ')}
-function plMaps(E){
+  return'<div class="card"><h3>Your shot map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div>'+pitch(dots)+'</div>'}
+function plMaps(E,w){
   var P=function(e,k){var f=e.team==1;return(f?1-e[k]:e[k])},h='',
   key=function(a,b,la,lb){return'<span style="color:'+a+'">●</span> '+la+' · <span style="color:'+b+'">●</span> '+lb},
   pct=function(n,d){return d?Math.round(n/d*100)+'%':'–'};
   var po=E.filter(function(e){return e.res}),pl=po.filter(function(e){return e.x!=null}),pw=po.filter(function(e){return e.res=='won'}).length;
   if(po.length){var d=pl.map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>Your puckout map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
+    h+='<div class="card"><h3>Your puckout map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
   var dl=E.filter(function(e){return e.ret}),dll=dl.filter(function(e){return e.x!=null}),dr=dl.filter(function(e){return e.ret=='retained'}).length;
   if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">All games, attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
+    h+='<div class="card"><h3>Your delivery map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
   return h}
 function plMatches(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
   if(!M.length)return'<div class="card"><h3>Matches</h3><div class="mut">No matches yet.</div></div>';
-  return'<div class="card">'+(t.show_team?'':'<div class="mut" style="margin-bottom:6px">Your coach shares scores and your own stats.</div>')+'<div class="plml">'+M.map(function(m){var e=plMine(m),op=plOpen[m.mid];
-    var h='<div class="plm"><div class="ev" style="flex-wrap:wrap"><span style="flex:1"><b class="t0">'+esc(m.teams[0].name)+'</b> '+mScore(m,0)+' v '+mScore(m,1)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+plDate(m.mid)+(m.comp?' · '+esc(m.comp):'')+'</span><br>'+(e?'<span class="plme"><b>You: '+plScore(e)+'</b> · '+plMins(m)+' mins'+(plRest(e)?' · '+plRest(e):'')+'</span>':'<span class="mut">You weren\'t on the team sheet</span>')+'</span>'+(t.show_team?'<button data-a="plo" data-v="'+m.mid+'" style="flex:none">'+(op?'Hide':'Team stats')+'</button>':'')+'</div>';
+  var vid=plVidMatches(t);
+  return(t.show_team?'':'<div class="mut" style="margin:0 4px 8px">Your coach shares scores and your own stats.</div>')+'<div class="plml">'+M.map(function(m,i){var e=plMine(m),op=plOpen[m.mid],k=(m.me||{}).team,on=plMX[m.mid]!=null?plMX[m.mid]:i==0;
+    // The word Won or Lost waits until the match has had time to finish.
+    var a=mScore(m,k||0),b=mScore(m,1-(k||0)),d=e?plPts(m,k)-plPts(m,1-k):0,done=Date.now()-m.mid>3*36e5,r=!e?'':!done?'':d>0?'Won':d<0?'Lost':'Drew';
+    var h='<div class="card plm"><button class="plh" data-a="plx" data-v="'+m.mid+'|'+(on?0:1)+'" aria-expanded="'+on+'"><span class="pln"><b>'+(e?'v '+esc(plOpp(m)):esc(m.teams[0].name)+' v '+esc(m.teams[1].name))+'</b><span class="mut">'+plDate(m.mid)+(on&&m.comp?' · '+esc(m.comp):'')+(on&&e?' · '+plMins(m)+'&nbsp;mins':'')+'</span></span><span class="plr"><span class="plw '+r.toLowerCase()+'">'+(r?r+' ':'')+a+' to '+b+'</span>'+(!on&&e?'<span class="mut">You: '+plScore(e)+'</span>':'')+'</span><span class="plc" aria-hidden="true">'+(on?'▴':'▾')+'</span></button>';
+    if(!on)return h+'</div>';
+    if(e){var sh=e.filter(function(x){return plShot(m,x)}),sc=sh.filter(function(x){return isG(x.stat)||(+x.p||0)>0}).length,cc={};e.forEach(function(x){if(!isG(x.stat)&&!(+x.p>0))cc[x.stat]=(cc[x.stat]||0)+1});
+      h+='<div class="plk"><div><b>'+plScore(e)+'</b>Your score</div><div><b>'+(sh.length?Math.round(sc/sh.length*100)+'%':'–')+'</b>Shot accuracy</div></div>';
+      var ks=Object.keys(cc).sort(function(x,y){return cc[y]-cc[x]});if(ks.length)h+='<div class="plq">'+ks.map(function(s){return'<div><b>'+cc[s]+'</b>'+esc(cc[s]>1?plCap(alPl(s)):s)+'</div>'}).join('')+'</div>'}
+    else h+='<div class="mut" style="margin-top:8px">You weren\'t on the team sheet.</div>';
+    var hm=e&&e.some(function(x){return x.x!=null}),hc=e&&vid.indexOf(m)>=0&&e.some(function(x){return vAtM(m,x)!=null});
+    if(hm||hc||t.show_team)h+='<div class="row plb">'+(hm?'<button data-a="plg" data-v="'+m.mid+'">Maps for this match</button>':'')+(hc?'<button data-a="plk" data-v="'+m.mid+'">My clips</button>':'')+(t.show_team?'<button data-a="plo" data-v="'+m.mid+'">'+(op?'Hide team stats':'Team stats')+'</button>':'')+'</div>';
     if(op&&t.show_team){var st=(m.stats||S.stats).map(function(x){return x.n}),n=function(k,s){return(m.ev||[]).filter(function(x){return x.team==k&&x.stat==s}).length};
       h+='<table style="margin:6px 0 10px"><tr><th style="text-align:left">Stat</th><th class="t0">'+esc(m.teams[0].name)+'</th><th class="t1">'+esc(m.teams[1].name)+'</th></tr>'+st.filter(function(s){return n(0,s)||n(1,s)}).map(function(s){return'<tr><td style="text-align:left">'+esc(s)+'</td><td>'+n(0,s)+'</td><td>'+n(1,s)+'</td></tr>'}).join('')+'</table>'}
-    return h+'</div>'}).join('')+'</div></div>'}
+    return h+'</div>'}).join('')+'</div>'}
+function plOpp(m){return((m.teams||[])[1-((m.me||{}).team||0)]||{}).name||'?'}
+function plPts(m,k){return(m.ev||[]).reduce(function(n,e){return e.team==k?n+(isG(e.stat)?3:+e.p||0):n},0)}
+function plCap(w){return w.charAt(0).toUpperCase()+w.slice(1)}
 function plTeamsCard(){return'<div class="card"><h3>Your teams</h3>'+PL.teams.map(function(t){return'<div class="ev"><span><b>'+esc(t.team_name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(t.status=='approved'?'Approved':'Waiting for approval')+'</span></span><button data-a="plv" data-v="'+t.team_id+'">'+(cpx==t.team_id?'Tap again to leave':'Leave')+'</button></div>'}).join('')+'<h3 style="margin-top:14px">Join another team</h3>'+plJoinForm()+'</div>'}
 // Coaches: Players section inside each team in Teams
 function plNames(tid){var o={};(SQ||[]).forEach(function(q){if(q.tid==tid)(q.players||[]).forEach(function(p){if(p.name)o[p.name]=1})});H.forEach(function(m){if(m.tid==tid)(m.teams||[]).forEach(function(x){(x.players||[]).forEach(function(n){if(n)o[n]=1})})});return Object.keys(o).sort()}
@@ -113,8 +127,11 @@ function plAct(a,v){
   else if(a=='pvs')plSub=v
   else if(a=='obk'){obK=v;tm.msg='';pj.msg=''}
   else if(a=='obs'){SY.onb=0;saveSY();tab='live'}
-  else if(a=='plc'){if(PP.on)ylClose();plCur=v;plAll=false;ylSel=null}
+  else if(a=='plc'){plMF='';if(PP.on)ylClose();plCur=v;plAll=false;ylSel=null}
   else if(a=='plo')plOpen[v]=!plOpen[v];
+  else if(a=='plx'){var xv=v.split('|');plMX[xv[0]]=xv[1]=='1'}
+  else if(a=='plg'){plMF=v;plSub='mp';window.scrollTo(0,0)}
+  else if(a=='plk'){plCF='me';plSF='';plTab='cl';plClipAct('pvm',v);window.scrollTo(0,0)}
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
     plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';pj.name='';if(x){plCur=x.team_id;plTab='me'}})}
   else if(a=='plv'){if(cpx!=v){cpx=v;return true}cpx=null;plCall('player_leave',{p_team:v},function(){PL.teams=PL.teams.filter(function(t){return t.team_id!=v});delete PL.m[v];savePL()})}
@@ -1741,6 +1758,7 @@ app.addEventListener('change',function(ev){var id=ev.target.id||'';
     S.teams[i].sq=v;var q=sqOf(i);if(q&&/^(home|away|team \d)$/i.test(S.teams[i].name.trim()))S.teams[i].name=q.name;save();render();return}
   if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
 app.addEventListener('change',function(ev){var id=ev.target.id||'';
+  if(id=='plmf'){plMF=ev.target.value;render()}
   if(id=='plm'){plClipAct('pvm',ev.target.value);render()}
   if(id=='plst'){if(PP.on)ylClose();plSF=ev.target.value;render()}
   if(id=='vfs'){V.f.s=ev.target.value;render()}
