@@ -317,7 +317,7 @@ function kbBox(){if(!V.tag||tab!='tag')return'';var on=KB.st!=null,h='';
 var MDK='gaatracker.appmode.v1',MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
 function loadMS(){try{var m=JSON.parse(localStorage.getItem(MDK));return m&&typeof m=='object'?m:{}}catch(e){return{}}}
 function saveMS(){MS.on=MD;try{localStorage.setItem(MDK,JSON.stringify(MS))}catch(e){}}
-function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['yl','Playlists'],['an','Stats']]:[['live','Live'],['an','Stats'],['tms','Teams']]}
+function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['yl','Playlists'],['an','Stats']]:[['live','Live'],['lu','Line-ups'],['an','Stats'],['tms','Teams']]}
 function openMatch(m){save();try{localStorage.setItem(K,JSON.stringify(m))}catch(e){}S=load()||def();newMatchUI()}
 // Keep the match day match safe while another one is open in Analysis.
 function stashMd(){MS.md={mid:S.mid,s:S.ev.length&&!S.noHist?null:JSON.parse(JSON.stringify(S))};saveMS()}
@@ -729,7 +729,7 @@ function render(){
   var sc=scrGet(),st0=scrTab;var q=function(c){return document.querySelector(c)},tlE=q('.tls'),tlY=tlE?tlE.scrollTop:0,shE=q('.sheet'),vcE=q('.vcl'),vcY=vcE?vcE.scrollTop:0,rpE=q('.rep'),rpY=rpE?rpE.querySelector('.repin').scrollTop:0,shY=shE?shE.scrollTop:0,shK=shE?String(shE.querySelector('h3')&&shE.querySelector('h3').textContent).replace(/\d+/g,''):null;try{renderX()}finally{var vc2=q('.vcl');if(vc2&&vcY)vc2.scrollTop=vcY;vVis();scrTab=[tab,stSub,stM,stH,plTab,plSub,S.mid].join();scrPut(sc,scrTab==st0);var r2=q('.rep');if(rpE&&r2&&r2.getAttribute('data-k')==rpE.getAttribute('data-k'))r2.parentNode.replaceChild(rpE,r2);var r3=q('.rep');if(r3&&rpY&&rpE&&(r3.getAttribute('data-k')||'').split('|').slice(0,2).join()==(rpE.getAttribute('data-k')||'').split('|').slice(0,2).join())r3.querySelector('.repin').scrollTop=rpY;var t2=q('.tls');if(t2&&tlY)t2.scrollTop=tlY;var s2=q('.sheet');document.documentElement.classList.toggle('shon',!!(s2||q('.rep')));if(s2&&shY&&String(s2.querySelector('h3')&&s2.querySelector('h3').textContent).replace(/\d+/g,'')==shK)s2.scrollTop=shY}}
 function renderX(){
   if(PP.on&&(!ylTab()||!ylGet(PP.id)))ylClose();
-  if((tab=='live'||tab=='tms')&&MD!='md'){MD='md';MS.md=null;saveMS()}
+  if((tab=='live'||tab=='lu'||tab=='tms')&&MD!='md'){MD='md';MS.md=null;saveMS()}
   V.tag=!!(MD=='pm'&&tab=='tag'&&S.vid&&vS()[1]!=null&&V.open);document.body.classList.toggle('anl',MD=='pm'&&!mq&&!isPlayer()&&tab!='login');
   var tabs=modeTabs();
   if(locked())tab='login';
@@ -738,12 +738,12 @@ function renderX(){
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){setApp(updBar()+onbView());return}
   if(isPlayer()){setApp(plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox());return}
   if(mq){setApp(updBar()+mqView());return}
-  setApp(updBar()+modeBar()+(tab=='set'?'<div class="seth"><h2>Setup</h2><button data-a="gear">Done</button></div>':'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>')+'<div class="tc tc-'+tab+(tab=='yl'?' tc-vid':'')+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,yl:ylView,hist:history,tms:teamsTab,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+ylBox()+kbBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':''));
+  setApp(updBar()+modeBar()+(tab=='set'?'<div class="seth"><h2>Setup</h2><button data-a="gear">Done</button></div>':'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>')+'<div class="tc tc-'+tab+(tab=='yl'?' tc-vid':'')+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,yl:ylView,hist:history,lu:lineupsTab,tms:yourTeams,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+ylBox()+kbBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':''));
 }
 function live(){
   var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
   [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk"'+(follower()?'':' data-a="cset" role="button" title="Tap to set the time"')+'>'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
-  h+='</div>'+clockCtl()+(matchOver()?'<div class="row"><button data-a="ftn" class="on" style="padding:14px;font-weight:700">Start a new match</button></div>':'')+'</div>';
+  h+='</div>'+clockCtl()+(matchOver()?'<div class="row"><button data-a="ftn" class="on" style="padding:14px 6px;font-weight:700">Start a new match</button>'+(S.ev.length?'<button data-a="ftv" style="padding:14px 6px;font-weight:700">Review this match</button>':'')+'</div>':'')+'</div>';
   h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>'+poStrip()+'<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+cards(S.team,pn)+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="row"><button data-a="pp" data-v="0">Team event</button><button data-a="sub">Substitution</button></div></div>';
   h+='<div class="card"><h3>Latest</h3>'+(S.ev.length?S.ev.slice(-4).reverse().map(function(e){return evrow(e)}).join('')+'<div class="row"><button data-a="undo">Undo last</button><button data-a="lg">All events ('+S.ev.length+')</button></div>':'<div class="mut">Tap a player to log their first stat.</div>')+'</div>';
   h+=alLive()+timeline();
@@ -780,7 +780,10 @@ function stPlayers(){var h=plControls();[0,1].forEach(function(t){if(plT<0||plT=
   return h}
 function stExport(){return'<div class="card"><h3>Match report</h3><div class="mut" style="margin-bottom:8px">Two pages with the score, shots, puckouts and players, ready to print or send.</div><button data-a="rep" data-v="cur" class="on" style="width:100%">Match report (PDF)</button></div><div class="card"><h3>Export</h3><textarea id="csv" readonly>'+esc(csv())+'</textarea><div class="row" style="margin-top:0"><button data-a="copy">Copy CSV</button></div><div class="mut" style="margin-top:6px">Paste into Excel or Sheets, or back into Claude for deeper analysis.</div></div>'}
 function csv(){var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};return['id,half,clock,team,player_no,player_name,stat,points,x_toward_goal,y_from_top,distance_to_goal_m,result,source,possession,delivered_to_x,delivered_to_y'].concat(S.ev.map(function(e){return[e.id,e.per,fmt(e.sec),q(S.teams[e.team].name),e.num,q(e.num?S.teams[e.team].players[e.num-1]||'':''),q(e.stat),e.p,e.x==null?'':e.x,e.y==null?'':e.y,e.x==null?'':Math.round((1-e.x)*145),(e.res||'')+(e.how?' '+HOW[e.how]:''),e.src||'',e.ret?dlw(e.ret)+(e.how?' '+HOW[e.how]:''):'',e.tx==null?'':e.tx,e.ty==null?'':e.ty].join(',')})).join('\n')}
-function setup(){return modeCard()+verCard()+acctCard()+inviteCard()+adminCard()+(MD=='md'?alCard():'')+'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div><div class="card">'+(MD=='pm'?'<div class="mut" style="margin-bottom:10px">Changes here apply to the match open in Analysis ('+esc(S.teams[0].name)+' v '+esc(S.teams[1].name)+').</div>':'')+'<h3>Stats</h3><div class="mut" style="margin-bottom:10px">Match day has the quick buttons: Goal, Point, Wide, Puckout, Possession, Tackle, Block/hook, Yellow card and Red card. Analysis has every stat on this list, including any you add.</div><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div>'}
+// Match things first, then account, people and backup.
+function setup(){return modeCard()+verCard()+(MD=='md'?alCard():'')+statsCard()+acctCard()+inviteCard()+adminCard()+backupCard()}
+function backupCard(){return'<div class="card"><h3>Backup</h3><div class="row" style="margin-top:0"><button data-a="bk">Save backup file</button><label class="fbtn">Load backup file<input type="file" id="ldf" accept=".json,application/json"></label></div><div class="mut" style="margin-top:6px">A backup holds the current match (teams, stats setup, events, subs, clock) and every match in History. Save one to Files, Drive or email at half time and full time. Loading a backup replaces what is on this phone.</div></div>'}
+function statsCard(){return'<div class="card">'+(MD=='pm'?'<div class="mut" style="margin-bottom:10px">Changes here apply to the match open in Analysis ('+esc(S.teams[0].name)+' v '+esc(S.teams[1].name)+').</div>':'')+'<h3>Stats</h3><div class="mut" style="margin-bottom:10px">Match day has the quick buttons: Goal, Point, Wide, Puckout, Possession, Tackle, Block/hook, Yellow card and Red card. Analysis has every stat on this list, including any you add.</div><label>One per line as Name:points. Keep one named Goal for the G-PP score. Add @ at the end to ask for a pitch location (Wide@, Point:1@).</label><textarea id="stx" style="min-height:150px">'+esc(S.stats.map(function(s){return s.n+(s.p?':'+s.p:'')+(s.loc?'@':'')}).join('\n'))+'</textarea><div class="row"><button data-a="saveset" class="on">Save stats</button></div></div>'}
 function scoreChart(){
   var mx=60,ms=1,sc=[0,0],pts=[[[0,0]],[[0,0]]];
   var fh=0;S.ev.forEach(function(e){if(e.per<2)fh=Math.max(fh,e.sec)});var off=Math.max(0,Math.max(fh,S.h1||0)-1800),T=function(e){return e.per>=2?e.sec+off:e.sec},ce=S.sec+(S.per>=2?off:0);S.ev.forEach(function(e){mx=Math.max(mx,T(e))});mx=Math.max(mx,ce);
@@ -814,7 +817,7 @@ function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><d
 var nm=false,nmT='',subSt=null,showLog=false;
 // Finished: Full time was pressed, or the clock is stopped and nothing has been logged for 3 hours.
 function matchOver(){if(S.run)return false;if(S.ft)return true;return!!S.ev.length&&Date.now()-Math.max.apply(null,S.ev.map(function(e){return+e.id||0}))>3*36e5}
-function nmGo(){ftE=0;sel=null;tab='tms';tmSub='l';nmOpen();window.scrollTo(0,0)}
+function nmGo(){ftE=0;sel=null;tab='lu';nmOpen();window.scrollTo(0,0)}
 function nmOpen(){nmT=AU&&myTeam(SY.track)?SY.track:'';nm=true}
 function forWho(tid){var t=tid&&myTeam(tid);return t?t.name:'Just me'}
 function newMatch(keep){var d=def();d.stats=S.stats;if(keep){d.teams=S.teams;if(!S.ev.length&&S.comp)d.comp=S.comp}d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
@@ -1045,12 +1048,11 @@ app.addEventListener('click',function(ev){
   else if(a=='newm')nmOpen()
   else if(a=='nmt')nmT=v
   else if(a=='n0')nm=false
-  else if(a=='n1'||a=='n2'){SY.track=nmT;saveSY();newMatch(a=='n1');tab='tms';tmSub='l';window.scrollTo(0,0)}
+  else if(a=='n1'||a=='n2'){SY.track=nmT;saveSY();newMatch(a=='n1');tab='lu';window.scrollTo(0,0)}
   else if(a=='golv')tab='live'
   else if(a=='sub')subSt={st:1}
   else if(a=='lg')showLog=true
   else if(a=='lx')showLog=false
-  else if(a=='tsb')tmSub=v;
   else if(a=='sx')subSt=null
   else if(a=='son')subSt={st:2,on:+v}
   else if(a=='soff'){subSt.off=+v;subSt.st=3}
@@ -1385,9 +1387,7 @@ function liveCard(){
   if(!L.length)return h+'<div class="mut">No team games going on right now. When a coach on one of your teams starts logging a match, it shows here and you can join in to log stats with them.</div></div>';
   return h+L.map(function(m){var cur=m.mid==S.mid,t=myTeam(m.tid),cl=Math.floor(clockNow(m)/60);
     return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mSc(m)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(m.per==2?'2nd':'1st')+' half '+cl+'\''+(m.run?'':' (clock paused)')+(m.hostEmail?' · clock: '+esc(m.hostEmail):'')+'</span></span><button data-a="tgo" data-v="'+m.mid+'" class="on" style="flex:none">'+(cur?'Go to it':'Join')+'</button></div>'}).join('')+'<div class="mut" style="margin-top:6px">Join opens the game on your Live tab. Anything you log is added to the same match for everyone.</div></div>'}
-var tmSub=null;
-function teamsTab(){var k=tmSub||(AU?'t':'l'),b=function(v,l){return'<button data-a="tsb" data-v="'+v+'" class="'+(k==v?'on':'')+'">'+l+'</button>'};
-  return'<div class="row" style="margin:0 0 12px">'+b('t','Your teams')+b('l','Match line-ups')+'</div>'+(k=='l'?matchCard()+lineupsCard()+squadsCard():yourTeams())}
+function lineupsTab(){return matchCard()+lineupsCard()+squadsCard()}
 function matchCard(){return'<div class="card"><h3>Match</h3>'+(AU&&(SY.teams||[]).length?'<div class="mut" style="margin-bottom:8px">The match you have open is for <b>'+esc(forWho(S.tid))+'</b>.</div>':'')+'<label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row">'+(S.ev.length||S.sec?'':'<button data-a="golv" class="on">Go to Live</button>')+'<button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">'+(S.ev.length||S.sec?'':'<b>This match is ready.</b> Check the names below, then go to Live to log it.<br>')+'New match starts a fresh one. The current one stays in History. You choose who it is for and whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function lineupsCard(){return'<div class="card"><h3>This match\'s line-ups</h3><div class="mut" style="margin-bottom:8px">Names and players for the match you have open now'+(S.tid&&myTeam(S.tid)?', shared with every coach on '+esc(myTeam(S.tid).name):'')+'.</div>'+setupTeams()+'<div class="row"><button data-a="saveset" class="on">Save line-ups</button></div></div>'}
 function yourTeams(){
@@ -1429,7 +1429,7 @@ function clkBox(){if(!clkE||tab!='live')return'';var t=mmss(S.sec);
 function ftBox(){if(!ftE||tab!='live')return'';var a=tally(0),b=tally(1),T=S.teams;
   if(ftE==1)return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time?</h3><div class="mut" style="margin-bottom:8px">Stops the clock at '+fmt(S.sec)+'.'+(S.tid?' The match leaves "Live now" for every coach on the team.':'')+' You can reopen it later to log missed stats.</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="fx">Cancel</button><button data-a="fty" class="on">Full time</button></div></div>';
   var w=a.tot==b.tot?'Draw':(a.tot>b.tot?T[0].name:T[1].name)+' win by '+Math.abs(a.tot-b.tot);
-  return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 4px"><b class="t0">'+esc(T[0].name)+'</b><b style="font-size:1.4rem">'+tstr(a)+' v '+tstr(b)+'</b><b class="t1">'+esc(T[1].name)+'</b></div><div class="mut" style="text-align:center;margin-bottom:10px">'+esc(w)+' · saved in History</div><div class="sg" style="grid-template-columns:1fr"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button><button data-a="ftn">Start a new match</button><button data-a="fx">Done</button></div></div>'}
+  return'<div class="bd" data-a="fx"></div><div class="sheet"><h3>Full time</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 4px"><b class="t0">'+esc(T[0].name)+'</b><b style="font-size:1.4rem">'+tstr(a)+' v '+tstr(b)+'</b><b class="t1">'+esc(T[1].name)+'</b></div><div class="mut" style="text-align:center;margin-bottom:10px">'+esc(w)+' · saved in History</div><div class="sg" style="grid-template-columns:1fr"><button data-a="rep" data-v="cur" class="on">Match report (PDF)</button>'+(S.ev.length?'<button data-a="ftv">Review this match (add video)</button>':'')+'<button data-a="ftn">Start a new match</button><button data-a="fx">Done</button></div></div>'}
 function edBox(){if(!edE||(tab!='live'&&tab!='vid'&&tab!='tag'))return'';var e=edE,T=S.teams,opt=function(v,l,on){return'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(l)+'</option>'};
   var pl=[opt(0,'Team',e.num==0)];for(var n=1;n<=30;n++)pl.push(opt(n,'#'+n+(T[e.team].players[n-1]?' '+T[e.team].players[n-1]:''),e.num==n));
   var st=S.stats.map(function(x){return opt(x.n,x.n,x.n==e.stat)});if(!S.stats.some(function(x){return x.n==e.stat}))st.unshift(opt(e.stat,e.stat,true));
@@ -1461,6 +1461,7 @@ function xAct(a,v){
   else if(a=='fx')ftE=0;
   else if(a=='fty'){S.run=false;S.ft=Date.now();ftE=2;if(S.tid&&!follower())stampClock()}
   else if(a=='ftn')nmGo()
+  else if(a=='ftv'){ftE=0;setMode('pm');pickMatch(S.mid)}
   else if(a=='eed'){var e=S.ev.filter(function(x){return String(x.id)==v})[0];if(e&&canDel(e)){var t=mmss(e.sec);edE={id:e.id,team:e.team,num:e.num||0,stat:e.stat,per:e.per||1,m:t.m,s:t.s,res:e.res,how:e.how||'',ret:e.ret,src:e.src||'',x:e.x}}}
   else if(a=='ex')edE=null;
   else if(a=='eok')edSave();
