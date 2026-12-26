@@ -341,7 +341,7 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 .plw.won{background:color-mix(in srgb,#2fb171 22%,var(--card))}.plw.lost{background:color-mix(in srgb,var(--b) 18%,var(--card))}
 .plk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.plk div{padding:9px 12px;border-radius:12px;background:var(--g);color:#fff;font-size:.85rem}.plk b{display:block;font-size:1.45rem;line-height:1.2}
 .plq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.plq div{flex:1 1 78px;padding:7px 3px;border-radius:10px;background:var(--bg);text-align:center;font-size:.76rem;color:var(--mut);overflow-wrap:anywhere}.plq b{display:block;font-size:1.1rem;color:var(--tx)}
-.plb{flex-wrap:wrap;margin-top:10px}.plb button{flex:1 1 auto;padding:9px 8px;font-size:.88rem;white-space:nowrap}.plmf{margin:0 0 10px}
+.plb{flex-wrap:wrap;margin-top:10px}.plb button{flex:1 1 auto;padding:9px 8px;font-size:.88rem;white-space:nowrap}.plmf{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin:0 0 10px}.plmf select{width:100%}
 @media (max-width:350px){.plh{gap:6px}.plw{padding:4px 7px;font-size:.74rem}.pln b{font-size:.95rem}}
 @media (min-width:900px) and (orientation:landscape){
  body.fitp{--ph:62px!important}
@@ -351,7 +351,7 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
  body:not(.wv) .plg>.card{margin:0}
  body:not(.wv) .plg-ov{grid-template-columns:1fr 1fr}body:not(.wv) .plg-ov>.card:only-child{grid-column:1/-1}
  body:not(.wv) .plg-mp{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
- body:not(.wv) .plml{width:100%;max-width:720px;margin:0 auto}body:not(.wv) .plmf{max-width:360px}
+ body:not(.wv) .plml{width:100%;max-width:720px;margin:0 auto}body:not(.wv) .plmf{max-width:560px}body:not(.wv) .plmt{max-width:560px}
 }
 @media (min-width:900px) and (max-width:1100px) and (orientation:landscape){body.fitp{--ph:108px!important}}
 /* Playlists and pattern alerts */

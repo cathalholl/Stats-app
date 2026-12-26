@@ -17,7 +17,7 @@ function mergeVid(B,L,R){var lv=L.vu||0,rv=R.vu||0,W=lv==rv?(B.vid?B:(L.vid?L:R)
   if(v)B.vid=v;else delete B.vid;if(lv||rv)B.vu=Math.max(lv,rv)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
-var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',plMT=false,pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
+var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',plMT=false,plMH=0,plOff={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
 function savePL(){lsSet(PK,PL)}
 function isPlayer(){return!!(AU&&!(SY.teams||[]).length&&!SY.role&&(PL.teams||[]).length)}
 function loadPlayerSide(){
@@ -63,30 +63,33 @@ function plMe(t){
   var sh=E.filter(function(e,i){return plShot(EM[i],e)}),sc=sh.filter(function(e){return isG(e.stat)||(+e.p||0)>0}),c={};E.forEach(function(e){c[e.stat]=(c[e.stat]||0)+1});
   var tile=function(l,v){return'<div style="background:var(--bg);border-radius:10px;padding:10px"><div class="mut">'+l+'</div><b style="font-size:1.5rem">'+v+'</b></div>'};
   if(plSub=='mp'){if(plMF&&!P.some(function(m){return m.mid==plMF}))plMF='';
-    var on=function(e){var i=E.indexOf(e);return!plMF||EM[i].mid==plMF},w=plMF?'This match':'All games',any=P.some(function(m){return m.maps}),tm=any&&plMT,who=tm?'Team':'Your';
+    var on=function(e){var i=E.indexOf(e);return(!plMF||EM[i].mid==plMF)&&(!plMH||e.per==plMH)},w=(plMF?'This match':'All games')+(plMH?', '+(plMH==1?'1st':'2nd')+' half':''),any=P.some(function(m){return m.maps}),tm=any&&plMT,who=tm?'Team':'Your';
     // Team maps: the server has already taken out who did what.
     if(tm){E=[];EM=[];P.forEach(function(m){if(m.maps)(m.ev||[]).forEach(function(e){if(e.team==m.me.team){E.push(e);EM.push(m)}})});sh=E.filter(function(e,i){return plShot(EM[i],e)})}
-    return(any?'<div class="seg plmt" role="group" aria-label="Whose maps"><button data-a="pmt" data-v="0" class="'+(tm?'':'on')+'" aria-pressed="'+!tm+'">Mine</button><button data-a="pmt" data-v="1" class="'+(tm?'on':'')+'" aria-pressed="'+tm+'">Team</button></div>':'')+'<div class="plmf"><label for="plmf">Match<select id="plmf"><option value="">All games ('+P.length+')</option>'+P.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==plMF?' selected':'')+'>v '+esc(plOpp(m))+' · '+plDate(m.mid)+'</option>'}).join('')+'</select></label></div><div class="tc plg plg-mp">'+(plShotMap(sh.filter(on),w,who)+plMaps(E.filter(on),w,who)||none('Maps','No shots, puckouts or deliveries'+(tm?'':' of yours')+' have a spot on the pitch '+(plMF?'in this match.':'yet.')))+'</div>'}
+    return(any?'<div class="seg plmt" role="group" aria-label="Whose maps"><button data-a="pmt" data-v="0" class="'+(tm?'':'on')+'" aria-pressed="'+!tm+'">Mine</button><button data-a="pmt" data-v="1" class="'+(tm?'on':'')+'" aria-pressed="'+tm+'">Team</button></div>':'')+'<div class="plmf"><label for="plmf">Match<select id="plmf"><option value="">All games ('+P.length+')</option>'+P.map(function(m){return'<option value="'+m.mid+'"'+(m.mid==plMF?' selected':'')+'>v '+esc(plOpp(m))+' · '+plDate(m.mid)+'</option>'}).join('')+'</select></label><label for="plmh">Half<select id="plmh">'+['Full game','1st half','2nd half'].map(function(x,i){return'<option value="'+i+'"'+(plMH==i?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label></div><div class="tc plg plg-mp">'+(plShotMap(sh.filter(on),w,who)+plMaps(E.filter(on),w,who)||none('Maps','No shots, puckouts or deliveries'+(tm?'':' of yours')+' have a spot on the pitch '+(plMF||plMH?'for this choice.':'yet.')))+'</div>'}
   var h='<div class="card"><h3>'+esc(t.name)+'</h3><div class="mut">'+esc(t.team_name)+'</div>';
   h+='<div class="sg" style="grid-template-columns:1fr 1fr;margin-top:10px">'+tile('Games',P.length)+tile('Minutes',mins)+tile('Score',plScore(E))+tile('Shot accuracy',sh.length?Math.round(sc.length/sh.length*100)+'%':'–')+'</div></div>';
   var ord=(S.stats||[]).map(function(x){return x.n});Object.keys(c).forEach(function(k){if(ord.indexOf(k)<0)ord.push(k)});
   h+='<div class="card"><h3>Your totals</h3><table><tr><th style="text-align:left">Stat</th><th>Total</th><th>Per game</th></tr>'+ord.filter(function(k){return c[k]}).map(function(k){return'<tr><td style="text-align:left">'+esc(k)+'</td><td>'+c[k]+'</td><td>'+(Math.round(c[k]/P.length*10)/10)+'</td></tr>'}).join('')+'</table></div>';
   return h}
+// Filter buttons on the player's maps: k is s, p or d (shots, puckouts, deliveries). Tap one to hide or show its dots.
+function plChip(k,v,c,l,n){var on=!plOff[k+'|'+v];return'<button data-a="pmf" data-v="'+esc(k+'|'+v)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"><span style="color:'+c+(c=='#ffffff'?';-webkit-text-stroke:1px #667085':'')+'">●</span> '+esc(l)+' '+n+'</button>'}
 function plShotMap(sh,w,who){
   var col=function(e){return isG(e.stat)?'#ffe600':(+e.p||0)>0?'#ffffff':'#e5484d'},loc=sh.filter(function(e){return e.x!=null}),sc=loc.filter(function(e){return isG(e.stat)||(+e.p||0)>0}).length;
   if(!loc.length)return'';
-  var dots=loc.map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
-  return'<div class="card"><h3>'+who+' shot map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. <span style="color:#d4b800">●</span> goal · ○ point · <span style="color:#e5484d">●</span> wide<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div>'+pitch(dots)+'</div>'}
+  var ks=[];loc.forEach(function(e){if(ks.indexOf(e.stat)<0)ks.push(e.stat)});var rk=function(k){return isG(k)?0:/^point$/i.test(k)?1:/^wide$/i.test(k)?2:3};ks.sort(function(a,b){return rk(a)-rk(b)||(a<b?-1:1)});
+  var dots=loc.filter(function(e){return!plOff['s|'+e.stat]}).map(function(e){var f=e.team==1;return'<circle cx="'+(f?1-e.x:e.x)*145+'" cy="'+(f?1-e.y:e.y)*90+'" r="1.9" fill="'+col(e)+'" stroke="#000" stroke-width=".3"/>'}).join('');
+  return'<div class="card"><h3>'+who+' shot map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right.<br>'+sc+' scored of '+loc.length+' ('+Math.round(sc/loc.length*100)+'%)</div><div class="chp">'+ks.map(function(k){var L=loc.filter(function(e){return e.stat==k}),c=col(L[0]);return plChip('s',k,c=='#ffe600'?'#d4b800':c,k,L.length)}).join('')+'</div>'+pitch(dots)+'</div>'}
 function plMaps(E,w,who){
   var P=function(e,k){var f=e.team==1;return(f?1-e[k]:e[k])},h='',
-  key=function(a,b,la,lb){return'<span style="color:'+a+'">●</span> '+la+' · <span style="color:'+b+'">●</span> '+lb},
+  wl=function(k,v,w,n){return plChip(k,v,'#1f6feb','Won',w)+plChip(k,'lost','#e5484d','Lost',n-w)},
   pct=function(n,d){return d?Math.round(n/d*100)+'%':'–'};
   var po=E.filter(function(e){return e.res}),pl=po.filter(function(e){return e.x!=null}),pw=po.filter(function(e){return e.res=='won'}).length;
-  if(po.length){var d=pl.map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>'+who+' puckout map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div>'+pitch(d)+'</div>'}
+  if(po.length){var d=pl.filter(function(e){return!plOff['p|'+e.res]}).map(function(e){return'<circle cx="'+P(e,'x')*145+'" cy="'+P(e,'y')*90+'" r="1.9" fill="'+(e.res=='won'?'#1f6feb':'#e5484d')+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    h+='<div class="card"><h3>'+who+' puckout map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right.<br>'+pw+' won of '+po.length+' ('+pct(pw,po.length)+')</div><div class="chp">'+wl('p','won',pw,po.length)+'</div>'+pitch(d)+'</div>'}
   var dl=E.filter(function(e){return e.ret}),dll=dl.filter(function(e){return e.x!=null}),dr=dl.filter(function(e){return e.ret=='retained'}).length;
-  if(dl.length){var d2=dll.map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
-    h+='<div class="card"><h3>'+who+' delivery map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. Ring = taken from, dot = where it landed. '+key('#1f6feb','#e5484d','Won','Lost')+'<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+(dll.some(function(e){return e.tx!=null})?'<div class="chp">'+dlLnBtn()+'</div>':'')+pitch(d2)+'</div>'}
+  if(dl.length){var d2=dll.filter(function(e){return!plOff['d|'+e.ret]}).map(function(e){var c=e.ret=='retained'?'#1f6feb':'#e5484d',ax=P(e,'x')*145,ay=P(e,'y')*90;if(e.tx==null)return'<circle cx="'+ax+'" cy="'+ay+'" r="1.9" fill="'+c+'" stroke="#fff" stroke-width=".4"/>';var bx=P(e,'tx')*145,by=P(e,'ty')*90;return(dlNoLn?'':'<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" stroke-width=".7" opacity=".85"/>')+'<circle cx="'+ax+'" cy="'+ay+'" r="1.1" fill="none" stroke="'+c+'" stroke-width=".5"/><circle cx="'+bx+'" cy="'+by+'" r="1.7" fill="'+c+'" stroke="#fff" stroke-width=".4"/>'}).join('');
+    h+='<div class="card"><h3>'+who+' delivery map</h3><div class="mut" style="margin-bottom:6px">'+w+', attacking right. Ring = taken from, dot = where it landed.<br>'+dr+' won of '+dl.length+' ('+pct(dr,dl.length)+')</div>'+'<div class="chp">'+wl('d','retained',dr,dl.length)+(dll.some(function(e){return e.tx!=null})?dlLnBtn():'')+'</div>'+pitch(d2)+'</div>'}
   return h}
 function plMatches(t){
   var M=(PL.m[t.team_id]||[]).slice().sort(function(a,b){return b.mid-a.mid});
@@ -133,7 +136,8 @@ function plAct(a,v){
   else if(a=='plo')plOpen[v]=!plOpen[v];
   else if(a=='plx'){var xv=v.split('|');plMX[xv[0]]=xv[1]=='1'}
   else if(a=='pmt')plMT=v=='1';
-  else if(a=='plg'){plMF=v;plSub='mp';window.scrollTo(0,0)}
+  else if(a=='pmf')plOff[v]=!plOff[v];
+  else if(a=='plg'){plMF=v;plMH=0;plSub='mp';window.scrollTo(0,0)}
   else if(a=='plk'){plCF='me';plSF='';plTab='cl';plClipAct('pvm',v);window.scrollTo(0,0)}
   else if(a=='pjo'){var cd=pj.code.replace(/[^a-z0-9]/gi,'');if(cd.length!=6){pj.msg='Player codes have 6 letters and numbers.';return true}if(pj.name.trim().length<2){pj.msg='Enter your name as it is on the team sheet.';return true}
     plCall('join_as_player',{p_code:cd,p_name:pj.name.trim()},function(r){var x=r&&r[0];pj.code='';pj.name='';if(x){plCur=x.team_id;plTab='me'}})}
@@ -1762,6 +1766,7 @@ app.addEventListener('change',function(ev){var id=ev.target.id||'';
     S.teams[i].sq=v;var q=sqOf(i);if(q&&/^(home|away|team \d)$/i.test(S.teams[i].name.trim()))S.teams[i].name=q.name;save();render();return}
   if(/^p[01]_\d+$/.test(id)&&ev.target.tagName=='SELECT'){readTeamInputs();save();sqMsg='';render()}});
 app.addEventListener('change',function(ev){var id=ev.target.id||'';
+  if(id=='plmh'){plMH=+ev.target.value;render()}
   if(id=='plmf'){plMF=ev.target.value;render()}
   if(id=='plm'){plClipAct('pvm',ev.target.value);render()}
   if(id=='plst'){if(PP.on)ylClose();plSF=ev.target.value;render()}
