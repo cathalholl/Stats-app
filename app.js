@@ -809,10 +809,15 @@ function playerTable(t){
 }
 var warn=false;
 function warnBox(){if(!warn)return'';return'<div class="bd" data-a="w0"></div><div class="sheet"><h3>Switch to 1st half?</h3><div class="mut" style="margin-bottom:8px">The clock is at '+fmt(S.sec)+'. Do you want to reset it to 00:00? Logged events are not affected.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="w1" class="on">Reset clock to 00:00</button><button data-a="w2">Keep the clock as it is</button><button data-a="w0">Cancel</button></div></div>'}
-var nm=false,subSt=null,showLog=false;
-function newMatch(keep){var d=def();d.stats=S.stats;if(keep)d.teams=S.teams;d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
+// nmT: who the next match is for ('' = just this coach). Starts on the last choice (SY.track).
+var nm=false,nmT='',subSt=null,showLog=false;
+function nmOpen(){nmT=AU&&myTeam(SY.track)?SY.track:'';nm=true}
+function forWho(tid){var t=tid&&myTeam(tid);return t?t.name:'Just me'}
+function newMatch(keep){var d=def();d.stats=S.stats;if(keep){d.teams=S.teams;if(!S.ev.length&&S.comp)d.comp=S.comp}d.tid=(SY&&SY.track)||null;S=d;if(S.tid)stampClock();tab='live';newMatchUI()}
 function newMatchUI(){vReset();V.nw=[];V.fileURL=(V.files||{})[S.mid]||null;nm=false;subSt=null;showLog=false;warn=false;warn2=false;sel=null;pend=null;pc=null;poT=0;poV=0;poH=0;poOff={};dlT=0;dlH=0;dlOff={};mapT=0;mapH=0;mapOff={};sortK='#';sortD=1;plOn={};toast=''}
-function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3><div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="nrep">Save match report first</button><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
+function nmWho(){var T=AU?SY.teams||[]:[];if(!T.length)return'';var c=function(v,l){return'<button data-a="nmt" data-v="'+esc(v)+'" class="'+(nmT==v?'on':'')+'" aria-pressed="'+(nmT==v)+'">'+esc(l)+'</button>'};
+  return'<div style="font-weight:700;margin-bottom:6px">Who is this match for?</div><div class="chp">'+c('','Just me')+T.map(function(t){return c(t.id,t.name)}).join('')+'</div><div class="mut" style="margin-bottom:10px">'+(nmT?'Every coach on '+esc(forWho(nmT))+' can see it and log stats.':'Only you can see it. You can move it to a team later in History.')+'</div>'}
+function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3>'+nmWho()+'<div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="nrep">Save match report first</button><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
 function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(MD!='pm'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
 function poStrip(){var e=S.ev.filter(function(x){return x.team==S.team&&x.res}),w=e.filter(function(x){return x.res=='won'}).length,po=S.stats.filter(function(s){return s.po})[0]||{n:'Puckout'};if(!e.length)return'';return'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span class="mut">'+esc(po.n)+'s</span><b>'+w+' of '+e.length+' won</b></div><div class="bar"><i style="width:'+w/e.length*100+'%;background:#2da44e"></i><i style="width:'+(e.length-w)/e.length*100+'%;background:#e5484d"></i></div></div>'}
@@ -1033,10 +1038,10 @@ app.addEventListener('click',function(ev){
   else if(a=='l0')ldPend=null
   else if(a=='l1'){var bk=ldPend;ldPend=null;if(bk){(bk.squads||[]).forEach(function(q){if(q&&q.id&&!SQ.some(function(x){return x.id==q.id})){q.tid=null;SQ.push(q)}});saveSQ();if((bk.squads||[]).length)sqDirty(null);var yb=(bk.playlists||[]).filter(function(q){return q&&q.id&&Array.isArray(q.items)&&!YL.some(function(x){return x.id==q.id})});if(yb.length){yb.forEach(function(q){q.tid=null;q.pl=0;YL.push(q)});saveYL();ylDirty(null)}mergeH(bk.hist);bk.state.run=false;localStorage.setItem(K,JSON.stringify(bk.state));S=load()||def();newMatchUI();tab='live'}}
   else if(a=='vchk'){chkUpd();render();return}else if(a=='upd'){save();updGo=true;if(updW)updW.postMessage('skip');return}
-  else if(a=='newm')nm=true
+  else if(a=='newm')nmOpen()
+  else if(a=='nmt')nmT=v
   else if(a=='n0')nm=false
-  else if(a=='n1')newMatch(1)
-  else if(a=='n2')newMatch(0)
+  else if(a=='n1'||a=='n2'){SY.track=nmT;saveSY();newMatch(a=='n1')}
   else if(a=='sub')subSt={st:1}
   else if(a=='lg')showLog=true
   else if(a=='lx')showLog=false
@@ -1329,7 +1334,6 @@ function teamCard(){
     h+='<div class="mut" style="margin-top:8px">Members ('+t.members.length+')</div>'+t.members.map(function(m){var me=m.user_id==AU.user.id;return'<div class="ev"><span>'+esc(m.email||'Coach')+(me?' (you)':'')+'<br><span class="mut">'+(m.role=='owner'?'Owner':'Coach')+'</span></span>'+(own&&!me?'<button data-a="trm" data-v="'+t.id+'|'+m.user_id+'">Remove</button>':'')+'</div>'}).join('');
     h+=plCoach(t);
     h+='<div class="row">'+(own?(SY.role?'<button data-a="tdl" data-v="'+t.id+'" style="color:var(--b)">Delete team</button>':''):'<button data-a="tlv" data-v="'+t.id+'">Leave team</button>')+'</div></div>'});
-  if(T.length)h+='<div class="mut">New matches are saved to</div><div class="chp">'+c('ttr','',!SY.track,'Just me')+T.map(function(t){return c('ttr',t.id,SY.track==t.id,esc(t.name))}).join('')+'</div>';
   h+='<div class="duo" style="margin-top:6px">'+(SY.role?'<div><label for="tmn">New team name</label><input id="tmn" maxlength="60" placeholder="e.g. Ballyhale U16s" value="'+esc(tm.name)+'"><button data-a="tcr" style="width:100%"'+(tm.busy?' disabled':'')+'>Create team</button></div>':'<div class="mut" style="align-self:center">Creating teams is limited to people the app admin allows. You can join a team with a code.</div>')+'<div><label for="tjc">Join code</label><input id="tjc" maxlength="8" autocapitalize="characters" placeholder="K7Q-4FM" value="'+esc(tm.code)+'"><button data-a="tjn" style="width:100%"'+(tm.busy?' disabled':'')+'>Join team</button></div></div>';
   if(tm.msg)h+='<div class="mut" style="margin-top:8px;color:var(--b)">'+esc(tm.msg)+'</div>';
   return h+'</div>'}
@@ -1350,7 +1354,6 @@ function teamAct(a,v){
   else if(a=='tnc')teamCall('new_team_code',{p_team:v});
   else if(a=='tsh'){var t=myTeam(v),txt=inviteTxt('coach',t.name,t.code);
     if(navigator.share)navigator.share({text:txt}).catch(function(){});else{try{navigator.clipboard.writeText(txt).then(function(){tm.msg='Invite copied. Paste it into WhatsApp or a text.';render()},function(){tm.msg=txt;render()})}catch(e){tm.msg=txt}}}
-  else if(a=='ttr')setTrack(v);
   else if(a=='tdl'){tm.sheet={k:'del',team:v};tm.typed='';tm.copy=true}
   else if(a=='tlv')tm.sheet={k:'leave',team:v};
   else if(a=='trm'){var pr=v.split('|');tm.sheet={k:'rm',team:pr[0],user:pr[1]}}
@@ -1378,16 +1381,13 @@ function liveCard(){
 var tmSub=null;
 function teamsTab(){var k=tmSub||(AU?'t':'l'),b=function(v,l){return'<button data-a="tsb" data-v="'+v+'" class="'+(k==v?'on':'')+'">'+l+'</button>'};
   return'<div class="row" style="margin:0 0 12px">'+b('t','Your teams')+b('l','Match line-ups')+'</div>'+(k=='l'?matchCard()+lineupsCard()+squadsCard():yourTeams())}
-function matchCard(){return'<div class="card"><h3>Match</h3><label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose whether to keep the team names. Your stats setup is always kept.</div></div>'}
+function matchCard(){return'<div class="card"><h3>Match</h3>'+(AU&&(SY.teams||[]).length?'<div class="mut" style="margin-bottom:8px">The match you have open is for <b>'+esc(forWho(S.tid))+'</b>.</div>':'')+'<label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row"><button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">Starts a fresh match. The current one stays in History. You choose who it is for and whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function lineupsCard(){return'<div class="card"><h3>This match\'s line-ups</h3><div class="mut" style="margin-bottom:8px">Names and players for the match you have open now'+(S.tid&&myTeam(S.tid)?', shared with every coach on '+esc(myTeam(S.tid).name):'')+'.</div>'+setupTeams()+'<div class="row"><button data-a="saveset" class="on">Save line-ups</button></div></div>'}
 function yourTeams(){
   if(!AU)return'<div class="card"><h3>Teams</h3><div class="mut" style="margin-bottom:8px">Sign in to share matches with other coaches, see your teams and join live games.</div><div class="row" style="margin-top:0"><button data-a="lgo" class="on">Sign in or create account</button></div></div>';
-  var T=SY.teams||[],h=liveCard()+teamCard()+plJoinCard();
-  if(T.length)h+='<div class="card"><h3>Start a team match</h3><div class="mut" style="margin-bottom:6px">Starts a new match on your Live tab that every coach on the team can see and join.</div><div class="sg" style="grid-template-columns:1fr">'+T.map(function(t){return'<button data-a="tnm" data-v="'+t.id+'">New match for '+esc(t.name)+'</button>'}).join('')+'</div></div>';
-  return h}
+  return liveCard()+teamCard()+plJoinCard()}
 function hubAct(a,v){
   if(a=='tgo'){var m=H.filter(function(x){return x.mid==+v})[0];if(m&&m.mid!=S.mid){if(!S.tid)S.run=false;save();localStorage.setItem(K,JSON.stringify(m));S=load()||def();newMatchUI()}tab='live';syncNow()}
-  else if(a=='tnm'){setTrack(v);nm=true}
   else return false;
   return true}
 setInterval(function(){if(AU&&tab=='tms'&&navigator.onLine&&document.visibilityState==='visible'&&!syncing&&!S.tid)syncNow()},15000);
@@ -1453,7 +1453,7 @@ function xAct(a,v){
   else if(a=='ft'){ftE=S.ft?2:1}
   else if(a=='fx')ftE=0;
   else if(a=='fty'){S.run=false;S.ft=Date.now();ftE=2;if(S.tid&&!follower())stampClock()}
-  else if(a=='ftn'){ftE=0;nm=true;tab='live'}
+  else if(a=='ftn'){ftE=0;nmOpen();tab='live'}
   else if(a=='eed'){var e=S.ev.filter(function(x){return String(x.id)==v})[0];if(e&&canDel(e)){var t=mmss(e.sec);edE={id:e.id,team:e.team,num:e.num||0,stat:e.stat,per:e.per||1,m:t.m,s:t.s,res:e.res,how:e.how||'',ret:e.ret,src:e.src||'',x:e.x}}}
   else if(a=='ex')edE=null;
   else if(a=='eok')edSave();
