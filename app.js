@@ -1,4 +1,11 @@
-var K='gaatracker.v1',tab='live',sel=null,pend=null,pc=null,plT=-1,plOn={},hmS=1,hmP=1,mapS=0,fr=false,poT=0,poV=0,poH=0,poOff={},mapT=0,mapH=0,mapOff={},toast='',tt=0,app=document.getElementById('app'),last=Date.now();
+// ---- Match day helper (no account): a code for one match. Everything it stores is kept apart from a coach's data on the same phone. ----
+var HPK='gaatracker.helper.v1',HP=hpBoot();
+function hpBoot(){var o=lsGet(HPK),m=/^#h=([A-Za-z0-9-]{6,14})$/.exec(location.hash);
+  if(m){var c=m[1].toUpperCase().replace(/[^A-Z0-9]/g,'');if(!o||o.code!=c){o={code:c,name:o&&o.name||''};lsSet(HPK,o);try{localStorage.removeItem('gaatracker.helper.match')}catch(e){}}try{history.replaceState(null,'',location.pathname)}catch(e){}}
+  if(!o)try{Object.keys(localStorage).forEach(function(k){if(/^gaatracker\.helper\./.test(k))localStorage.removeItem(k)})}catch(e){}
+  return o}
+function hk(k){return HP?k.replace('gaatracker.','gaatracker.helper.'):k}
+var K=HP?'gaatracker.helper.match':'gaatracker.v1',tab='live',sel=null,pend=null,pc=null,plT=-1,plOn={},hmS=1,hmP=1,mapS=0,fr=false,poT=0,poV=0,poH=0,poOff={},mapT=0,mapH=0,mapOff={},toast='',tt=0,app=document.getElementById('app'),last=Date.now();
 var ROWS=[[1],[2,3,4],[5,6,7],[8,9],[10,11,12],[13,14,15]];
 function blank(){var a=[];for(var i=0;i<30;i++)a.push('');return a}
 function start(){var a=[];for(var i=1;i<=15;i++)a.push(i);return a}
@@ -17,7 +24,7 @@ function mergeVid(B,L,R){var lv=L.vu||0,rv=R.vu||0,W=lv==rv?(B.vid?B:(L.vid?L:R)
   if(v)B.vid=v;else delete B.vid;if(lv||rv)B.vu=Math.max(lv,rv)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // ---- Player access (view only). Needs supabase/players.sql; everything here stays hidden until it is run. ----
-var PK='gaatracker.player.v1',PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',plMT=false,plMH=0,plOff={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
+var PK=hk('gaatracker.player.v1'),PL=lsGet(PK)||{teams:[],m:{}},plTab='me',plSub='ov',plBk='me',plCur=null,plOpen={},plMX={},plMF='',plMT=false,plMH=0,plOff={},pj={code:'',name:'',msg:'',busy:false},cpo={},cpx=null,cpAll={};
 function savePL(){lsSet(PK,PL)}
 function isPlayer(){return!!(AU&&!(SY.teams||[]).length&&!SY.role&&(PL.teams||[]).length)}
 function loadPlayerSide(){
@@ -314,7 +321,7 @@ function kbBox(){if(!V.tag||tab!='tag')return'';var on=KB.st!=null,h='';
   if(KB.show)h+='<div class="kbk" role="dialog" aria-label="Keyboard keys"><div class="kbh"><h3>Keys</h3><button data-a="kbt">Close</button></div><div class="mut">Type a letter, then the player number. <b>P5</b> is a point by number 5. It saves after 3 seconds, or press Enter to save straight away.</div><div class="kbg">'+KBM.map(function(x){var i=kbStat(x[0]);return i<0?'':'<div><kbd>'+x[0]+'</kbd> '+esc(S.stats[i].n)+'</div>'}).join('')+'</div><div class="kbg one"><div><kbd>F</kbd> after the number: from a free (P5F)</div><div><kbd>K</kbd> puckout: no number needed</div><div><kbd>0</kbd> as the number: team event</div><div><kbd>Tab</kbd> switch team</div><div><kbd>Enter</kbd> save, or skip the location</div><div><kbd>Esc</kbd> cancel</div><div><kbd>Space</kbd> microphone</div><div><kbd>W</kbd> <kbd>L</kbd> won or lost, then <kbd>C</kbd> clean or <kbd>B</kbd> breaking</div><div><kbd>S</kbd> <kbd>A</kbd> duplicate warning: skip or add anyway</div></div></div>';
   return h}
 // ---- Two modes: 'md' Match day (live logging) and 'pm' Analysis (video, review, add tags) ----
-var MDK='gaatracker.appmode.v1',MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
+var MDK=hk('gaatracker.appmode.v1'),MS=loadMS(),MD=MS.on=='pm'?'pm':'md',pkMsg='';
 function loadMS(){try{var m=JSON.parse(localStorage.getItem(MDK));return m&&typeof m=='object'?m:{}}catch(e){return{}}}
 function saveMS(){MS.on=MD;try{localStorage.setItem(MDK,JSON.stringify(MS))}catch(e){}}
 function modeTabs(){return MD=='pm'?[['pick','Matches'],['vid','Review'],['tag','Add tags'],['yl','Playlists'],['an','Stats']]:[['live','Live'],['lu','Line-ups'],['an','Stats'],['tms','Teams']]}
@@ -353,7 +360,7 @@ app.addEventListener('pointerup',mslEnd);app.addEventListener('pointercancel',ms
 app.addEventListener('click',function(ev){if(Date.now()-mslAt<350&&ev.target.closest('.msl')){ev.stopImmediatePropagation();ev.preventDefault()}},true);
 app.addEventListener('keydown',function(ev){if(!ev.target.classList||!ev.target.classList.contains('msl'))return;var to=ev.key=='ArrowRight'?'pm':ev.key=='ArrowLeft'?'md':'';if(!to)return;ev.preventDefault();ev.stopPropagation();if(to!=MD){mslGo(to);var e=document.querySelector('.msl');if(e)e.focus()}});
 // Opening screen: choose a mode. Skipped while a match clock is running and when the page only reloads (such as after an update).
-var MQK='gaatracker.chosen',mq=!mqSeen();
+var MQK='gaatracker.chosen',mq=!HP&&!mqSeen();
 function mqSeen(){try{return!!sessionStorage.getItem(MQK)}catch(e){return false}}
 function mqDone(){mq=false;try{sessionStorage.setItem(MQK,'1')}catch(e){}}
 function mdMatch(){var o=MS.md;return MD=='md'||!o?S:o.s||H.filter(function(m){return m.mid==o.mid})[0]||S}
@@ -361,7 +368,7 @@ function mqLine(m){if(!m||!m.ev||!m.ev.length)return'';var sc=function(t){var g=
 function mqView(){var a=mqLine(mdMatch()),b=function(k,ic,t,d,l){return'<button data-a="mqgo" data-v="'+k+'" class="mqb mq-'+k+'"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic+'</svg><span><b>'+t+'</b><span>'+d+'</span>'+(l?'<em>'+l+'</em>':'')+'</span></button>'};
   return'<div class="mq"><h1>What are you doing today?</h1>'+b('md','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>','Match day','Log stats live while the game is on',a?'Open match: '+a:'')+b('pm','<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.2v5.6l4.6-2.8z"/>','Analysis','Review the video, fix and add tags, build playlists','')+'<div class="mut">You can switch any time in Setup, under the ⚙ button.</div></div>'}
 function modeCard(){return'<div class="card"><h3>Mode</h3><div class="mode" role="group" aria-label="Mode" style="margin:0"><button data-a="appm" data-v="md" class="'+(MD=='md'?'on':'')+'" aria-pressed="'+(MD=='md')+'">Match day</button><button data-a="appm" data-v="pm" class="'+(MD=='pm'?'on':'')+'" aria-pressed="'+(MD=='pm')+'">Analysis</button></div><div class="mut" style="margin-top:8px">'+(MD=='md'?'Switch to Analysis to review video and tags.':'Switch to Match day to log a game live.')+' Your open match is kept.</div></div>'}
-function pickTab(){var L=H.slice();if(S.ev.length&&!L.some(function(x){return x.mid==S.mid}))L.unshift(S);
+function pickTab(){var L=H.filter(function(m){return m.ev.length});if(S.ev.length&&!L.some(function(x){return x.mid==S.mid}))L.unshift(S);
   var st=function(m){var v=m.vid;return!v?'<span class="vst">No video yet</span>':v.s&&v.s[1]!=null?'<span class="vst ok">Video synced</span>':'<span class="vst mid">Video needs syncing</span>'};
   return'<div class="card"><h3>Pick a match to analyse</h3><div class="mut">Add its video, check the tags from the day, fix any that are wrong and add ones you missed.</div>'+(pkMsg?'<div class="vclip" style="border-color:var(--b)">'+esc(pkMsg)+'</div>':'')+'</div><div class="card">'+(L.length?L.map(function(m){var cur=m.mid==S.mid;return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mSc(m)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+new Date(m.date||mDate(m)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+m.ev.length+' tags</span><br>'+st(cur?S:m)+'</span><button data-a="pmo" data-v="'+m.mid+'" class="'+(cur?'on':'')+'">'+(cur?'Continue':'Open')+'</button></div>'}).join(''):'<div class="mut">No matches yet. Log one in Match day and it will be listed here.</div>')+'</div>'}
 function pmHead(){var t=S.teams;return'<div class="pmh"><span><b class="t0">'+esc(t[0].name)+'</b> '+mSc(S)+' <b class="t1">'+esc(t[1].name)+'</b></span><button data-a="tab" data-v="pick" class="lnk">Change match</button></div>'}
@@ -570,7 +577,7 @@ function alTick(){
   var ch=nw||stab(act)!==stab(AL.act);AL.act=act;
   if(fire.length){fire.forEach(function(t){AL.log.push({t:t,sec:S.sec,per:S.per});alShow.push({t:t,at:Date.now()})});alShow=alShow.slice(-3);if(navigator.vibrate)try{navigator.vibrate([80,60,80])}catch(e){}softRender()}
   if(ch||fire.length)lsSet(AK2+'.log',AL)}
-function alPaint(){var b=document.getElementById('albn');alShow=alShow.filter(function(x){return Date.now()-x.at<15000});var h=MD=='md'&&!mq&&tab!='set'&&tab!='login'&&!isPlayer()?alShow.map(function(x){return'<div>⚠ '+esc(x.t)+'</div>'}).join(''):'';
+function alPaint(){if(HP)return;var b=document.getElementById('albn');alShow=alShow.filter(function(x){return Date.now()-x.at<15000});var h=MD=='md'&&!mq&&tab!='set'&&tab!='login'&&!isPlayer()?alShow.map(function(x){return'<div>⚠ '+esc(x.t)+'</div>'}).join(''):'';
   if(!b){if(!h)return;b=document.createElement('div');b.id='albn';b.setAttribute('role','status');b.addEventListener('click',function(){alShow=[];alPaint()});document.body.appendChild(b)}
   if(b._h!==h){b._h=h;b.innerHTML=h?'<div class="alt">'+h+'</div><button aria-label="Dismiss alert">✕</button>':'';b.style.display=h?'':'none'}}
 setInterval(function(){alTick();alPaint()},1000);
@@ -731,6 +738,7 @@ function renderX(){
   if(PP.on&&(!ylTab()||!ylGet(PP.id)))ylClose();
   if((tab=='live'||tab=='lu'||tab=='tms')&&MD!='md'){MD='md';MS.md=null;saveMS()}
   V.tag=!!(MD=='pm'&&tab=='tag'&&S.vid&&vS()[1]!=null&&V.open);document.body.classList.toggle('anl',MD=='pm'&&!mq&&!isPlayer()&&tab!='login');
+  if(HP){tab='live';setApp(updBar()+hpView());return}
   var tabs=modeTabs();
   if(locked())tab='login';
   if(tab=='login'){setApp(updBar()+loginView());return}
@@ -738,10 +746,10 @@ function renderX(){
   if(!isPlayer()&&AU&&SY.onb&&!(SY.teams||[]).length&&!SY.role){setApp(updBar()+onbView());return}
   if(isPlayer()){setApp(plView()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span></div>':'')+dlaBox());return}
   if(mq){setApp(updBar()+mqView());return}
-  setApp(updBar()+modeBar()+(tab=='set'?'<div class="seth"><h2>Setup</h2><button data-a="gear">Done</button></div>':'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>')+'<div class="tc tc-'+tab+(tab=='yl'?' tc-vid':'')+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,yl:ylView,hist:history,lu:lineupsTab,tms:yourTeams,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+ylBox()+kbBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':''));
+  setApp(updBar()+modeBar()+(tab=='set'?'<div class="seth"><h2>Setup</h2><button data-a="gear">Done</button></div>':'<div class="tabs">'+tabs.map(function(t){return'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab==t[0]?'on':'')+(t[0]=='live'?' lv':'')+'">'+(t[0]=='live'?'● ':'')+t[1]+'</button>'}).join('')+'</div>')+'<div class="tc tc-'+tab+(tab=='yl'?' tc-vid':'')+'">'+({live:live,pick:pickTab,tag:tagTab,log:log,an:statsTab,vid:videoTab,yl:ylView,hist:histView,lu:lineupsTab,tms:yourTeams,set:setup}[tab])()+'</div>'+sheet()+warnBox()+warn2Box()+nmBox()+subBox()+logBox()+ldBox()+hDelBox()+upBox()+dlaBox()+vAddBox()+teamBox()+adminBox()+repBox()+sqBox()+clkBox()+ftBox()+edBox()+dupBox()+ylBox()+kbBox()+hlBox()+(toast&&!sel?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':''));
 }
 function live(){
-  var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+'<div class="card"><div class="board">';
+  var tn=S.tid&&myTeam(S.tid),T=S.teams,h=(tn?'<div class="mut" style="text-align:center;margin:-4px 0 8px">Team match · <b>'+esc(tn.name)+'</b></div>':'')+hlLive()+'<div class="card"><div class="board">';
   [0,1].forEach(function(i){var x=tally(i);h+=(i==1?'<div><div id="clk"'+(follower()?'':' data-a="cset" role="button" title="Tap to set the time"')+'>'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>':'')+'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div><div class="tot" id="sl'+i+'" style="font-variant-numeric:tabular-nums">'+sinceTxt(i)+'</div></div>'});
   h+='</div>'+clockCtl()+(matchOver()?'<div class="row"><button data-a="ftn" class="on" style="padding:14px 6px;font-weight:700">Start a new match</button>'+(S.ev.length?'<button data-a="ftv" style="padding:14px 6px;font-weight:700">Review this match</button>':'')+'</div>':'')+'</div>';
   h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>'+poStrip()+'<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+cards(S.team,pn)+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="row"><button data-a="pp" data-v="0">Team event</button><button data-a="sub">Substitution</button></div></div>';
@@ -760,7 +768,7 @@ function cnt(t,stat,num,per){return S.ev.filter(function(e){return e.team==t&&(s
 var stSub='m',stM='ov',stH='ma';
 function subTabs(a,L,on){return'<div class="stabs" role="group">'+L.map(function(x){return'<button data-a="'+a+'" data-v="'+x[0]+'" class="'+(on==x[0]?'on':'')+'" aria-pressed="'+(on==x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function none(t,x){return'<div class="card"><h3>'+t+'</h3><div class="mut">'+x+'</div></div>'}
-function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?history():analyze())}
+function statsTab(){return'<div class="row" style="margin:0 0 12px"><button data-a="sst" data-v="m" class="'+(stSub=='m'?'on':'')+'">This match</button><button data-a="sst" data-v="h" class="'+(stSub=='h'?'on':'')+'">History &amp; season</button></div>'+(stSub=='h'?histView():analyze())}
 function analyze(){
   if(!S.ev.length)return'<div class="card mut">Log some events, then come back for the breakdown.</div>';
   var L=[['ov','Overview'],['sh','Shots'],['po','Puckouts']].concat(vis().some(isDl)?[['dl','Deliveries']]:[],[['pl','Players'],['ex','Report']]);if(!L.some(function(x){return x[0]==stM}))stM='ov';
@@ -826,7 +834,7 @@ function nmWho(){var T=AU?SY.teams||[]:[];if(!T.length)return'';var c=function(v
   return'<div style="font-weight:700;margin-bottom:6px">Who is this match for?</div><div class="chp">'+c('','Just me')+T.map(function(t){return c(t.id,t.name)}).join('')+'</div><div class="mut" style="margin-bottom:10px">'+(nmT?'Every coach on '+esc(forWho(nmT))+' can see it and log stats.':'Only you can see it. You can move it to a team later in History.')+'</div>'}
 function nmBox(){if(!nm)return'';return'<div class="bd" data-a="n0"></div><div class="sheet"><h3>Start a new match?</h3>'+nmWho()+'<div class="mut" style="margin-bottom:8px">This clears the Live tab for a new match. The finished match stays in History. Your stats setup is always kept.</div><div class="sg" style="grid-template-columns:1fr"><button data-a="nrep">Save match report first</button><button data-a="bk">Save backup file first</button><button data-a="n1" class="on">Keep team names and players</button><button data-a="n2">Reset team names and players</button><button data-a="n0">Cancel</button></div></div>'}
 var SHARED=/^(free won|free conceded|turnover for|turnover against|turnover conceded|assist)$/i;
-function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(MD!='pm'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
+function stOrder(){var a=[],b=[],c=[];S.stats.forEach(function(s,i){if(HP?(HP.stats||[]).indexOf(s.n)<0:MD!='pm'&&!isSimple(s))return;if(s.po&&sel!=1&&sel!=16)return;if(/^assist$/i.test(s.n))c.push(i);else(SHARED.test(s.n)?b:a).push(i)});return sel==0?b.concat(a,c):a.concat(b,c)}
 function poStrip(){var e=S.ev.filter(function(x){return x.team==S.team&&x.res}),w=e.filter(function(x){return x.res=='won'}).length,po=S.stats.filter(function(s){return s.po})[0]||{n:'Puckout'};if(!e.length)return'';return'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span class="mut">'+esc(po.n)+'s</span><b>'+w+' of '+e.length+' won</b></div><div class="bar"><i style="width:'+w/e.length*100+'%;background:#2da44e"></i><i style="width:'+(e.length-w)/e.length*100+'%;background:#e5484d"></i></div></div>'}
 function poSheet(ps){
   var hd='<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>';
@@ -1018,7 +1026,7 @@ app.addEventListener('click',function(ev){
   else if(a=='dr')dlOff[v]=!dlOff[v]
   else if(a=='mo')mapOff[v]=!mapOff[v]
   else if(a=='undo'&&V.ud&&V.ud.mid==S.mid){var ub=V.ud;V.ud=null;var un=JSON.parse(JSON.stringify(ub.e));un.id=newId();S.ev.push(un);S.ev.sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});if(ub.cl&&S.vid){S.vid.cl=S.vid.cl||{};S.vid.cl[String(un.id)]=ub.cl}toast=''}
-  else if(a=='undo'){var lt=V.tag&&(V.nw||[]).length?vEv(V.nw.pop()):null;if(lt){S.ev=S.ev.filter(function(x){return x!==lt});if(S.tid)S.del=(S.del||[]).concat(String(lt.id))}else for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
+  else if(a=='undo'){var lt=V.tag&&(V.nw||[]).length?vEv(V.nw.pop()):null;if(lt){S.ev=S.ev.filter(function(x){return x!==lt});if(S.tid)S.del=(S.del||[]).concat(String(lt.id))}else for(var ui=S.ev.length-1;ui>=0;ui--)if(!S.tid||S.ev[ui].dv==DV||(HP&&S.ev[ui].hp==HP.slot)){var ue=S.ev.splice(ui,1)[0];if(S.tid)S.del=(S.del||[]).concat(String(ue.id));break}toast=''}
   else if(a=='del'){S.ev=S.ev.filter(function(e){return String(e.id)!=v});if(S.tid)S.del=(S.del||[]).concat(String(v))}
   else if(a=='copy'){var t=document.getElementById('csv');t.select();try{navigator.clipboard.writeText(t.value).catch(function(){document.execCommand('copy')})}catch(e){document.execCommand('copy')}b.textContent='Copied';return}
   else if(a=='saveset'){
@@ -1032,6 +1040,7 @@ app.addEventListener('click',function(ev){
   else if(vAct(a,v)){}
   else if(xAct(a,v)){}
   else if(hAct(a,v)){}
+  else if(hlAct(a,v)){}
   else if(acctAct(a,v)){}
   else if(teamAct(a,v)){}
   else if(hubAct(a,v)){}
@@ -1063,13 +1072,13 @@ app.addEventListener('click',function(ev){
 });
 setInterval(function(){var n=Date.now();if(S.run){if(follower())S.sec=clockNow(S);else S.sec+=(n-last)/1000;var c=document.getElementById('clk');if(c)c.textContent=fmt(S.sec);sinceUpd();if(Math.floor(S.sec)%5==0)save()}last=n},500);
 // ---- Match history and season stats ----
-var HK='gaatracker.hist.v1',H=loadH(),hSeason=null,hTeam=null,hGrp=null,hGrpU=0,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
+var HK=hk('gaatracker.hist.v1'),H=loadH(),hSeason=null,hTeam=null,hGrp=null,hGrpU=0,hAvg=1,hOn={},hSortK='apps',hSortD=-1,hDel=null;
 function loadH(){try{var h=JSON.parse(localStorage.getItem(HK));return Array.isArray(h)?h.map(ren):[]}catch(e){return[]}}
 function saveH(){try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
 function stab(x){if(Array.isArray(x))return'['+x.map(stab).join(',')+']';if(x&&typeof x=='object')return'{'+Object.keys(x).filter(function(k){return x[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+':'+stab(x[k])}).join(',')+'}';return JSON.stringify(x)}
 function mDate(m){return Math.floor(m.ev&&m.ev.length?Math.min.apply(null,m.ev.map(function(e){return e.id})):m.mid)}
 function archive(){
-  if(!S.ev.length||S.noHist)return;
+  if(HP){hpSoon();return}if(!(S.ev.length||S.hlp)||S.noHist)return;
   var m=JSON.parse(JSON.stringify(S));if(!m.tid)m.run=false;delete m.u;m.date=mDate(m);var js=JSON.stringify(m);
   var i=H.findIndex(function(x){return x.mid==m.mid});
   if(i>=0){var o=Object.assign({},H[i]),m2=Object.assign({},m);delete o.u;if(m.tid){o.sec=m2.sec=0;o.team=m2.team=0}[o,m2].forEach(function(z){['del','sdel'].forEach(function(k){if(z[k])z[k]=z[k].map(String).sort()})});if(stab(o)===stab(m2))return}
@@ -1082,11 +1091,11 @@ function yr(m){return new Date(m.date).getFullYear()}
 function mSc(m){return'<span style="white-space:nowrap">'+mScore(m,0)+' v '+mScore(m,1)+'</span>'}
 function mScore(m,t){var g=0,p=0;m.ev.forEach(function(e){if(e.team==t){if(isG(e.stat))g++;else p+=e.p}});return g+'-'+String(p).padStart(2,'0')}
 function nk(s){return String(s||'').trim().toLowerCase()}
-function hGroups(){var g=[];(SY.teams||[]).forEach(function(t){var n=H.filter(function(m){return m.tid==t.id}).length;if(n)g.push({id:t.id,name:t.name,n:n})});
-  var o=H.filter(function(m){return!m.tid||!myTeam(m.tid)}).length;if(o)g.push({id:'',name:'My own matches',n:o});return g}
+function hGroups(){var g=[];(SY.teams||[]).forEach(function(t){var n=H.filter(function(m){return m.tid==t.id&&m.ev.length}).length;if(n)g.push({id:t.id,name:t.name,n:n})});
+  var o=H.filter(function(m){return m.ev.length&&(!m.tid||!myTeam(m.tid))}).length;if(o)g.push({id:'',name:'My own matches',n:o});return g}
 function season(){
   var G=hGroups();if(!hGrpU||!G.some(function(g){return g.id===hGrp})){var g0=G.length?G[0].id:null;if(g0!==hGrp){hGrp=g0;hTeam=null;hSeason=null}}
-  var GH=H.filter(function(m){return hGrp?m.tid==hGrp:(!m.tid||!myTeam(m.tid))});
+  var GH=H.filter(function(m){return!m.ev.length?false:hGrp?m.tid==hGrp:(!m.tid||!myTeam(m.tid))});
   var years=[];GH.forEach(function(m){var y=yr(m);if(years.indexOf(y)<0)years.push(y)});years.sort(function(a,b){return b-a});
   if(hSeason==null||(hSeason!=='all'&&years.indexOf(hSeason)<0))hSeason=years[0]||'all';
   var ms=GH.filter(function(m){return hSeason==='all'||yr(m)==hSeason});
@@ -1137,7 +1146,7 @@ function seasonMaps(tm){
     (sMk=='sh'&&!sMo&&plo.length?'<label for="smp">Player</label><select id="smp"><option value="">All players</option>'+plo.sort(function(a,b){return pl[a].localeCompare(pl[b])}).map(function(k){return'<option value="'+esc(k)+'"'+(sMp==k?' selected':'')+'>'+esc(pl[k])+'</option>'}).join('')+'</select>':'')+
     sum+(sel.length?flipBox('smap',front,back):'<div class="mut" style="margin-top:8px">No '+(sMk=='sh'?'shot':'puckout')+' locations logged yet.</div>')+'</div>'}
 app.addEventListener('change',function(ev){var id=ev.target.id;if(id=='mapp'){mapP=+ev.target.value;render()}else if(id=='smp'){sMp=ev.target.value;render()}});
-function history(){
+function histView(){
   if(!H.length)return'<div class="card"><h3>History</h3><div class="mut">Every match you log is kept here automatically. Log a stat on the Live tab and it will show up.</div></div>';
   var z=season(),c=function(a,v,on,l){return'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(on?'on':'')+'">'+l+'</button>'};
   var h=subTabs('ssh',[['ma','Matches'],['pl','Players'],['mp','Maps']],stH)+(z.groups.length>1?'<div class="card"><h3>Matches from</h3><div class="chp" style="margin-bottom:0">'+z.groups.map(function(g){return c('hg',g.id,g.id===hGrp,esc(g.name)+' <span class="mut">'+g.n+'</span>')}).join('')+'</div></div>':'')+(stH=='ma'?'':'<div class="card"><h3>'+(z.groups.length>1?esc(z.groups.filter(function(g){return g.id===hGrp})[0].name)+' · season':'Season')+'</h3><div class="chp">'+z.years.map(function(y){return c('hy',y,hSeason==y,y)}).join('')+(z.years.length>1?c('hy','all',hSeason==='all','All'):'')+'</div><div class="mut">Your team</div><div class="chp">'+z.teams.map(function(t){return c('ht',t.name,nk(t.name)==nk(hTeam),esc(t.name)+' <span class="mut">'+t.n+'</span>')}).join('')+'</div></div>');
@@ -1173,7 +1182,7 @@ function hAct(a,v){
 
 // ---- Accounts and sync (Supabase) ----
 var SB_URL='https://tgsqhlogashxkufdhbwf.supabase.co',SB_KEY='sb_publishable_Iue6R4PGLAIuma1PvnH8uQ_yspa3sob';
-var AK='gaatracker.auth.v1',YK='gaatracker.sync.v1';
+var AK=hk('gaatracker.auth.v1'),YK=hk('gaatracker.sync.v1');
 var AU=lsGet(AK),SY=lsGet(YK)||newSY(0);
 (function(){var d=newSY(SY.intro);for(var k in d)if(SY[k]===undefined)SY[k]=d[k];if(SY.dels){for(var m in SY.dels)SY.pdel[m]=1;delete SY.dels}})();
 function newSY(intro){return{dirty:{},pdel:{},tdel:{},cursor:'',tc:{},teams:[],track:'',role:'',last:0,err:'',intro:intro?1:0}}
@@ -1219,7 +1228,7 @@ function rowsMerge(list,tid,curKey){
     var d=ren(r.data);if(!d||!d.teams)return;d.tid=tid||null;
     if(tid){
       if(d.mid==S.mid){var before=JSON.stringify(S.ev.length)+S.subs.length+(S.cu||0);S=mergeMatch(S,d);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}vidWas=vidSig();if(i>=0)H[i]=d;else H.push(d);archive();ch=true;return}
-      if(i<0){H.push(d);ch=true;return}var mg=mergeMatch(H[i],d);if(JSON.stringify(mg)!==JSON.stringify(H[i])){H[i]=mg;ch=true}
+      if(i<0){if(!d.ev.length&&!d.run)return;H.push(d);ch=true;return}var mg=mergeMatch(H[i],d);if(JSON.stringify(mg)!==JSON.stringify(H[i])){H[i]=mg;ch=true}
       if(mg.ev.length!=d.ev.length||(mg.subs||[]).length!=(d.subs||[]).length||(mg.del||[]).length!=(d.del||[]).length||stab(mg.vid||null)!==stab(d.vid||null)){mg.u=Date.now();SY.dirty[mg.mid]=1}return}
     if(i<0){H.push(d);ch=true}else if((H[i].u||0)<(d.u||0)){H[i]=d;ch=true}
     if(d.mid==S.mid&&!S.run&&(S.u||0)<(d.u||0)){localStorage.setItem(K,JSON.stringify(d));S=load()||S}
@@ -1239,6 +1248,7 @@ function loadTeams(){
     var gone=(SY.teams||[]).map(function(t){return t.id}).filter(function(id){return!now.some(function(t){return t.id==id})});
     SY.teams=now;saveSY();if(gone.length)dropTeamLocal(gone)})}
 function syncNow(){
+  if(HP)return hpSync();
   if(!AU||syncing||!navigator.onLine)return Promise.resolve();syncing=true;rSync();
   var sentD={},sentP={},sentT={},sentQ={},sentY={};
   return fresh().then(function(){touchSeen()}).then(loadTeams).then(loadRole).then(loadPlayerSide).then(function(){
@@ -1275,7 +1285,7 @@ function acctCard(){
   return'<div class="card"><h3>Account</h3><div>Signed in as <b>'+esc(AU.user.email)+'</b></div><div class="mut" id="syst" style="margin:4px 0 0">'+syncTxt()+'</div><div class="row"><button data-a="sync">Sync now</button><button data-a="so">Sign out</button></div><div class="mut" style="margin-top:6px">Signing out keeps your matches on this device, but you need to sign in again to use the app.</div><div class="row"><button data-a="dla" style="color:var(--b);border-color:var(--b)">Delete account</button></div><div class="mut" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
 // The app needs an account. Someone whose sign-in runs out in the middle of a match can finish it first.
 function midMatch(){if(MD!='md'||S.ft)return false;if(S.run)return true;var m=H.filter(function(x){return x.mid==S.mid})[0];return!!(m&&S.ev.length&&Date.now()-(m.u||0)<2*36e5)}
-function locked(){return!AU&&!midMatch()}
+function locked(){return!HP&&!AU&&!midMatch()}
 function loginView(){
   var nw=lg.step==2,h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Stats tracker</h2><div class="mut">'+(nw?'You need a code to create an account.':'Sign in to use the app.')+'</div></div>';
   if(SY.err&&!nw)h+='<div class="mut" style="margin-bottom:10px;color:var(--b)">You have been signed out. Please sign in again.</div>';
@@ -1284,7 +1294,7 @@ function loginView(){
   if(nw)h+='<label for="lgc">Code</label><input id="lgc" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="K7Q-4FM" value="'+esc(lg.code)+'">'+(lg.kind=='player'?'<label for="lgn">Your name, as on the team sheet</label><input id="lgn" maxlength="60" autocomplete="name" placeholder="e.g. Sean Dunne" value="'+esc(lg.name)+'">':'')+'<div class="mut" style="margin:-4px 0 12px">The coach, player or invite code you were sent. No code? Ask your coach.</div>';
   h+='<button data-a="lgs" class="on" style="width:100%"'+(lg.busy?' disabled':'')+'>'+(lg.busy?'Please wait…':nw?'Create account':'Sign in')+'</button>';
   if(lg.msg)h+='<div class="mut" style="margin-top:10px">'+esc(lg.msg)+'</div>';
-  return h+''+(H.length?'<div class="mut" style="margin-top:12px">The '+(H.length==1?'match':H.length+' matches')+' saved on this device '+(H.length==1?'is':'are')+' safe. You can add '+(H.length==1?'it':'them')+' to your account after you sign in.</div>':'')+(locked()?'':'<div class="row" style="margin-top:16px"><button data-a="lgx">Back to the match</button></div>')+'<div class="mut" style="margin-top:12px;text-align:center"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+  return h+(nw||!locked()?'':'<div class="row" style="margin-top:12px"><button data-a="hlc">Helping at a match? Use your code</button></div>')+(H.length?'<div class="mut" style="margin-top:12px">The '+(H.length==1?'match':H.length+' matches')+' saved on this device '+(H.length==1?'is':'are')+' safe. You can add '+(H.length==1?'it':'them')+' to your account after you sign in.</div>':'')+(locked()?'':'<div class="row" style="margin-top:16px"><button data-a="lgx">Back to the match</button></div>')+'<div class="mut" style="margin-top:12px;text-align:center"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
 var dla=null;
 function dlaBox(){if(!dla||!AU)return'';var hd='<div class="bd" data-a="dlx"></div><div class="sheet"><h3>Delete your account?</h3>';
   if(dla.step!=2)return hd+'<div class="mut" style="margin-bottom:8px">This permanently deletes <b>'+esc(AU.user.email)+'</b> and everything saved to it online:</div><ul class="mut" style="margin:0 0 8px;padding-left:20px"><li>your personal matches and saved squads</li><li>teams you own with no other coaches, and their matches</li><li>your place on any other team</li></ul><div class="mut" style="margin-bottom:8px">Teams you own that have other coaches are handed to the coach who joined first, so they keep their matches. This can\'t be undone.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="dlclr"'+(dla.clr?' checked':'')+' style="width:auto"> Also clear all matches from this phone</label><div class="row"><button data-a="dlx">Cancel</button><button data-a="dl2" style="color:var(--b);border-color:var(--b)">Continue</button></div></div>';
@@ -1323,7 +1333,7 @@ var tm={name:'',code:'',msg:'',busy:false,sheet:null,typed:'',copy:true};
 function inviteTxt(k,team,code){var pl=k=='player',iv=k=='invite';return(iv?'You\'re invited to use Stats tracker.':pl?'You\'re invited to see your stats for '+team+' on Stats tracker.':'You\'re invited to coach '+team+' on Stats tracker.')+'\n\n'+(iv?'INVITE CODE':pl?'PLAYER CODE':'COACH CODE')+':\n'+String(code||'').toUpperCase()+'\n\n1. Open https://cathalholl.github.io/Stats-app/\n2. Tap "Create account"\n3. Enter your email, a password and the code above'+(pl?'\n4. Type your name exactly as it is on the team sheet':'')+(iv?'\n\nThe code works once and lasts 7 days.':'')+(!pl&&!iv?'\n\nAlready have an account? Sign in and enter the code in Teams.':'')}
 function codeBox(code,lab,a,v){return'<div class="codebx"><div class="mut">'+lab+'</div><div class="codev">'+fmtCode(code)+'</div><button data-a="ccp" data-v="'+esc(String(code))+'">Copy code</button></div>'}
 function copyCode(c){var done=function(){toast='§Code '+fmtCode(c)+' copied';render()};try{navigator.clipboard.writeText(String(c)).then(done,function(){toast='§Code: '+fmtCode(c);render()})}catch(e){toast='§Code: '+fmtCode(c);render()}}
-function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c.length==8?c.slice(0,4)+'-'+c.slice(4):c}
+function fmtCode(c){c=String(c||'');return c.length==6?c.slice(0,3)+'-'+c.slice(3):c.length==8?c.slice(0,4)+'-'+c.slice(4):c.length==10?c.slice(0,5)+'-'+c.slice(5):c}
 function teamCall(fn,body,ok){if(!navigator.onLine){tm.msg='You need signal to change teams.';return render()}
   tm.busy=true;tm.msg='';render();
   return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:body})}).then(function(j){if(ok)ok(j);return syncNow()})
@@ -1380,14 +1390,14 @@ app.addEventListener('input',function(ev){var id=ev.target.id;if(id=='tmn')tm.na
 app.addEventListener('change',function(ev){if(ev.target.id=='tcp')tm.copy=ev.target.checked});
 
 // ---- Teams tab: your teams, live games, create/join ----
-function isLive(m){return!!(m.tid&&myTeam(m.tid)&&m.ev&&m.ev.length&&!(m.ft&&!m.run)&&(m.run||Date.now()-(m.u||m.cu||0)<30*60000))}
+function isLive(m){return!!(m.tid&&myTeam(m.tid)&&m.ev&&(m.ev.length||m.run)&&!(m.ft&&!m.run)&&(m.run||Date.now()-(m.u||m.cu||0)<30*60000))}
 function liveCard(){
   var L=H.filter(isLive).sort(function(a,b){return(b.u||0)-(a.u||0)});
   var h='<div class="card"><h3><span style="color:#1a7f37">●</span> Live now</h3>';
   if(!L.length)return h+'<div class="mut">No team games going on right now. When a coach on one of your teams starts logging a match, it shows here and you can join in to log stats with them.</div></div>';
   return h+L.map(function(m){var cur=m.mid==S.mid,t=myTeam(m.tid),cl=Math.floor(clockNow(m)/60);
     return'<div class="ev"><span><b class="t0">'+esc(m.teams[0].name)+'</b> '+mSc(m)+' <b class="t1">'+esc(m.teams[1].name)+'</b><br><span class="mut">'+esc(t.name)+' · '+(m.per==2?'2nd':'1st')+' half '+cl+'\''+(m.run?'':' (clock paused)')+(m.hostEmail?' · clock: '+esc(m.hostEmail):'')+'</span></span><button data-a="tgo" data-v="'+m.mid+'" class="on" style="flex:none">'+(cur?'Go to it':'Join')+'</button></div>'}).join('')+'<div class="mut" style="margin-top:6px">Join opens the game on your Live tab. Anything you log is added to the same match for everyone.</div></div>'}
-function lineupsTab(){return matchCard()+lineupsCard()+squadsCard()}
+function lineupsTab(){return matchCard()+hlCard()+lineupsCard()+squadsCard()}
 function matchCard(){return'<div class="card"><h3>Match</h3>'+(AU&&(SY.teams||[]).length?'<div class="mut" style="margin-bottom:8px">The match you have open is for <b>'+esc(forWho(S.tid))+'</b>.</div>':'')+'<label for="cmp">Competition (optional, shown on the match report)</label><input id="cmp" maxlength="60" placeholder="e.g. Senior Hurling League · Rd 3" value="'+esc(S.comp||'')+'"><div class="row">'+(S.ev.length||S.sec?'':'<button data-a="golv" class="on">Go to Live</button>')+'<button data-a="newm">New match</button></div><div class="mut" style="margin-top:6px">'+(S.ev.length||S.sec?'':'<b>This match is ready.</b> Check the names below, then go to Live to log it.<br>')+'New match starts a fresh one. The current one stays in History. You choose who it is for and whether to keep the team names. Your stats setup is always kept.</div></div>'}
 function lineupsCard(){return'<div class="card"><h3>This match\'s line-ups</h3><div class="mut" style="margin-bottom:8px">Names and players for the match you have open now'+(S.tid&&myTeam(S.tid)?', shared with every coach on '+esc(myTeam(S.tid).name):'')+'.</div>'+setupTeams()+'<div class="row"><button data-a="saveset" class="on">Save line-ups</button></div></div>'}
 function yourTeams(){
@@ -1403,8 +1413,8 @@ setInterval(function(){if(AU&&tab=='tms'&&navigator.onLine&&document.visibilityS
 var DV=(function(){var d=localStorage.getItem('gaatracker.dev');if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem('gaatracker.dev',d)}catch(e){}}return d})();
 function newId(){return Date.now()+Math.random()}
 function me(){return AU?AU.user.id:''}
-function follower(m){m=m||S;return!!(m.tid&&m.host&&AU&&m.host!=AU.user.id)}
-function canDel(e){return!S.tid||e.dv==DV||(AU&&e.by==AU.user.id)||isOwner(S.tid)}
+function follower(m){m=m||S;if(HP)return!HP.clock||!!(m.host&&m.host!='h'+HP.slot);return!!(m.tid&&m.host&&AU&&m.host!=AU.user.id)}
+function canDel(e){return!S.tid||e.dv==DV||(HP?e.hp==HP.slot:!!e.hp)||(AU&&e.by==AU.user.id)||isOwner(S.tid)}
 function uniq(a){var o={},r=[];a.forEach(function(x){if(!o[x]){o[x]=1;r.push(x)}});return r}
 function pitchFrom(subs){var P=[start(),start()];subs.forEach(function(s){var i=(s.slot||0)-1;if(i>=0&&i<15)P[s.team][i]=s.on});return P}
 function clockNow(m){return m.run&&m.cu?(m.cs||0)+(Date.now()-m.cu)/1000:(m.cs!=null&&m.cu?m.cs:m.sec)}
@@ -1416,11 +1426,11 @@ function mergeMatch(L,R){
   var sdel=uniq(pick(L.sdel||[],R.sdel).map(String)),SD={};sdel.forEach(function(x){SD[x]=1});
   var sb={};[L.subs,R.subs].forEach(function(a){(a||[]).forEach(function(s){if(!SD[String(s.id)])sb[String(s.id)]=s})});
   B.subs=Object.keys(sb).map(function(k){return sb[k]}).sort(function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)});B.sdel=sdel;B.pitch=pitchFrom(B.subs);
-  var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per','ft'].forEach(function(k){if(C[k]===undefined)delete B[k];else B[k]=C[k]});
+  var C=(R.cu||0)>(L.cu||0)?R:L;['host','hostEmail','cs','cu','run','per','ft'].forEach(function(k){if(C[k]===undefined)delete B[k];else B[k]=C[k]});if(C.h1!=null)B.h1=C.h1;
   B.sec=C===L?L.sec:clockNow(C);
   mergeVid(B,L,R);B.u=Math.max(L.u||0,R.u||0);B.team=L.team;B.noHist=L.noHist;
   return B}
-function stampClock(){if(!S.tid||!AU)return;S.host=AU.user.id;S.hostEmail=AU.user.email;S.cs=S.sec;S.cu=Date.now()}
+function stampClock(){if(HP){S.host='h'+HP.slot;S.hostEmail=HP.name;S.cs=S.sec;S.cu=Math.max(Date.now(),(S.cu||0)+1);hpSoon();return}if(!S.tid||!AU)return;S.host=AU.user.id;S.hostEmail=AU.user.email;S.cs=S.sec;S.cu=Math.max(Date.now(),(S.cu||0)+1)}
 // ---- Set clock, full time, edit events ----
 var clkE=false,ftE=0,edE=null;
 function mmss(sec){return{m:Math.floor(sec/60),s:Math.floor(sec%60)}}
@@ -1469,6 +1479,7 @@ function xAct(a,v){
   return true}
 app.addEventListener('change',function(ev){var id=ev.target.id;if(edE&&(id=='edt'||id=='eds')){edRead();render()}});
 function clockCtl(){
+  if(HP&&!HP.clock)return'<div class="mut" style="text-align:center;margin-top:10px">'+(S.run?'':'Clock paused. ')+'Clock run by <b>'+esc(S.hostEmail||'a coach')+'</b>.</div>';
   if(!follower())return'<div class="row"><button data-a="run">'+ppIco(S.run,1)+(S.run?'Pause clock':S.ft?'Restart clock':'Start clock')+'</button><button data-a="ft">'+(S.ft?'Full time ✓':'Full time')+'</button></div>'+(S.ft?'<div class="mut" style="text-align:center;margin-top:6px">Full time. You can still log missed stats: set the clock by tapping it.</div>':'')+'<div class="row"><button data-a="per" data-v="1" class="'+(S.per==1?'on':'')+'">1st half</button><button data-a="per" data-v="2" class="'+(S.per==2?'on':'')+'">2nd half</button></div>';
   return'<div class="mut" style="text-align:center;margin-top:10px">Clock run by <b>'+esc(S.hostEmail||'another coach')+'</b>. It follows their phone when you have signal.</div><div class="row"><button data-a="tko">Take over clock</button></div>'}
 var pre=null;
@@ -1478,6 +1489,139 @@ app.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if
   if(a=='tko'){stampClock();save();render();return}
   if(S.tid&&pre.mid==S.mid&&!follower()&&(S.run!=pre.run||S.per!=pre.per||Math.abs(S.sec-pre.sec)>1)){stampClock();save()}});
 setInterval(function(){if(AU&&S.tid&&navigator.onLine&&document.visibilityState==='visible'&&!syncing)syncNow()},5000);
+
+// ---- Match day helpers: the helper's own screen ----
+var hpT=0,hpBusy=false,hpAgain=false,hpMsg='',hpNet=true;
+function hpSave(){lsSet(HPK,HP)}
+function hpSoon(){if(HP&&HP.on&&!hpT&&(hpUnsent()||HP.cu!==S.cu))hpT=setTimeout(function(){hpT=0;hpSync()},800)}
+function hpNew(a,k){return(a||[]).filter(function(e){return e.dv==DV&&!(k||{})[e.id]})}
+function hpDels(a,k){return(a||[]).filter(function(x){return(k||{})[x]})}
+function hpUnsent(){return hpNew(S.ev,HP.k).length+hpDels(S.del,HP.k).length+hpNew(S.subs,HP.ks).length+hpDels(S.sdel,HP.ks).length}
+function hpCall(take,inp){return sbFetch('/rest/v1/rpc/helper_sync',{method:'POST',body:{p_code:HP.code,p_dev:DV,p_name:HP.name||'',p_take:!!take,p_in:inp||{}}})}
+// Send what this phone logged, then show the match as the server has it plus anything logged while waiting.
+function hpSync(take){
+  if(!HP||!HP.on||!HP.code)return Promise.resolve();
+  if(hpBusy){hpAgain=true;return Promise.resolve()}
+  if(!navigator.onLine){hpNet=false;hpLine();return Promise.resolve()}
+  hpBusy=true;var cu=S.cu||0,ck=HP.clock&&!follower()&&HP.cu!==S.cu&&cu>0,sent={},ss={},inp={ev:hpNew(S.ev,HP.k),del:hpDels(S.del,HP.k),subs:hpNew(S.subs,HP.ks),sdel:hpDels(S.sdel,HP.ks)};
+  inp.ev.forEach(function(e){sent[e.id]=1});inp.subs.forEach(function(e){ss[e.id]=1});
+  if(ck)inp.clock={run:!!S.run,per:S.per,cs:S.cs,cu:S.cu,h1:S.h1,ft:S.ft};
+  if(HP.at&&!inp.ev.length&&!inp.del.length&&!inp.subs.length&&!inp.sdel.length&&!ck)inp.at=HP.at;
+  return hpCall(take,inp).then(function(r){hpNet=true;r=r||{};
+    if(r.state=='bad'||r.state=='busy'){HP.st=r.state;HP.by=r.name||'';if(r.state=='bad')HP.lost=hpUnsent();else{HP.k=HP.k||{};inp.ev.forEach(function(e){HP.k[e.id]=1})}HP.on=0;S.run=false;hpSave();return}
+    HP.st=r.state;HP.slot=r.slot;HP.stats=r.stats;HP.clock=r.clock;if(r.name)HP.name=r.name;HP.at=r.at;
+    if(r.match)hpTake(r.match,sent,ss,ck?cu:0);
+    hpSave();
+  }).catch(function(e){hpNet=e&&e.status?'err':false}).then(function(){hpBusy=false;if(sel==null&&!subSt)bgRender();else hpLine();if(hpAgain){hpAgain=false;hpSoon()}})}
+function hpTake(m,sent,ss,cu){
+  var gone={},sg={},k={},ks={};(S.del||[]).forEach(function(x){gone[x]=1});(S.sdel||[]).forEach(function(x){sg[x]=1});
+  var keep=S.ev.filter(function(e){return e.dv==DV&&!(HP.k||{})[e.id]&&!sent[e.id]}),kp=S.subs.filter(function(e){return e.dv==DV&&!(HP.ks||{})[e.id]&&!ss[e.id]}),srt=function(a,b){return(a.per-b.per)||(a.sec-b.sec)||(a.id-b.id)};
+  m.ev.forEach(function(e){if(e.hp==HP.slot)k[e.id]=1});m.subs.forEach(function(e){if(e.hp==HP.slot)ks[e.id]=1});HP.k=k;HP.ks=ks;
+  var O=S,mine=!!HP.clock&&!follower(O)&&(O.cu||0)>(m.cu||0)&&(O.cu||0)!==cu;
+  S=Object.assign(def(),{stats:m.stats,teams:m.teams.map(function(t){var p=(t.players||[]).slice();while(p.length<30)p.push('');return{name:t.name||'',players:p}}),comp:m.comp||'',mid:m.mid,tid:'helper',noHist:1,team:O.mid==m.mid?O.team:0,h1:m.h1});
+  S.ev=m.ev.filter(function(e){return!gone[e.id]}).concat(keep).sort(srt);S.subs=m.subs.filter(function(e){return!sg[e.id]}).concat(kp).sort(srt);S.pitch=pitchFrom(S.subs);
+  S.del=(O.del||[]).filter(function(x){return k[x]});S.sdel=(O.sdel||[]).filter(function(x){return ks[x]});
+  var C=mine?O:m;['host','hostEmail','cs','cu','per','ft'].forEach(function(x){if(C[x]!=null)S[x]=C[x]});if(mine&&O.h1!=null)S.h1=O.h1;S.run=!!C.run;S.sec=mine||(C.cu===O.cu&&O.mid==m.mid)?O.sec:clockNow(m)||0;if(!mine)HP.cu=S.cu;
+  if(!vidWas||vidWas.split('|')[0]!=String(S.mid))vidWas=vidSig();
+  try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function hpStat(){var n=hpUnsent(),t=n+' stat'+(n==1?'':'s')+' waiting';if(!navigator.onLine||hpNet===false)return'<span style="color:#b7791f">● No signal. '+(n?t+', saved on this phone.':'Keep going, it all saves on this phone.')+'</span>';
+  if(hpNet=='err')return'<span style="color:var(--b)">● Can\'t send right now. '+(n?t+', saved on this phone.':'Trying again.')+'</span>';return'<span style="color:#1a7f37">● '+(n?'Sending…':'All sent')+'</span>'}
+function hpLine(){var e=document.getElementById('hpst');if(e)e.innerHTML=hpStat()}
+function stList(a){a=(a||[]).map(function(x){x=x.toLowerCase();return x=='block/hook'?'blocks/hooks':/s$/.test(x)?x:x+'s'});return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]||''}
+function hpJoin(){
+  var h='<div class="card" style="margin-top:8vh;padding:20px 16px"><div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:14px"><h2 style="margin:8px 0 4px">Match day helper</h2><div class="mut">'+(HP.st=='busy'?'':'Type your name and you\'re in. No account needed.')+'</div></div>';
+  if(HP.st=='busy')return h+'<div style="margin-bottom:12px"><b>'+esc(HP.by||'Someone')+'</b> is using this code on another phone. A code works on one phone at a time.</div><button data-a="hltk" class="on" style="width:100%"'+(hpMsg=='…'?' disabled':'')+'>Use it on this phone instead</button><div class="row"><button data-a="hlq">Leave</button></div></div>';
+  if(HP.st=='bad')h+='<div style="margin-bottom:12px;color:var(--b)">That code isn\'t working. It may have been changed, or the match was removed. Ask the coach for a new one.'+(HP.lost?' '+HP.lost+' stat'+(HP.lost==1?'':'s')+' from this phone couldn\'t be sent.':'')+'</div>';
+  h+='<label for="hlcd">Helper code</label><input id="hlcd" maxlength="14" autocapitalize="characters" autocomplete="off" value="'+esc(fmtCode(HP.code))+'"><label for="hlnm">Your name</label><input id="hlnm" maxlength="40" autocomplete="name" placeholder="e.g. Mary" value="'+esc(HP.name||'')+'"><button data-a="hlgo" class="on" style="width:100%"'+(hpMsg=='…'?' disabled':'')+'>'+(hpMsg=='…'?'Please wait…':'Start')+'</button>';
+  if(hpMsg&&hpMsg!='…')h+='<div class="mut" style="margin-top:10px;color:var(--b)">'+esc(hpMsg)+'</div>';
+  return h+'<div class="row" style="margin-top:12px"><button data-a="hlq">I\'m not a helper</button></div><div class="mut" style="margin-top:12px;text-align:center">The coaches will see your name. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'}
+function hpView(){
+  if(!HP.on)return hpJoin();
+  var T=S.teams,L=HP.stats||[],box=function(i){var x=tally(i);return'<div><div class="tn t'+i+'">'+esc(T[i].name)+'</div><div class="sc t'+i+'">'+tstr(x)+'</div><div class="tot">'+x.tot+' pts</div></div>'};
+  var hd='<div class="card hphd"><div><b>'+esc(HP.name||'Helper')+'</b> · '+(L.length?'you have <b>'+esc(stList(L))+'</b>'+(HP.clock?', plus the clock and subs':''):HP.clock?'you have <b>the clock and subs</b>':'the coach hasn\'t given you any stats yet')+'.</div><div class="mut" id="hpst">'+hpStat()+'</div></div>';
+  var board='<div class="board">'+box(0)+'<div><div id="clk"'+(follower()?'':' data-a="cset" role="button" title="Tap to set the time"')+'>'+fmt(S.sec)+'</div><div class="mut">'+hn(S.per)+'</div></div>'+box(1)+'</div>';
+  if(S.ft&&!S.run){var n=hpUnsent();return hd+'<div class="card">'+board+'<div style="text-align:center;margin:14px 0 4px"><b>Full time. Thanks for helping!</b><div class="mut" style="margin-top:4px">'+(n?n+' stat'+(n==1?'':'s')+' still to send. Keep this page open until you have signal.':'Everything you logged is with the coaches. You can close this page.')+'</div></div><div class="row">'+(HP.clock&&!follower()?'<button data-a="hlre">Not over? Reopen it</button>':'')+(n?'':'<button data-a="hlq">Finish</button>')+'</div></div>'}
+  var me=S.ev.filter(function(e){return e.dv==DV||e.hp==HP.slot}),po=S.stats.findIndex(function(s){return s.po&&L.indexOf(s.n)>=0}),other=L.some(function(x){return S.stats.some(function(s){return s.n==x&&!s.po})});
+  var h=hd+'<div class="card">'+board+clockCtl()+'</div>';
+  if(L.length||HP.clock){h+='<div class="card"><div class="row tt" style="margin-top:0">'+T.map(function(t,i){return'<button data-a="team" data-v="'+i+'" class="t'+i+(S.team==i?' on':'')+'">'+(i?'← ':'')+esc(t.name)+(i?'':' →')+'</button>'}).join('')+'</div>';
+    if(po>=0)h+='<div class="row"><button data-a="hlpo" class="on" style="padding:16px 6px;font-weight:700">'+esc(S.stats[po].n)+' by '+esc(T[S.team].name)+'</button></div>'+poStrip();
+    if(other)h+='<div class="pitch">'+ROWS.map(function(r){return'<div class="pr">'+r.map(function(n){var pn=S.pitch[S.team][n-1],x=tally(S.team,pn),nm=T[S.team].players[pn-1];return'<button class="pb" data-a="pp" data-v="'+n+'"><b class="t'+S.team+'">'+pn+'</b><span>'+esc(nm||(pn==1?'GK':' '))+'</span>'+((x.g||x.p)?'<em>'+tstr(x)+'</em>':'')+'</button>'}).join('')+'</div>'}).join('')+'</div>';
+    h+='<div class="row">'+(other?'<button data-a="pp" data-v="0">Not sure who</button>':'')+(HP.clock?'<button data-a="sub">Substitution</button>':'')+'</div></div>'}
+  h+='<div class="card"><h3>What you logged ('+me.length+')</h3>'+(me.length?me.slice(-4).reverse().map(function(e){return evrow(e)}).join('')+'<div class="row"><button data-a="undo">Undo last</button></div>':'<div class="mut">'+(other?'Tap a player, then the stat.':'Nothing yet.')+'</div>')+'</div><div style="text-align:center;margin:4px 0 16px"><button data-a="hlq" class="lnk">Stop helping</button></div>';
+  return h+sheet()+warnBox()+warn2Box()+subBox()+clkBox()+(ftE==1?ftBox():'')+(hlE=='quit'?'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>Stop helping?</h3><div class="mut" style="margin-bottom:8px">'+(hpUnsent()?'<b style="color:var(--b)">'+hpUnsent()+' of your stats haven\'t been sent yet and would be lost.</b> Wait for signal first.':'What you logged stays with the match. You can come back with the same link.')+'</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="hlx">Stay</button><button data-a="hlqy">Stop helping</button></div></div>':'')+(toast&&sel==null?'<div class="toast"><span>'+esc(toast.replace(/^§/,''))+'</span>'+(toast[0]=='§'?'':'<button data-a="undo">Undo</button>')+'</div>':'')}
+function hpEnter(take){var g=function(i){var e=document.getElementById(i);return e?e.value.trim():null},c=g('hlcd'),n=g('hlnm');
+  if(c!=null){c=c.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c!=HP.code){HP={code:c,name:HP.name};S=def()}}if(n!=null)HP.name=n;
+  if(!HP.code){hpMsg='Enter the code the coach sent you.';return}if(!HP.name){hpMsg='Type your name so the coaches know who is logging.';return}
+  if(!navigator.onLine){hpMsg='You need signal to join. After that it works without.';return}
+  hpMsg='…';HP.on=1;HP.at=null;HP.st='';hpSync(take).then(function(){hpMsg='';if(HP.st!='ok'&&HP.st!='ended'){HP.on=0;if(!HP.st)hpMsg=hpNet=='err'?'Couldn\'t join. Please try again in a minute.':'No connection. Try again when you have signal.'}hpSave();render()});HP.on=1}
+function hpLeave(){try{[HPK,K].concat([MDK,HK,AK,YK,PK]).forEach(function(k){if(/helper/.test(k))localStorage.removeItem(k)})}catch(e){}HP=null;save=function(){};location.reload()}
+window.addEventListener('hashchange',function(){if(/^#h=/.test(location.hash))location.reload()});
+if(HP)window.addEventListener('online',function(){hpSync()});
+setInterval(function(){if(HP&&HP.on&&document.visibilityState==='visible')hpSync()},5000);
+// ---- Match day helpers: the coach's side ----
+var HL={mid:0,list:null,msg:'',off:0},hlE=null,hlD=null;
+function hlSimple(){return S.stats.filter(isSimple).map(function(s){return s.n})}
+function hlReady(){return!!(AU&&S.tid&&myTeam(S.tid)&&!HP)}
+function hlRpc(fn,b){b.p_team=S.tid;b.p_mid=S.mid;var mid=S.mid;return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:b})}).then(function(r){if(S.mid==mid){HL.mid=mid;HL.list=r||[];HL.off=0}return r})}
+function hlErr(e){return e&&e.status==404?'Helpers aren\'t switched on yet. The app admin needs to run helpers.sql in Supabase.':(e&&e.message)||'Something went wrong. Try again.'}
+function hlLoad(){if(hlReady()&&S.hlp&&navigator.onLine)hlRpc('helper_list',{}).then(function(){if(tab=='live'||tab=='lu')bgRender()},function(e){if(e.status==404)HL.off=1})}
+setInterval(function(){if(document.visibilityState==='visible'&&(tab=='live'||tab=='lu')&&!S.ft)hlLoad()},15000);
+function hlRows(){return HL.mid==S.mid&&HL.list||[]}
+function hlOn(x){return x.seen&&Date.now()-Date.parse(x.seen)<75000}
+function hlWho(x){return x.name||'Helper '+x.slot}
+function hlLeft(){var g=[];hlRows().forEach(function(x){g=g.concat(x.stats)});return hlSimple().filter(function(n){return g.indexOf(n)<0})}
+function hlLive(){if(!hlReady()||!S.hlp||S.ft)return'';var L=hlRows();if(!L.length)return'';return'<button data-a="hlm" class="hlbar">'+L.map(function(x){return'<span><i class="'+(hlOn(x)?'ok':x.joined?'mid':'')+'"></i>'+esc(hlWho(x))+(x.joined?'':' (not joined)')+'</span>'}).join('')+'</button>'}
+function hlCard(){
+  if(!AU||HP||!(SY.teams||[]).length)return'';var h='<div class="card" id="hlc"><h3>Match day helpers</h3>';
+  if(!hlReady())return h+'<div class="mut">Volunteers can log a couple of stats each, with no account. They work on team matches, so tap New match and choose a team first.</div></div>';
+  if(HL.mid!=S.mid&&S.hlp&&!HL.wait){HL.wait=1;setTimeout(function(){HL.wait=0;hlLoad()},50)}
+  if(!S.hlp)return h+'<div class="mut" style="margin-bottom:8px">Split the stats between volunteers. Each one gets a link for this match only, and needs no account.</div><div class="row" style="margin-top:0"><button data-a="hle" class="on">Add helpers</button></div></div>';
+  var L=hlRows(),lf=hlLeft();
+  if(HL.mid!=S.mid)return h+'<div class="mut">Loading…</div></div>';
+  h+=L.map(function(x){return'<div class="hlr"><div><i class="dot '+(hlOn(x)?'ok':x.joined?'mid':'')+'"></i><b>'+esc(hlWho(x))+'</b> <span class="mut">'+(hlOn(x)?'connected':x.joined?'last seen '+ago(Date.parse(x.seen)):'not joined yet')+' · '+x.n+' logged</span><div class="mut">'+esc(x.stats.length?x.stats.join(', '):'No stats')+(x.clock?' · Clock and subs':'')+'</div></div><button data-a="hlsh" data-v="'+x.slot+'"'+(x.joined?'':' class="on"')+'>'+(x.joined?'Link':'Send link')+'</button></div>'}).join('');
+  if(L.length&&lf.length)h+='<div class="mut" style="margin-top:8px">Nobody has: <b>'+esc(lf.join(', '))+'</b>. You or another coach can log '+(lf.length==1?'it':'them')+'.</div>';
+  return h+'<div class="row"><button data-a="hle">'+(L.length?'Change helpers':'Add helpers')+'</button></div><div class="mut" style="margin-top:6px">Links stop working at full time.</div></div>'}
+function hlDefault(n){var A=hlSimple(),pick=function(re){return A.filter(function(x){return re.test(x)})},P=[pick(/^(goal|point|wide)$/i),pick(/^(puckout|kickout|possession)$/i),pick(/^(tackle|block|hook|yellow|red)/i)];
+  if(n==1)P=[A];if(n==2)P=[P[0].concat(pick(/^(puckout|kickout)$/i)),pick(/^(possession|tackle|block|hook|yellow|red)/i)];
+  return P.map(function(s,i){return{slot:i+1,stats:s,clock:i==0}})}
+function hlBox(){if(!hlE||hlE=='quit'||HP)return'';
+  if(hlE=='new'){var y=hlRows().filter(function(q){return q.slot==hlD})[0];if(!y)return'';var used=y.joined;
+    return'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>'+esc(hlWho(y))+'</h3><div class="mut">'+esc(y.stats.join(', '))+(y.clock?' · Clock and subs':'')+'</div>'+codeBox(y.code,'Helper code')+(HL.msg?'<div class="mut" style="margin-top:8px">'+esc(HL.msg)+'</div>':'')+'<div class="sg" style="grid-template-columns:1fr"><button data-a="hlsd" data-v="'+y.slot+'" class="on">Send link</button><button data-a="hlnc" data-v="'+y.slot+'">'+(used?'Give this job to someone else (new code)':'New code')+'</button><button data-a="hlx">Close</button></div></div>'}
+  var A=hlSimple(),D=hlD,own={};D.forEach(function(x,i){x.stats.forEach(function(n){own[n]=i})});var rest=A.filter(function(n){return own[n]==null});
+  return'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>Who logs what?</h3><div class="mut" style="margin-bottom:8px">Tap a stat to give it to that helper. Each stat belongs to one person, so nothing is counted twice.</div>'+
+    D.map(function(x,i){var r=hlRows().filter(function(q){return q.slot==x.slot})[0];return'<div class="hled"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(r?hlWho(r):'Helper '+x.slot)+'</b>'+(D.length>1?'<button data-a="hlrm" data-v="'+i+'" class="lnk">Remove</button>':'')+'</div><div class="chp">'+A.map(function(n){return'<button data-a="hlt" data-v="'+i+'|'+esc(n)+'" class="'+(own[n]==i?'on':own[n]!=null?'oth':'')+'" aria-pressed="'+(own[n]==i)+'">'+esc(n)+'</button>'}).join('')+'<button data-a="hlck" data-v="'+i+'" class="'+(x.clock?'on':'')+'" aria-pressed="'+!!x.clock+'">⏱ Clock and subs</button></div></div>'}).join('')+
+    (rest.length?'<div class="mut" style="margin:4px 0 8px">Nobody has: <b>'+esc(rest.join(', '))+'</b></div>':'')+(D.some(function(x){return x.clock})?'':'<div class="mut" style="margin:4px 0 8px">No helper has the clock, so a coach runs it.</div>')+(HL.msg?'<div style="color:var(--b);margin:4px 0 8px">'+esc(HL.msg)+'</div>':'')+
+    '<div class="row">'+(D.length<6?'<button data-a="hlad">+ Another helper</button>':'')+'</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="hlx">Cancel</button><button data-a="hlsv" class="on"'+(HL.busy?' disabled':'')+'>'+(HL.busy?'Saving…':'Save')+'</button></div></div>'}
+function hlTxt(x){var u='https://cathalholl.github.io/Stats-app/#h='+x.code;return'Thanks for helping with the stats for '+S.teams[0].name+' v '+S.teams[1].name+'.\n\nYou\'re looking after: '+(x.stats.length?stList(x.stats):'')+(x.clock?(x.stats.length?', plus ':'')+'the clock and substitutions':'')+'.\n\nOpen this link, type your name and tap Start. You don\'t need an account:\n'+u+'\n\nThis link is just for you, so please don\'t forward it. It stops at full time.'}
+function hlAct(a,v){
+  if(a.slice(0,2)!='hl')return false;var row=function(){return hlRows().filter(function(q){return q.slot==+v})[0]};
+  if(a=='hlc'){lsSet(HPK,{code:'',name:''});location.reload()}
+  else if(a=='hlgo')hpEnter();
+  else if(a=='hltk')hpEnter(true);
+  else if(a=='hlq'){if(!HP.on||(S.ft&&!S.run))hpLeave();else hlE='quit'}
+  else if(a=='hlqy'){hlE=null;hpLeave()}
+  else if(a=='hlre'){delete S.ft;stampClock()}
+  else if(a=='hlpo'){sel=S.pitch[S.team][0];pend=S.stats.findIndex(function(s){return s.po});pc=null;fr=false}
+  else if(a=='hlx'){hlE=null;hlD=null;HL.msg=''}
+  else if(a=='hlm'){tab='lu';setTimeout(function(){var c=document.getElementById('hlc');if(c)c.scrollIntoView({block:'start'})},30)}
+  else if(a=='hle'){HL.msg='';hlE='set';var A=hlSimple();hlD=hlRows().length?hlRows().map(function(x){return{slot:x.slot,stats:x.stats.filter(function(n){return A.indexOf(n)>=0}),clock:x.clock}}):hlDefault(3)}
+  else if(a=='hlt'){var p=v.split('|'),i=+p[0],n=p.slice(1).join('|'),had=hlD[i].stats.indexOf(n)>=0;hlD.forEach(function(x){x.stats=x.stats.filter(function(z){return z!=n})});if(!had)hlD[i].stats.push(n)}
+  else if(a=='hlck')hlD.forEach(function(x,i){x.clock=i==+v?!x.clock:false})
+  else if(a=='hlad'){for(var k=1;hlD.some(function(x){return x.slot==k});)k++;hlD.push({slot:k,stats:[],clock:false})}
+  else if(a=='hlrm'){hlD.splice(+v,1);if(!hlRows().length&&hlD.length<3)hlD=hlDefault(hlD.length)}
+  else if(a=='hlsv'){if(HL.busy)return true;if(!navigator.onLine){HL.msg='You need signal to set up helpers.';return true}
+    var D=hlD.filter(function(x){return x.stats.length||x.clock});if(!D.length){HL.msg='Give at least one stat to a helper.';return true}
+    var was=S.hlp,ckl=hlRows().some(function(x){return x.clock}),ckn=D.some(function(x){return x.clock});HL.busy=true;HL.msg='';S.hlp=1;save();SY.dirty[S.mid]=1;
+    // The match has to be on the server before a helper can open it.
+    var w=function(n){return syncing&&n?new Promise(function(r){setTimeout(r,250)}).then(function(){return w(n-1)}):syncNow()};
+    w(40).then(function(){if(SY.err)throw new Error(SY.err);return hlRpc('helper_set',{p_list:D})}).then(function(){hlE=null;hlD=null;HL.busy=false;
+      if(ckl&&!ckn&&/^h\d$/.test(S.host||'')){stampClock();save()} // clock taken back from a helper
+      return syncNow()}).catch(function(e){HL.busy=false;if(!was)delete S.hlp;HL.msg=hlErr(e)}).then(function(){render()})}
+  else if(a=='hlsh'){hlE='new';hlD=+v;HL.msg=''}
+  else if(a=='hlsd'){var x=row();if(x){var tx=hlTxt(x),ok=function(){HL.msg='Copied. Paste it into WhatsApp or a text to '+hlWho(x)+'.';render()};if(navigator.share)navigator.share({text:tx}).catch(function(){});else try{navigator.clipboard.writeText(tx).then(ok,function(){HL.msg=tx;render()})}catch(e){HL.msg=tx}}}
+  else if(a=='hlnc'){HL.msg='';hlRpc('helper_new_code',{p_slot:+v}).then(function(){HL.msg='New code made. The old link no longer works.';render()},function(e){HL.msg=hlErr(e);render()})}
+  else return false;
+  return true}
 
 // ---- Admin: who can create teams ----
 var AD={users:[],teams:[],at:0},IV={list:undefined,note:'',cr:false,last:'',block:''};

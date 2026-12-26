@@ -389,3 +389,9 @@ body:not(.fit) .vsyn button{font-size:.88rem;padding:9px 6px}
 .evm>span:first-child{min-width:0;overflow-wrap:anywhere}.evb{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:699px){.evm{flex-direction:column;align-items:stretch}.evb{justify-content:flex-start}.evb button{flex:1 1 auto}}
 .ptt th{white-space:normal;overflow-wrap:anywhere}.ptt th:first-child{white-space:nowrap}
+/* Match day helpers */
+.hphd{padding:12px 14px}.hphd .mut{margin-top:4px;font-weight:600}
+.hlbar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;width:100%;margin:0 0 10px;padding:9px 12px;font-size:.9rem}
+.hlbar i,.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#98a2b3;margin-right:6px}.hlbar i.ok,.dot.ok{background:#22a05a}.hlbar i.mid,.dot.mid{background:#e0a020}
+.hlr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}.hlr>div{min-width:0;overflow-wrap:anywhere}.hlr button{flex:none;padding:9px 12px}
+.hled{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}.hled .chp{margin-bottom:0}.hled .chp .oth{opacity:.5}
