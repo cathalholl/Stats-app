@@ -757,10 +757,16 @@ function live(){
   h+=alLive()+timeline();
   return h;
 }
+function stBtns(){
+  var own=hlOwn(),mine=[],their=[],b=function(i){var s=S.stats[i],w=own&&own[s.n];return'<button data-a="st" data-v="'+i+'" class="'+(s.p?'on':'')+'">'+esc(s.n)+(s.p?' <span class="mut">+'+s.p+'</span>':'')+(w?'<br><span class="mut">'+esc(w)+'</span>':'')+kbBadge(s.n)+'</button>'},g=function(L){return L.length?'<div class="sg">'+L.map(b).join('')+'</div>':''};
+  stOrder().forEach(function(i){(own&&own[S.stats[i].n]?their:mine).push(i)});
+  if(!their.length)return g(mine);
+  return(mine.length?g(mine):'<div class="mut">The helpers are logging these stats.</div>')+(hlAll?'<div class="mut" style="margin:12px 0 6px">Helpers have these. Only log one if they missed it.</div>'+g(their):'<div class="row"><button data-a="hlall">Show all stats</button></div>')}
 function sheet(){
+  if(sel==null)hlAll=0;
   if(sel==null||(tab!='live'&&tab!='tag'))return'';
   if(pend!=null){var ps=S.stats[pend];if(ps.po)return poSheet(ps);if(isDl(ps))return dlSheet(ps);return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+' · '+esc(ps.n)+'</h3>'+dirBan()+'<div class="mut">Tap where it was taken.</div><div class="chp" style="margin:8px 0 0"><button data-a="fr" data-v="0" class="'+(fr?'':'on')+'">Open play</button><button data-a="fr" data-v="1" class="'+(fr?'on':'')+'">Free</button></div>'+pitch(dirArrow(),1)+'<div class="row"><button data-a="back">Back</button><button data-a="skip">Skip location</button></div></div>'}
-  return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+'</h3><div class="sg">'+stOrder().map(function(i){var s=S.stats[i];return'<button data-a="st" data-v="'+i+'" class="'+(s.p?'on':'')+'">'+esc(s.n)+(s.p?' <span class="mut">+'+s.p+'</span>':'')+kbBadge(s.n)+'</button>'}).join('')+'</div><div class="row"><button data-a="close">Cancel</button></div></div>';
+  return'<div class="bd" data-a="close"></div><div class="sheet"><h3><span class="t'+S.team+'">'+esc(S.teams[S.team].name)+'</span> · '+esc(pname(S.team,sel))+'</h3>'+stBtns()+'<div class="row"><button data-a="close">Cancel</button></div></div>';
 }
 function evrow(e,del){return'<div class="ev"><span><b class="t'+e.team+'">'+esc(S.teams[e.team].name)+'</b> · '+esc(pname(e.team,e.num))+' · '+esc(e.stat)+(e.src?' (free)':'')+(e.res?' ('+e.res+(e.how?', '+HOW[e.how]:'')+')':'')+(e.ret?' ('+dlw(e.ret)+(e.how?', '+HOW[e.how]:'')+')':'')+(e.x!=null?' · mapped':'')+'<br><span class="mut">'+hn(e.per)+' · '+fmt(e.sec)+'</span></span>'+(del&&canDel(e)?'<span style="display:flex;gap:6px;flex:none"><button data-a="eed" data-v="'+e.id+'">Edit</button><button data-a="del" data-v="'+e.id+'">Delete</button></span>':'')+'</div>'}
 function log(){return'<div class="card"><h3>All events ('+S.ev.length+')</h3>'+(S.ev.length?S.ev.slice().reverse().map(function(e){return evrow(e,1)}).join(''):'<div class="mut">Nothing logged yet.</div>')+'</div>'+subLog()}
@@ -1559,7 +1565,7 @@ window.addEventListener('hashchange',function(){if(/^#h=/.test(location.hash))lo
 if(HP)window.addEventListener('online',function(){hpSync()});
 setInterval(function(){if(HP&&HP.on&&document.visibilityState==='visible')hpSync()},5000);
 // ---- Match day helpers: the coach's side ----
-var HL={mid:0,list:null,msg:'',off:0},hlE=null,hlD=null;
+var HL={mid:0,list:null,msg:'',off:0},hlE=null,hlD=null,hlAll=0;
 function hlSimple(){return S.stats.filter(isSimple).map(function(s){return s.n})}
 function hlReady(){return!!(AU&&S.tid&&myTeam(S.tid)&&!HP)}
 function hlRpc(fn,b){b.p_team=S.tid;b.p_mid=S.mid;var mid=S.mid;return fresh().then(function(){return sbFetch('/rest/v1/rpc/'+fn,{method:'POST',auth:1,body:b})}).then(function(r){if(S.mid==mid){HL.mid=mid;HL.list=r||[];HL.off=0}return r})}
@@ -1569,6 +1575,8 @@ setInterval(function(){if(document.visibilityState==='visible'&&(tab=='live'||ta
 function hlRows(){return HL.mid==S.mid&&HL.list||[]}
 function hlOn(x){return x.seen&&Date.now()-Date.parse(x.seen)<75000}
 function hlWho(x){return x.name||'Helper '+x.slot}
+// Which helper has which stat, for the coach's own buttons. Null when there is nothing to split.
+function hlOwn(){if(HP||MD=='pm'||!S.hlp||S.ft||!hlReady())return null;var o={},k=0;hlRows().forEach(function(x){x.stats.forEach(function(n){o[n]=hlWho(x);k=1})});return k?o:null}
 function hlLeft(){var g=[];hlRows().forEach(function(x){g=g.concat(x.stats)});return hlSimple().filter(function(n){return g.indexOf(n)<0})}
 function hlLive(){if(!hlReady()||!S.hlp||S.ft)return'';var L=hlRows();if(!L.length)return'';return'<button data-a="hlm" class="hlbar">'+L.map(function(x){return'<span><i class="'+(hlOn(x)?'ok':x.joined?'mid':'')+'"></i>'+esc(hlWho(x))+(x.joined?'':' (not joined)')+'</span>'}).join('')+'</button>'}
 function hlCard(){
@@ -1579,7 +1587,7 @@ function hlCard(){
   var L=hlRows(),lf=hlLeft();
   if(HL.mid!=S.mid)return h+'<div class="mut">Loading…</div></div>';
   h+=L.map(function(x){return'<div class="hlr"><div><i class="dot '+(hlOn(x)?'ok':x.joined?'mid':'')+'"></i><b>'+esc(hlWho(x))+'</b> <span class="mut">'+(hlOn(x)?'connected':x.joined?'last seen '+ago(Date.parse(x.seen)):'not joined yet')+' · '+x.n+' logged</span><div class="mut">'+esc(x.stats.length?x.stats.join(', '):'No stats')+(x.clock?' · Clock and subs':'')+'</div></div><button data-a="hlsh" data-v="'+x.slot+'"'+(x.joined?'':' class="on"')+'>'+(x.joined?'Link':'Send link')+'</button></div>'}).join('');
-  if(L.length&&lf.length)h+='<div class="mut" style="margin-top:8px">Nobody has: <b>'+esc(lf.join(', '))+'</b>. You or another coach can log '+(lf.length==1?'it':'them')+'.</div>';
+  if(L.length&&lf.length)h+='<div class="mut" style="margin-top:8px">Coaches log: <b>'+esc(lf.join(', '))+'</b></div>';
   return h+'<div class="row"><button data-a="hle">'+(L.length?'Change helpers':'Add helpers')+'</button></div><div class="mut" style="margin-top:6px">Links stop working at full time.</div></div>'}
 function hlDefault(n){var A=hlSimple(),pick=function(re){return A.filter(function(x){return re.test(x)})},P=[pick(/^(goal|point|wide)$/i),pick(/^(puckout|kickout|possession)$/i),pick(/^(tackle|block|hook|yellow|red)/i)];
   if(n==1)P=[A];if(n==2)P=[P[0].concat(pick(/^(puckout|kickout)$/i)),pick(/^(possession|tackle|block|hook|yellow|red)/i)];
@@ -1587,10 +1595,11 @@ function hlDefault(n){var A=hlSimple(),pick=function(re){return A.filter(functio
 function hlBox(){if(!hlE||hlE=='quit'||HP)return'';
   if(hlE=='new'){var y=hlRows().filter(function(q){return q.slot==hlD})[0];if(!y)return'';var used=y.joined;
     return'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>'+esc(hlWho(y))+'</h3><div class="mut">'+esc(y.stats.join(', '))+(y.clock?' · Clock and subs':'')+'</div>'+codeBox(y.code,'Helper code')+(HL.msg?'<div class="mut" style="margin-top:8px">'+esc(HL.msg)+'</div>':'')+'<div class="sg" style="grid-template-columns:1fr"><button data-a="hlsd" data-v="'+y.slot+'" class="on">Send link</button><button data-a="hlnc" data-v="'+y.slot+'">'+(used?'Give this job to someone else (new code)':'New code')+'</button><button data-a="hlx">Close</button></div></div>'}
-  var A=hlSimple(),D=hlD,own={};D.forEach(function(x,i){x.stats.forEach(function(n){own[n]=i})});var rest=A.filter(function(n){return own[n]==null});
-  return'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>Who logs what?</h3><div class="mut" style="margin-bottom:8px">Tap a stat to give it to that helper. Each stat belongs to one person, so nothing is counted twice.</div>'+
+  var A=hlSimple(),D=hlD,own={};D.forEach(function(x,i){x.stats.forEach(function(n){own[n]=i})});
+  return'<div class="bd" data-a="hlx"></div><div class="sheet"><h3>Who logs what?</h3><div class="mut" style="margin-bottom:8px">Tap a stat to give it to someone. Each stat has one owner, so nothing is counted twice.</div>'+
+    '<div class="hled"><b>Coaches</b><div class="mut">Logging too? Tap your stats here.</div><div class="chp">'+A.map(function(n){return'<button data-a="hlt" data-v="-1|'+esc(n)+'" class="'+(own[n]==null?'on':'oth')+'" aria-pressed="'+(own[n]==null)+'">'+esc(n)+'</button>'}).join('')+'<button data-a="hlck" data-v="-1" class="'+(D.some(function(x){return x.clock})?'':'on')+'" aria-pressed="'+!D.some(function(x){return x.clock})+'">⏱ Clock and subs</button></div></div>'+
     D.map(function(x,i){var r=hlRows().filter(function(q){return q.slot==x.slot})[0];return'<div class="hled"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(r?hlWho(r):'Helper '+x.slot)+'</b>'+(D.length>1?'<button data-a="hlrm" data-v="'+i+'" class="lnk">Remove</button>':'')+'</div><div class="chp">'+A.map(function(n){return'<button data-a="hlt" data-v="'+i+'|'+esc(n)+'" class="'+(own[n]==i?'on':own[n]!=null?'oth':'')+'" aria-pressed="'+(own[n]==i)+'">'+esc(n)+'</button>'}).join('')+'<button data-a="hlck" data-v="'+i+'" class="'+(x.clock?'on':'')+'" aria-pressed="'+!!x.clock+'">⏱ Clock and subs</button></div></div>'}).join('')+
-    (rest.length?'<div class="mut" style="margin:4px 0 8px">Nobody has: <b>'+esc(rest.join(', '))+'</b></div>':'')+(D.some(function(x){return x.clock})?'':'<div class="mut" style="margin:4px 0 8px">No helper has the clock, so a coach runs it.</div>')+(HL.msg?'<div style="color:var(--b);margin:4px 0 8px">'+esc(HL.msg)+'</div>':'')+
+    (HL.msg?'<div style="color:var(--b);margin:4px 0 8px">'+esc(HL.msg)+'</div>':'')+
     '<div class="row">'+(D.length<6?'<button data-a="hlad">+ Another helper</button>':'')+'</div><div class="sg" style="grid-template-columns:1fr 1fr"><button data-a="hlx">Cancel</button><button data-a="hlsv" class="on"'+(HL.busy?' disabled':'')+'>'+(HL.busy?'Saving…':'Save')+'</button></div></div>'}
 function hlTxt(x){var u='https://cathalholl.github.io/Stats-app/#h='+x.code;return'Thanks for helping with the stats for '+S.teams[0].name+' v '+S.teams[1].name+'.\n\nYou\'re looking after: '+(x.stats.length?stList(x.stats):'')+(x.clock?(x.stats.length?', plus ':'')+'the clock and substitutions':'')+'.\n\nOpen this link, type your name and tap Start. You don\'t need an account:\n'+u+'\n\nThis link is just for you, so please don\'t forward it. It stops at full time.'}
 function hlAct(a,v){
@@ -1605,7 +1614,8 @@ function hlAct(a,v){
   else if(a=='hlx'){hlE=null;hlD=null;HL.msg=''}
   else if(a=='hlm'){tab='lu';setTimeout(function(){var c=document.getElementById('hlc');if(c)c.scrollIntoView({block:'start'})},30)}
   else if(a=='hle'){HL.msg='';hlE='set';var A=hlSimple();hlD=hlRows().length?hlRows().map(function(x){return{slot:x.slot,stats:x.stats.filter(function(n){return A.indexOf(n)>=0}),clock:x.clock}}):hlDefault(3)}
-  else if(a=='hlt'){var p=v.split('|'),i=+p[0],n=p.slice(1).join('|'),had=hlD[i].stats.indexOf(n)>=0;hlD.forEach(function(x){x.stats=x.stats.filter(function(z){return z!=n})});if(!had)hlD[i].stats.push(n)}
+  else if(a=='hlt'){var p=v.split('|'),i=+p[0],n=p.slice(1).join('|'),had=i>=0&&hlD[i].stats.indexOf(n)>=0;hlD.forEach(function(x){x.stats=x.stats.filter(function(z){return z!=n})});if(!had&&i>=0)hlD[i].stats.push(n)}
+  else if(a=='hlall')hlAll=1;
   else if(a=='hlck')hlD.forEach(function(x,i){x.clock=i==+v?!x.clock:false})
   else if(a=='hlad'){for(var k=1;hlD.some(function(x){return x.slot==k});)k++;hlD.push({slot:k,stats:[],clock:false})}
   else if(a=='hlrm'){hlD.splice(+v,1);if(!hlRows().length&&hlD.length<3)hlD=hlDefault(hlD.length)}
